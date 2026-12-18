@@ -20,13 +20,37 @@ npm run build
 
 ### 2. 运行服务端
 
+单二进制直接包含 Web 页面、HTTP API 和构建 worker，不需要额外启动前端服务：
+
 ```bash
+# 打开浏览器并启动（等价于 magpie web 的单命令体验）
+cargo run -p wasmline-ui-server --release -- web
+
+# 仅前台运行，不自动打开浏览器
+cargo run -p wasmline-ui-server --release -- web --no-open --addr 127.0.0.1:8787
+
+# 或使用 serve 子命令
+cargo run -p wasmline-ui-server --release -- serve --host 127.0.0.1 --port 8787
+
+# 兼容无子命令写法
 cargo run -p wasmline-ui-server --release -- --host 127.0.0.1 --port 8787 --open
 ```
 
-服务启动后访问 `http://127.0.0.1:8787/`。首次使用不需要 JVM；构建时才调用已校验的 `wasmtime` 编译器可执行文件。
+`web --lan` 绑定 `0.0.0.0` 并自动生成/复用 `<data-dir>/web.token` 的 Bearer token，适合局域网访问；`wasmline-ui status --addr 127.0.0.1:8787` 可探测运行状态。
 
-### 3. 常用参数
+### 3. 用户级后台服务
+
+Linux 使用 systemd --user，macOS 使用 launchd：
+
+```bash
+wasmline-ui daemon install --host 127.0.0.1 --port 8787
+wasmline-ui daemon status
+wasmline-ui daemon restart
+wasmline-ui daemon stop
+wasmline-ui daemon uninstall
+```
+
+### 4. 常用参数
 
 ```text
 --host <HOST>             监听地址，默认 127.0.0.1（环境变量 WASMLINE_UI_HOST）
