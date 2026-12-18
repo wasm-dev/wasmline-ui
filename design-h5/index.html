@@ -1,0 +1,1455 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-palette="monochrome" data-tone="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="color-scheme" content="light dark" />
+  <title>wasmline-ui — Design System &amp; Component Reference</title>
+  <style>
+    @font-face {
+      font-family: "ChillRound";
+      src: url("fonts/ChillRoundM-SemiBold.ttf") format("truetype");
+      font-weight: 400 900;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --wl-primary: #505050;
+      --wl-on-primary: #ffffff;
+      --wl-primary-container: #dcdcdc;
+      --wl-on-primary-container: #000000;
+      --wl-secondary: #5e5e5e;
+      --wl-on-secondary: #ffffff;
+      --wl-secondary-container: #dfdfdf;
+      --wl-on-secondary-container: #000000;
+      --wl-tertiary: #666666;
+      --wl-on-tertiary: #ffffff;
+      --wl-tertiary-container: #e0e0e0;
+      --wl-on-tertiary-container: #000000;
+      --wl-background: #fafafa;
+      --wl-on-background: #1f1f1f;
+      --wl-surface: #ffffff;
+      --wl-on-surface: #1f1f1f;
+      --wl-surface-variant: #e6e6e6;
+      --wl-on-surface-variant: #575757;
+      --wl-surface-container-lowest: #ffffff;
+      --wl-surface-container-low: #f5f5f5;
+      --wl-surface-container: #ededed;
+      --wl-surface-container-high: #e6e6e6;
+      --wl-surface-container-highest: #dedede;
+      --wl-outline: #757575;
+      --wl-outline-variant: #d4d4d4;
+      --wl-inverse-surface: #2e2e2e;
+      --wl-inverse-on-surface: #f5f5f5;
+      --wl-inverse-primary: #b8b8b8;
+      --wl-error: #ba1a1a;
+      --wl-on-error: #ffffff;
+      --wl-error-container: #ffdad6;
+      --wl-on-error-container: #410002;
+      --wl-success-bg: #d8f3de;
+      --wl-success-fg: #164b29;
+      --wl-warning-bg: #f9e9c8;
+      --wl-warning-fg: #5b3d00;
+      --wl-info-bg: #dbe8fb;
+      --wl-info-fg: #123a63;
+
+      --wl-sp-xs: 4px;
+      --wl-sp-sm: 8px;
+      --wl-sp-md: 12px;
+      --wl-sp-lg: 16px;
+      --wl-sp-xl: 24px;
+      --wl-sp-2xl: 32px;
+
+      --wl-r-xs: 8px;
+      --wl-r-sm: 12px;
+      --wl-r-md: 16px;
+      --wl-r-lg: 24px;
+      --wl-r-xl: 28px;
+      --wl-r-pill: 999px;
+
+      --wl-font: "ChillRound", ui-rounded, system-ui, -apple-system, "PingFang SC", "Noto Sans SC", sans-serif;
+      --wl-letter-spacing: 0;
+
+      --wl-ease-standard: cubic-bezier(0.2, 0, 0, 1);
+      --wl-ease-product: cubic-bezier(0.4, 0, 0.2, 1);
+      --wl-ease-decelerate: cubic-bezier(0.05, 0.7, 0.1, 1);
+      --wl-ease-nav: cubic-bezier(0.48, 0.19, 0.10, 1);
+      --wl-ease-theme-reveal: cubic-bezier(0.455, 0.03, 0.515, 0.955);
+      --wl-dur-exit: 180ms;
+      --wl-dur-component: 220ms;
+      --wl-dur-capsule: 260ms;
+      --wl-dur-selection: 300ms;
+      --wl-dur-replacement: 320ms;
+      --wl-dur-sheet: 400ms;
+      --wl-dur-theme-reveal: 450ms;
+      --wl-dur-spatial: 460ms;
+      --wl-dur-theme-disc: 720ms;
+      --wl-dur-spin: 850ms;
+
+      --wl-glass-shine: rgba(255, 255, 255, 0.62);
+      --wl-glass-edge: rgba(255, 255, 255, 0.55);
+      --wl-glass-top: color-mix(in srgb, var(--wl-surface-container-lowest) 96%, transparent);
+      --wl-glass-bottom: color-mix(in srgb, var(--wl-surface-container-low) 92%, transparent);
+      --wl-appbar: color-mix(in srgb, var(--wl-surface) 92%, var(--wl-primary));
+      --wl-shadow-appbar: 0 3px 10px rgba(0, 0, 0, 0.08);
+      --wl-shadow-float: 0 12px 30px rgba(0, 0, 0, 0.18), 0 3px 8px rgba(0, 0, 0, 0.10);
+      --wl-shadow-capsule: 0 5px 20px rgba(0, 0, 0, 0.23);
+    }
+
+    :root[data-tone="light"] { color-scheme: light; }
+    :root[data-tone="dark"] {
+      color-scheme: dark;
+      --wl-success-bg: #163d24;
+      --wl-success-fg: #b9ebc4;
+      --wl-warning-bg: #4a3500;
+      --wl-warning-fg: #ffdf9b;
+      --wl-info-bg: #1a3a5c;
+      --wl-info-fg: #c5ddfb;
+      --wl-glass-shine: rgba(255, 255, 255, 0.10);
+      --wl-glass-edge: rgba(255, 255, 255, 0.08);
+      --wl-glass-top: color-mix(in srgb, var(--wl-surface-container-highest) 94%, transparent);
+      --wl-glass-bottom: color-mix(in srgb, var(--wl-surface-container-high) 92%, transparent);
+      --wl-shadow-appbar: 0 3px 12px rgba(0, 0, 0, 0.34);
+      --wl-shadow-float: 0 16px 38px rgba(0, 0, 0, 0.52), 0 4px 12px rgba(0, 0, 0, 0.30);
+      --wl-shadow-capsule: 0 5px 24px rgba(0, 0, 0, 0.48);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; font-synthesis: none; }
+    html { scroll-behavior: smooth; font-size: 16px; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: var(--wl-font);
+      font-weight: 400;
+      letter-spacing: var(--wl-letter-spacing);
+      color: var(--wl-on-background);
+      background: linear-gradient(180deg, var(--wl-surface-container-low) 0%, var(--wl-background) 38%, var(--wl-background) 100%);
+      background-attachment: fixed;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+    button, input, select, textarea { font-family: inherit; font-weight: inherit; letter-spacing: 0; color: inherit; }
+    button, a, input, [role="button"] { transition: background-color var(--wl-dur-exit) var(--wl-ease-standard), color var(--wl-dur-exit) var(--wl-ease-standard), border-color var(--wl-dur-exit) var(--wl-ease-standard), transform var(--wl-dur-exit) var(--wl-ease-standard), opacity var(--wl-dur-exit) var(--wl-ease-standard); }
+    :focus-visible { outline: 2px solid var(--wl-primary); outline-offset: 2px; }
+    code, .wl-code { font-family: var(--wl-font); font-variant-numeric: tabular-nums; }
+    code { font-size: 0.9em; padding: 2px 7px; border-radius: var(--wl-r-xs); background: var(--wl-surface-container); color: var(--wl-on-surface); }
+    ::selection { background: color-mix(in srgb, var(--wl-primary) 28%, transparent); }
+
+    svg.wl-icon { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
+    svg.wl-icon.wl-gear { stroke-width: 2.8; }
+    svg.wl-icon.wl-inline { width: 18px; height: 18px; }
+    svg.wl-icon.wl-small { width: 16px; height: 16px; }
+
+    /* Soft-edge circular theme reveal */
+    :root[data-vt] *, :root[data-vt] *::before, :root[data-vt] *::after { transition-duration: 0s !important; transition-delay: 0s !important; }
+    @property --wl-vt-r { syntax: "<length>"; inherits: false; initial-value: 0px; }
+    ::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+    ::view-transition-old(root) { z-index: 1; }
+    ::view-transition-new(root) { z-index: 2; }
+    :root[data-vt="expand"]::view-transition-new(root) {
+      mask-image: radial-gradient(circle var(--wl-vt-r) at var(--wl-vt-x) var(--wl-vt-y), #000 0%, #000 60%, transparent 100%);
+      animation: wl-vt-expand var(--wl-dur-theme-reveal) var(--wl-ease-theme-reveal) both;
+    }
+    :root[data-vt="contract"]::view-transition-new(root) {
+      mask-image: radial-gradient(circle var(--wl-vt-r) at var(--wl-vt-x) var(--wl-vt-y), transparent 0%, transparent 60%, #000 100%);
+      animation: wl-vt-contract var(--wl-dur-theme-reveal) var(--wl-ease-theme-reveal) both;
+    }
+    @keyframes wl-vt-expand { from { --wl-vt-r: 0px; } to { --wl-vt-r: var(--wl-vt-cover); } }
+    @keyframes wl-vt-contract { from { --wl-vt-r: var(--wl-vt-cover); } to { --wl-vt-r: 0.01px; } }
+    @keyframes wl-theme-disc { from { clip-path: circle(0px at var(--disc-x, 50%) var(--disc-y, 50%)); opacity: 0.55; } 70% { opacity: 0.22; } to { clip-path: circle(var(--disc-r, 150vmax) at var(--disc-x, 50%) var(--disc-y, 50%)); opacity: 0; } }
+    .wl-theme-disc { position: fixed; inset: 0; z-index: 240; pointer-events: none; background: color-mix(in srgb, var(--wl-on-background) 12%, var(--wl-background)); animation: wl-theme-disc var(--wl-dur-theme-disc) var(--wl-ease-standard) forwards; }
+
+    @keyframes wl-menu-in { from { opacity: 0; transform: translateY(6px) scale(0.96); } to { opacity: 1; transform: none; } }
+    .wl-menu-in { animation: wl-menu-in var(--wl-dur-exit) var(--wl-ease-decelerate); }
+    @keyframes wl-list-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+    .wl-list-in { animation: wl-list-in var(--wl-dur-replacement) var(--wl-ease-decelerate) both; animation-delay: min(calc(var(--list-index, 0) * 16ms), 220ms); }
+    @keyframes wl-text-replace { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes wl-spin { to { transform: rotate(360deg); } }
+    @keyframes wl-shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+    @keyframes wl-fade-in { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes wl-sheet-up { from { opacity: 0; transform: translateY(36px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* Top bar */
+    .wl-topbar { position: sticky; top: 0; z-index: 100; background: color-mix(in srgb, var(--wl-appbar) 90%, transparent); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); border-bottom: 1px solid var(--wl-outline-variant); box-shadow: var(--wl-shadow-appbar); }
+    .wl-topbar-inner { max-width: 1200px; margin: 0 auto; padding: 12px 24px; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+    .wl-brand { display: inline-flex; align-items: center; gap: 12px; text-decoration: none; color: var(--wl-on-surface); }
+    .wl-brand-mark { width: 36px; height: 36px; border-radius: var(--wl-r-sm); background: var(--wl-primary-container); color: var(--wl-on-primary-container); border: 1px solid color-mix(in srgb, var(--wl-primary) 24%, transparent); display: inline-flex; align-items: center; justify-content: center; font-size: 17px; line-height: 1; }
+    .wl-brand-title { font-size: 18px; line-height: 22px; }
+    .wl-brand-sub { font-size: 12px; line-height: 16px; color: var(--wl-on-surface-variant); }
+    .wl-nav-links { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+    .wl-nav-links a { text-decoration: none; font-size: 13px; line-height: 18px; color: var(--wl-on-surface-variant); padding: 7px 12px; border-radius: var(--wl-r-pill); }
+    .wl-nav-links a:hover { background: var(--wl-surface-container-high); color: var(--wl-on-surface); }
+    .wl-theme-controls { display: inline-flex; align-items: center; gap: 8px; position: relative; }
+    .wl-palette-menu { position: relative; }
+    .wl-palette-trigger { height: 40px; display: inline-flex; align-items: center; gap: 8px; padding: 0 12px; border-radius: var(--wl-r-pill); border: 1px solid var(--wl-outline-variant); background: var(--wl-surface-container-low); color: var(--wl-on-surface-variant); cursor: pointer; }
+    .wl-palette-trigger:hover { background: var(--wl-surface-container-high); color: var(--wl-on-surface); }
+    .wl-palette-dots { display: inline-flex; gap: 3px; }
+    .wl-palette-dots span { width: 12px; height: 12px; border-radius: 50%; display: block; transition: background-color var(--wl-dur-replacement) var(--wl-ease-standard); }
+    .wl-palette-chevron { width: 14px; height: 14px; transition: transform var(--wl-dur-exit) var(--wl-ease-standard); }
+    .wl-palette-trigger[aria-expanded="true"] .wl-palette-chevron { transform: rotate(180deg); }
+    .wl-palette-popover { position: absolute; right: 0; top: calc(100% + 8px); width: 248px; max-height: calc(100vh - 84px); overflow-y: auto; padding: 6px; border-radius: var(--wl-r-lg); z-index: 150; transform-origin: top right; }
+    .wl-palette-popover[hidden] { display: none; }
+    .wl-palette-menu-header { padding: 6px 10px; font-size: 11px; line-height: 16px; letter-spacing: 0.04em; text-transform: uppercase; color: var(--wl-on-surface-variant); }
+    .wl-palette-menu-item { width: 100%; border: 0; background: transparent; display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: var(--wl-r-sm); color: var(--wl-on-surface-variant); font-size: 13px; line-height: 18px; text-align: left; cursor: pointer; }
+    .wl-palette-menu-item:hover { background: var(--wl-surface-container-high); color: var(--wl-on-surface); }
+    .wl-palette-menu-item.active { background: var(--wl-primary-container); color: var(--wl-on-primary-container); }
+    .wl-palette-item-swatch { width: 22px; height: 22px; border-radius: 50%; background: var(--wl-surface-container); display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .wl-palette-item-swatch i { width: 14px; height: 14px; border-radius: 50%; display: block; }
+    .wl-palette-item-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .wl-tone-toggle { width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--wl-outline-variant); background: var(--wl-surface-container-low); color: var(--wl-on-surface-variant); display: inline-flex; align-items: center; justify-content: center; position: relative; cursor: pointer; overflow: hidden; }
+    .wl-tone-toggle:hover { background: var(--wl-surface-container-high); color: var(--wl-on-surface); }
+    .wl-tone-toggle:active { transform: scale(0.95); }
+    .wl-tone-toggle .icon-sun, .wl-tone-toggle .icon-moon { position: absolute; width: 18px; height: 18px; transition: opacity var(--wl-dur-replacement) var(--wl-ease-standard), transform var(--wl-dur-replacement) var(--wl-ease-standard); }
+    .wl-tone-toggle .icon-moon { opacity: 0; transform: scale(0.75); }
+    [data-tone="dark"] .wl-tone-toggle .icon-sun { opacity: 0; transform: scale(0.75); }
+    [data-tone="dark"] .wl-tone-toggle .icon-moon { opacity: 1; transform: scale(1); }
+
+    .wl-glass-strong { background: linear-gradient(155deg, var(--wl-glass-top), var(--wl-glass-bottom) 65%); border: 1px solid color-mix(in srgb, var(--wl-outline-variant) 58%, var(--wl-glass-edge)); box-shadow: inset 0 1px 0 var(--wl-glass-shine), var(--wl-shadow-float); }
+
+    .wl-page { max-width: 1200px; margin: 0 auto; padding: 28px 24px 88px; display: flex; flex-direction: column; gap: 48px; }
+    .wl-section { scroll-margin-top: 84px; display: flex; flex-direction: column; gap: 20px; }
+    .wl-section-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; }
+    .wl-section-index { font-size: 12px; line-height: 16px; color: var(--wl-primary); margin-bottom: 4px; }
+    .wl-section-title { margin: 0; font-size: 24px; line-height: 32px; color: var(--wl-on-surface); }
+    .wl-section-desc { margin: 6px 0 0; font-size: 14px; line-height: 22px; color: var(--wl-on-surface-variant); max-width: 72ch; }
+    .wl-card { background: var(--wl-surface-container-low); border: 1px solid var(--wl-outline-variant); border-radius: var(--wl-r-lg); padding: 24px; }
+    .wl-card-title { font-size: 16px; line-height: 24px; color: var(--wl-on-surface); margin: 0 0 14px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .wl-card-sub { font-size: 12px; line-height: 18px; color: var(--wl-on-surface-variant); }
+    .wl-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .wl-grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+    .wl-grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+
+    .wl-hero { display: grid; grid-template-columns: 1.25fr 0.75fr; gap: 16px; align-items: stretch; }
+    .wl-hero-tag { display: inline-flex; align-items: center; gap: 8px; padding: 4px 12px; border-radius: var(--wl-r-pill); background: var(--wl-primary-container); color: var(--wl-on-primary-container); font-size: 12px; line-height: 16px; margin-bottom: 14px; }
+    .wl-hero h1 { margin: 0 0 12px; font-size: 30px; line-height: 38px; color: var(--wl-on-surface); }
+    .wl-hero-lead { margin: 0 0 20px; font-size: 14px; line-height: 22px; color: var(--wl-on-surface-variant); max-width: 62ch; }
+    .wl-meta-pills { display: flex; flex-wrap: wrap; gap: 8px; }
+    .wl-meta-pill { display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: var(--wl-r-sm); background: var(--wl-surface-container); border: 1px solid var(--wl-outline-variant); font-size: 12px; line-height: 16px; color: var(--wl-on-surface-variant); }
+    .wl-meta-pill b { color: var(--wl-on-surface); font-weight: inherit; }
+    .wl-hero-live { display: flex; flex-direction: column; justify-content: space-between; gap: 16px; background: var(--wl-surface); }
+    .wl-hero-live-swatches { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+    .wl-mini-swatch { height: 52px; border-radius: var(--wl-r-sm); border: 1px solid color-mix(in srgb, var(--wl-outline-variant) 65%, transparent); display: flex; align-items: flex-end; padding: 6px 8px; font-size: 11px; line-height: 14px; }
+    .wl-hero-live-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 12px; border-top: 1px solid var(--wl-outline-variant); font-size: 13px; color: var(--wl-on-surface-variant); }
+
+    .wl-palette-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(196px, 1fr)); gap: 12px; }
+    .wl-palette-card { border: 1px solid var(--wl-outline-variant); background: var(--wl-surface); border-radius: var(--wl-r-md); padding: 10px; text-align: left; cursor: pointer; display: flex; flex-direction: column; gap: 8px; position: relative; }
+    .wl-palette-card:hover { background: var(--wl-surface-container-low); border-color: var(--wl-outline); }
+    .wl-palette-card.active { border: 2px solid var(--wl-primary); padding: 9px; }
+    .wl-palette-halves { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .wl-palette-half { border-radius: var(--wl-r-xs); padding: 8px; display: flex; flex-direction: column; gap: 6px; font-size: 11px; line-height: 14px; }
+    .wl-palette-half-dots { display: flex; gap: 4px; margin-top: 2px; }
+    .wl-palette-half-dots span { width: 12px; height: 12px; border-radius: 50%; }
+    .wl-palette-card-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 13px; line-height: 18px; color: var(--wl-on-surface); }
+    .wl-palette-card-sub { font-size: 11px; line-height: 16px; color: var(--wl-on-surface-variant); font-variant-numeric: tabular-nums; }
+    .wl-palette-check { width: 20px; height: 20px; border-radius: 50%; background: var(--wl-primary); color: var(--wl-on-primary); display: inline-flex; align-items: center; justify-content: center; }
+    .wl-custom-rgb-panel { display: grid; grid-template-columns: 1.2fr 0.8fr; gap: 16px; align-items: center; }
+    .wl-custom-slots { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+    .wl-color-slot { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: var(--wl-r-md); background: var(--wl-surface); border: 1px solid var(--wl-outline-variant); }
+    .wl-color-slot label { font-size: 12px; line-height: 16px; color: var(--wl-on-surface-variant); display: flex; justify-content: space-between; align-items: center; }
+    .wl-color-slot input[type="color"] { width: 100%; height: 36px; border: 1px solid var(--wl-outline-variant); border-radius: var(--wl-r-xs); background: transparent; padding: 2px; cursor: pointer; }
+    .wl-swatch-group-title { font-size: 14px; line-height: 20px; color: var(--wl-on-surface-variant); margin: 0 0 10px; }
+    .wl-swatch-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(185px, 1fr)); gap: 10px; }
+    .wl-swatch-card { border: 1px solid var(--wl-outline-variant); background: var(--wl-surface); border-radius: var(--wl-r-md); overflow: hidden; padding: 0; text-align: left; cursor: pointer; display: flex; flex-direction: column; }
+    .wl-swatch-card:hover { border-color: var(--wl-primary); transform: translateY(-1px); }
+    .wl-swatch-chip { height: 60px; width: 100%; padding: 8px 10px; display: flex; align-items: flex-end; justify-content: space-between; font-size: 11px; border-bottom: 1px solid color-mix(in srgb, var(--wl-outline-variant) 50%, transparent); }
+    .wl-swatch-copy-hint { opacity: 0; padding: 2px 7px; border-radius: var(--wl-r-pill); background: rgba(0, 0, 0, 0.45); color: #ffffff; font-size: 11px; transition: opacity var(--wl-dur-exit) var(--wl-ease-standard); }
+    .wl-swatch-card:hover .wl-swatch-copy-hint { opacity: 1; }
+    .wl-swatch-meta { padding: 10px 12px; display: flex; flex-direction: column; gap: 2px; }
+    .wl-swatch-name { font-size: 13px; line-height: 18px; color: var(--wl-on-surface); }
+    .wl-swatch-hex { font-size: 12px; line-height: 16px; color: var(--wl-on-surface-variant); font-variant-numeric: tabular-nums; }
+
+    .wl-type-list { display: flex; flex-direction: column; }
+    .wl-type-row { display: grid; grid-template-columns: 160px 96px 1fr; gap: 16px; align-items: baseline; padding: 12px 0; border-bottom: 1px solid color-mix(in srgb, var(--wl-outline-variant) 65%, transparent); }
+    .wl-type-row:last-child { border-bottom: 0; }
+    .wl-type-role { font-size: 13px; color: var(--wl-primary); }
+    .wl-type-spec { font-size: 12px; color: var(--wl-on-surface-variant); font-variant-numeric: tabular-nums; }
+
+    .wl-spacing-list { display: flex; flex-direction: column; gap: 10px; }
+    .wl-spacing-row { display: grid; grid-template-columns: 100px 56px 1fr; align-items: center; gap: 12px; font-size: 13px; }
+    .wl-spacing-bar { height: 14px; border-radius: var(--wl-r-pill); background: var(--wl-primary); }
+    .wl-radius-chip { background: var(--wl-surface); border: 1px solid var(--wl-outline-variant); border-radius: var(--wl-r-md); padding: 12px; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; }
+    .wl-radius-box { width: 52px; height: 52px; background: var(--wl-primary-container); border: 2px solid var(--wl-primary); }
+    .wl-radius-val { font-size: 13px; color: var(--wl-on-surface); font-variant-numeric: tabular-nums; }
+    .wl-radius-use { font-size: 11px; line-height: 15px; color: var(--wl-on-surface-variant); }
+    .wl-glass-stage { border-radius: var(--wl-r-lg); padding: 24px; border: 1px solid var(--wl-outline-variant); position: relative; overflow: hidden; }
+    .wl-glass-stage[data-bg="subtle"] { background: radial-gradient(circle at 18% 25%, color-mix(in srgb, var(--wl-primary) 26%, transparent), transparent 48%), radial-gradient(circle at 82% 72%, color-mix(in srgb, var(--wl-tertiary) 28%, transparent), transparent 52%), linear-gradient(155deg, var(--wl-surface-container-low) 0%, var(--wl-background) 100%); }
+    .wl-glass-stage[data-bg="contrast"] { background: repeating-linear-gradient(45deg, color-mix(in srgb, var(--wl-primary) 18%, var(--wl-surface)) 0 18px, var(--wl-surface-container-high) 18px 36px); }
+    .wl-glass-stage[data-bg="art"] { background: radial-gradient(circle at 20% 20%, #3b82f6 0%, transparent 45%), radial-gradient(circle at 80% 30%, #0d9488 0%, transparent 48%), radial-gradient(circle at 55% 85%, #d97706 0%, transparent 52%), #161b22; }
+    .wl-surface-tier-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
+    .wl-tier-card { padding: 18px; display: flex; flex-direction: column; gap: 8px; }
+    .wl-tier-flat { background: var(--wl-surface-container-low); border: 1px solid var(--wl-outline-variant); border-radius: var(--wl-r-lg); }
+    .wl-tier-glass { background: linear-gradient(180deg, color-mix(in srgb, var(--wl-surface-container-lowest) 12%, transparent), color-mix(in srgb, var(--wl-surface-container-lowest) 2%, transparent)), color-mix(in srgb, var(--wl-surface-container) 92%, transparent); border: 1px solid color-mix(in srgb, var(--wl-outline-variant) 45%, transparent); border-radius: var(--wl-r-lg); }
+    .wl-tier-navglass { background: linear-gradient(180deg, color-mix(in srgb, var(--wl-surface) 74%, transparent), color-mix(in srgb, var(--wl-surface-container-high) 86%, transparent)); backdrop-filter: blur(16px); border: 1px solid color-mix(in srgb, #ffffff 55%, var(--wl-outline-variant)); border-radius: var(--wl-r-lg); box-shadow: var(--wl-shadow-capsule); }
+    .wl-tier-sheet { background: linear-gradient(180deg, color-mix(in srgb, var(--wl-surface-container-lowest) 18%, transparent) 0%, transparent 32px), color-mix(in srgb, var(--wl-surface-container-low) 94%, transparent); border: 1px solid var(--wl-outline-variant); border-radius: var(--wl-r-xl) var(--wl-r-xl) var(--wl-r-sm) var(--wl-r-sm); }
+    .wl-tier-label { font-size: 12px; color: var(--wl-primary); }
+    .wl-tier-title { font-size: 15px; color: var(--wl-on-surface); }
+    .wl-tier-desc { font-size: 12px; line-height: 18px; color: var(--wl-on-surface-variant); }
+
+    .wl-icon-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(108px, 1fr)); gap: 10px; }
+    .wl-icon-cell { background: var(--wl-surface); border: 1px solid var(--wl-outline-variant); border-radius: var(--wl-r-md); padding: 14px 8px; display: flex; flex-direction: column; align-items: center; gap: 8px; color: var(--wl-on-surface); }
+    .wl-icon-cell span { font-size: 11px; line-height: 14px; color: var(--wl-on-surface-variant); text-align: center; }
+
+    .wl-btn-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+    .wl-btn { min-height: 44px; padding: 0 20px; border-radius: var(--wl-r-pill); border: 1px solid transparent; font-size: 14px; line-height: 20px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer; }
+    .wl-btn:active { transform: scale(0.98); }
+    .wl-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .wl-btn-primary { background: var(--wl-primary); color: var(--wl-on-primary); }
+    .wl-btn-primary:hover { background: color-mix(in srgb, var(--wl-primary) 88%, var(--wl-on-primary)); }
+    .wl-btn-tonal { background: var(--wl-secondary-container); color: var(--wl-on-secondary-container); }
+    .wl-btn-tonal:hover { background: color-mix(in srgb, var(--wl-secondary-container) 88%, var(--wl-on-secondary-container)); }
+    .wl-btn-outlined { background: transparent; border-color: var(--wl-outline); color: var(--wl-primary); }
+    .wl-btn-outlined:hover { background: color-mix(in srgb, var(--wl-primary) 8%, transparent); }
+    .wl-btn-text { background: transparent; color: var(--wl-primary); padding: 0 12px; }
+    .wl-btn-text:hover { background: color-mix(in srgb, var(--wl-primary) 8%, transparent); }
+    .wl-btn-danger { background: var(--wl-error-container); color: var(--wl-on-error-container); }
+    .wl-btn-icon { width: 48px; height: 48px; padding: 0; border-radius: var(--wl-r-md); background: var(--wl-surface-container); color: var(--wl-on-surface); border: 1px solid var(--wl-outline-variant); }
+    .wl-btn-icon:hover { background: var(--wl-surface-container-high); }
+
+    .wl-seg-control { display: inline-flex; border: 1px solid var(--wl-outline); border-radius: var(--wl-r-pill); overflow: hidden; background: var(--wl-surface); }
+    .wl-seg-btn { min-height: 40px; padding: 0 16px; border: 0; border-right: 1px solid var(--wl-outline-variant); background: transparent; color: var(--wl-on-surface-variant); font-size: 13px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+    .wl-seg-btn:last-child { border-right: 0; }
+    .wl-seg-btn:hover { background: var(--wl-surface-container); }
+    .wl-seg-btn.active { background: var(--wl-secondary-container); color: var(--wl-on-secondary-container); }
+    .wl-search-field { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 14px; border-radius: var(--wl-r-pill); background: color-mix(in srgb, var(--wl-surface) 55%, var(--wl-surface-container-low)); border: 1px solid var(--wl-outline-variant); color: var(--wl-on-surface); }
+    .wl-search-field:focus-within { border-color: var(--wl-primary); }
+    .wl-search-field input { flex: 1; min-width: 0; border: 0; background: transparent; font-size: 14px; outline: none; }
+    .wl-search-clear { width: 32px; height: 32px; border-radius: 50%; border: 0; background: transparent; color: var(--wl-on-surface-variant); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+    .wl-search-clear:hover { background: var(--wl-surface-container-high); }
+    .wl-history-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    .wl-history-chip { display: inline-flex; align-items: center; gap: 4px; padding: 5px 8px 5px 12px; border-radius: var(--wl-r-pill); font-size: 12px; line-height: 16px; border: 0; }
+    .wl-history-chip-pick { border: 0; background: transparent; padding: 0; color: inherit; cursor: pointer; font-size: inherit; }
+    .wl-history-chip-close { width: 18px; height: 18px; border-radius: 50%; border: 0; background: transparent; color: inherit; opacity: 0.72; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; }
+    .wl-history-chip-close:hover { opacity: 1; }
+
+    .wl-settings-group { background: var(--wl-surface); border: 1px solid var(--wl-outline-variant); border-radius: var(--wl-r-lg); overflow: hidden; }
+    .wl-settings-group-head { padding: 14px 16px 8px; font-size: 13px; line-height: 18px; color: var(--wl-primary); }
+    .wl-settings-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 16px; border-top: 1px solid color-mix(in srgb, var(--wl-outline-variant) 55%, transparent); }
+    .wl-settings-row-main { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .wl-settings-row-title { font-size: 15px; line-height: 22px; color: var(--wl-on-surface); }
+    .wl-settings-row-sub { font-size: 13px; line-height: 18px; color: var(--wl-on-surface-variant); }
+    .wl-switch { width: 52px; height: 32px; border-radius: var(--wl-r-pill); border: 2px solid var(--wl-outline); background: var(--wl-surface-container-highest); position: relative; cursor: pointer; flex-shrink: 0; padding: 0; }
+    .wl-switch::after { content: ""; position: absolute; left: 6px; top: 50%; width: 16px; height: 16px; border-radius: 50%; background: var(--wl-outline); transform: translateY(-50%); transition: transform var(--wl-dur-component) var(--wl-ease-standard), width var(--wl-dur-component) var(--wl-ease-standard), height var(--wl-dur-component) var(--wl-ease-standard), background-color var(--wl-dur-component) var(--wl-ease-standard); }
+    .wl-switch.is-on { background: var(--wl-primary); border-color: var(--wl-primary); }
+    .wl-switch.is-on::after { width: 24px; height: 24px; background: var(--wl-on-primary); transform: translate(18px, -50%); }
+
+    .wl-slider-row { padding: 14px 16px; border-top: 1px solid color-mix(in srgb, var(--wl-outline-variant) 55%, transparent); display: flex; flex-direction: column; gap: 10px; }
+    .wl-slider-head { display: flex; justify-content: space-between; align-items: center; font-size: 14px; }
+    .wl-slider-val { padding: 2px 10px; border-radius: var(--wl-r-pill); background: var(--wl-surface-container-high); color: var(--wl-on-surface-variant); font-size: 12px; font-variant-numeric: tabular-nums; transition: background-color var(--wl-dur-component) var(--wl-ease-product), color var(--wl-dur-component) var(--wl-ease-product); }
+    .wl-slider-row.is-dragging .wl-slider-val { background: var(--wl-primary-container); color: var(--wl-on-primary-container); }
+    .wl-slider { position: relative; height: 40px; display: flex; align-items: center; cursor: pointer; touch-action: none; user-select: none; outline: none; }
+    .wl-slider-track { position: relative; width: 100%; height: 18px; display: flex; align-items: center; }
+    .wl-slider-active, .wl-slider-inactive { position: absolute; top: 0; bottom: 0; overflow: hidden; }
+    .wl-slider-active { left: 0; width: max(0px, calc(var(--pct, 50%) - 6px)); border-radius: 999px 4px 4px 999px; background: var(--wl-primary); }
+    .wl-slider-inactive { left: calc(var(--pct, 50%) + 6px); right: 0; border-radius: 4px 999px 999px 4px; background: var(--wl-surface-container-highest); }
+    .wl-slider-thumb { position: absolute; left: var(--pct, 50%); top: 50%; width: 4px; height: 32px; border-radius: var(--wl-r-pill); background: var(--wl-primary); box-shadow: 0 0 0 1px color-mix(in srgb, var(--wl-surface) 75%, transparent); transform: translate(-50%, -50%); transition: width var(--wl-dur-component) var(--wl-ease-product), height var(--wl-dur-component) var(--wl-ease-product); pointer-events: none; }
+    .wl-slider.is-dragging .wl-slider-thumb, .wl-slider:focus-visible .wl-slider-thumb { width: 2.5px; height: 38px; }
+    .wl-slider-bubble { position: absolute; left: var(--pct, 50%); bottom: calc(100% + 4px); transform: translate(-50%, 6px) scale(0.88); padding: 4px 10px; border-radius: var(--wl-r-pill); background: var(--wl-inverse-surface); color: var(--wl-inverse-on-surface); font-size: 12px; line-height: 16px; white-space: nowrap; font-variant-numeric: tabular-nums; opacity: 0; pointer-events: none; transition: opacity var(--wl-dur-exit) var(--wl-ease-product), transform var(--wl-dur-component) var(--wl-ease-product); }
+    .wl-slider.is-dragging .wl-slider-bubble { opacity: 1; transform: translate(-50%, 0) scale(1); }
+
+    .wl-filter-chip { min-height: 36px; padding: 0 14px; border-radius: var(--wl-r-sm); border: 1px solid var(--wl-outline-variant); background: var(--wl-surface); color: var(--wl-on-surface-variant); font-size: 13px; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+    .wl-filter-chip.active { background: var(--wl-secondary-container); color: var(--wl-on-secondary-container); border-color: transparent; }
+    .wl-filter-chip .chip-check { width: 0; opacity: 0; overflow: hidden; display: inline-flex; transition: width var(--wl-dur-component) var(--wl-ease-product), opacity var(--wl-dur-exit) var(--wl-ease-product); }
+    .wl-filter-chip.active .chip-check { width: 14px; opacity: 1; }
+
+    .wl-badge { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: var(--wl-r-pill); font-size: 12px; line-height: 16px; }
+    .wl-badge-success { background: var(--wl-success-bg); color: var(--wl-success-fg); }
+    .wl-badge-primary { background: var(--wl-primary-container); color: var(--wl-on-primary-container); }
+    .wl-badge-neutral { background: var(--wl-surface-container); color: var(--wl-on-surface-variant); }
+    .wl-badge-warning { background: var(--wl-warning-bg); color: var(--wl-warning-fg); }
+    .wl-badge-info { background: var(--wl-info-bg); color: var(--wl-info-fg); }
+    .wl-badge-error { background: var(--wl-error-container); color: var(--wl-on-error-container); }
+
+    .wl-state-box { padding: 28px 20px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 10px; background: var(--wl-background); border-radius: var(--wl-r-lg); border: 1px dashed var(--wl-outline-variant); }
+    .wl-state-emblem { width: 56px; height: 56px; border-radius: var(--wl-r-md); display: inline-flex; align-items: center; justify-content: center; }
+    .wl-state-emblem.empty { background: var(--wl-primary-container); color: var(--wl-on-primary-container); }
+    .wl-state-emblem.retry { background: var(--wl-error-container); color: var(--wl-on-error-container); }
+    .wl-state-title { font-size: 16px; line-height: 24px; color: var(--wl-on-surface); }
+    .wl-state-hint { font-size: 13px; line-height: 20px; color: var(--wl-on-surface-variant); max-width: 38ch; }
+
+    .wl-progress-ring-box { width: 64px; height: 64px; border-radius: var(--wl-r-md); background: linear-gradient(110deg, var(--wl-surface-container) 25%, var(--wl-surface-container-high) 50%, var(--wl-surface-container) 75%); background-size: 200% 100%; animation: wl-shimmer 1.6s ease-in-out infinite; display: inline-flex; align-items: center; justify-content: center; position: relative; flex-shrink: 0; }
+    .wl-progress-ring-label { position: absolute; font-size: 11px; font-variant-numeric: tabular-nums; color: var(--wl-on-surface); }
+    .wl-spinner { width: 18px; height: 18px; border-radius: 50%; border: 2.5px solid color-mix(in srgb, currentColor 24%, transparent); border-top-color: currentColor; animation: wl-spin var(--wl-dur-spin) linear infinite; }
+
+    .wl-dialog-backdrop { position: fixed; inset: 0; z-index: 220; background: rgba(0, 0, 0, 0.24); display: flex; align-items: center; justify-content: center; padding: 24px; opacity: 0; pointer-events: none; transition: opacity var(--wl-dur-component) var(--wl-ease-product); }
+    .wl-dialog-backdrop.is-open { opacity: 1; pointer-events: auto; }
+    .wl-dialog-card { width: 100%; max-width: 400px; border-radius: var(--wl-r-xl); padding: 24px; background: var(--wl-surface-container-high); color: var(--wl-on-surface); border: 1px solid var(--wl-outline-variant); box-shadow: var(--wl-shadow-float); transform: scale(0.94); opacity: 0; transition: transform var(--wl-dur-component) var(--wl-ease-product), opacity var(--wl-dur-exit) var(--wl-ease-product); }
+    .wl-dialog-backdrop.is-open .wl-dialog-card { transform: scale(1); opacity: 1; }
+    .wl-sheet-backdrop { position: fixed; inset: 0; z-index: 210; background: rgba(0, 0, 0, 0.24); display: flex; align-items: flex-end; justify-content: center; padding: 0 16px; opacity: 0; pointer-events: none; transition: opacity var(--wl-dur-sheet) var(--wl-ease-product); }
+    .wl-sheet-backdrop.is-open { opacity: 1; pointer-events: auto; }
+    .wl-sheet-dialog { width: 100%; max-width: 560px; border-radius: var(--wl-r-xl) var(--wl-r-xl) 0 0; padding: 12px 24px 28px; background: linear-gradient(180deg, color-mix(in srgb, var(--wl-surface-container-lowest) 18%, transparent) 0%, transparent 40px), color-mix(in srgb, var(--wl-surface-container-low) 94%, transparent); color: var(--wl-on-surface); border: 1px solid var(--wl-outline-variant); border-bottom: 0; box-shadow: var(--wl-shadow-float); transform: translateY(40px); opacity: 0; transition: transform var(--wl-dur-sheet) var(--wl-ease-product), opacity var(--wl-dur-component) var(--wl-ease-product); }
+    .wl-sheet-backdrop.is-open .wl-sheet-dialog { transform: translateY(0); opacity: 1; }
+    .wl-sheet-handle { width: 32px; height: 4px; border-radius: var(--wl-r-pill); background: color-mix(in srgb, var(--wl-on-surface-variant) 42%, transparent); margin: 0 auto 8px; }
+    .wl-toast { position: fixed; right: 24px; bottom: 24px; z-index: 230; max-width: 480px; padding: 12px 16px; border-radius: var(--wl-r-lg); background: var(--wl-inverse-surface); color: var(--wl-inverse-on-surface); box-shadow: var(--wl-shadow-float); display: inline-flex; align-items: center; gap: 12px; font-size: 13px; line-height: 18px; opacity: 0; transform: translateY(12px) scale(0.96); pointer-events: none; transition: opacity var(--wl-dur-component) var(--wl-ease-standard), transform var(--wl-dur-component) var(--wl-ease-standard); }
+    .wl-toast.show { opacity: 1; transform: translateY(0) scale(1); pointer-events: auto; }
+    .wl-toast-close { border: 0; background: transparent; color: var(--wl-inverse-primary); cursor: pointer; font-size: 13px; padding: 4px 8px; border-radius: var(--wl-r-xs); }
+
+    .wl-capsule-stage { position: relative; min-height: 210px; border-radius: var(--wl-r-lg); padding: 20px; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 12px; background: radial-gradient(circle at 20% 20%, color-mix(in srgb, var(--wl-primary) 16%, transparent), transparent 50%), linear-gradient(180deg, var(--wl-surface-container-low) 0%, var(--wl-background) 100%); border: 1px solid var(--wl-outline-variant); }
+    .wl-floating-capsule { height: 68px; padding: 8px; border-radius: var(--wl-r-lg); display: inline-flex; align-items: center; gap: 4px; background: linear-gradient(180deg, color-mix(in srgb, var(--wl-surface) 74%, transparent), color-mix(in srgb, var(--wl-surface-container-high) 86%, transparent)); backdrop-filter: blur(16px); border: 1px solid color-mix(in srgb, #ffffff 55%, var(--wl-outline-variant)); box-shadow: var(--wl-shadow-capsule); }
+    .wl-capsule-tabs-wrap { position: relative; display: inline-flex; align-items: center; gap: 4px; }
+    .wl-capsule-selection-pill { position: absolute; left: 2px; top: 2px; width: 48px; height: 48px; border-radius: var(--wl-r-md); background: var(--wl-primary-container); border: 1px solid color-mix(in srgb, var(--wl-on-primary-container) 14%, transparent); box-shadow: 0 1px 4px rgba(0, 0, 0, 0.16); transform: translateX(0); transition: transform var(--wl-dur-selection) var(--wl-ease-nav), background-color var(--wl-dur-component) var(--wl-ease-product); pointer-events: none; }
+    .wl-capsule-btn { position: relative; z-index: 1; width: 52px; height: 52px; border-radius: var(--wl-r-md); border: 1px solid transparent; background: transparent; color: var(--wl-on-surface-variant); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+    .wl-capsule-btn:hover { background: color-mix(in srgb, var(--wl-on-surface) 6%, transparent); color: var(--wl-on-surface); }
+    .wl-capsule-btn.active { color: var(--wl-on-primary-container); }
+    .wl-capsule-popover { width: 224px; padding: 6px; border-radius: 26px; background: linear-gradient(180deg, color-mix(in srgb, var(--wl-surface) 88%, transparent), color-mix(in srgb, var(--wl-surface-container-high) 94%, transparent)); backdrop-filter: blur(16px); border: 1px solid color-mix(in srgb, #ffffff 50%, var(--wl-outline-variant)); box-shadow: var(--wl-shadow-capsule); align-self: flex-end; transform-origin: bottom right; opacity: 0; transform: translateY(8px) scale(0.94); pointer-events: none; transition: opacity var(--wl-dur-exit) var(--wl-ease-product), transform var(--wl-dur-component) var(--wl-ease-product); }
+    .wl-capsule-popover.is-open { opacity: 1; transform: translateY(0) scale(1); pointer-events: auto; }
+    .wl-capsule-menu-row { width: 100%; height: 44px; padding: 0 12px; border-radius: var(--wl-r-md); border: 0; background: transparent; color: var(--wl-on-surface); display: flex; align-items: center; justify-content: space-between; font-size: 13px; cursor: pointer; }
+    .wl-capsule-menu-row:hover { background: var(--wl-surface-container-high); }
+    .wl-capsule-menu-row.selected { background: var(--wl-primary-container); color: var(--wl-on-primary-container); }
+
+    .wl-animated-value-box { display: inline-flex; align-items: center; gap: 12px; padding: 10px 16px; border-radius: var(--wl-r-md); background: var(--wl-surface); border: 1px solid var(--wl-outline-variant); overflow: hidden; }
+    .wl-animated-value-text { display: inline-block; font-variant-numeric: tabular-nums; color: var(--wl-primary); font-size: 16px; line-height: 24px; }
+    .wl-animated-value-text.replacing { animation: wl-text-replace var(--wl-dur-replacement) var(--wl-ease-product); }
+    .wl-motion-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .wl-motion-table th, .wl-motion-table td { padding: 10px 12px; text-align: left; border-bottom: 1px solid color-mix(in srgb, var(--wl-outline-variant) 65%, transparent); }
+    .wl-motion-table th { color: var(--wl-on-surface-variant); font-weight: inherit; font-size: 12px; }
+    .wl-motion-table tr:last-child td { border-bottom: 0; }
+
+    /* Data, matrix, table and chart primitives */
+    .wl-kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+    .wl-kpi-card { background: var(--wl-surface); border: 1px solid var(--wl-outline-variant); border-radius: var(--wl-r-md); padding: 16px; display: flex; flex-direction: column; gap: 4px; }
+    .wl-kpi-label { font-size: 12px; color: var(--wl-on-surface-variant); }
+    .wl-kpi-value { font-size: 24px; line-height: 32px; color: var(--wl-on-surface); font-variant-numeric: tabular-nums; }
+    .wl-kpi-sub { font-size: 12px; color: var(--wl-on-surface-variant); }
+    .wl-table-wrap { overflow: auto; border: 1px solid var(--wl-outline-variant); border-radius: var(--wl-r-md); background: var(--wl-surface); }
+    .wl-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .wl-table th { position: sticky; top: 0; background: var(--wl-surface-container-low); color: var(--wl-on-surface-variant); font-weight: inherit; font-size: 12px; text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--wl-outline-variant); white-space: nowrap; }
+    .wl-table td { padding: 10px 12px; border-bottom: 1px solid color-mix(in srgb, var(--wl-outline-variant) 55%, transparent); color: var(--wl-on-surface); white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .wl-table tr:last-child td { border-bottom: 0; }
+    .wl-table tr:hover td { background: color-mix(in srgb, var(--wl-primary) 4%, transparent); }
+    .wl-num { text-align: right; }
+    .wl-matrix-table td.wl-matrix-cell { text-align: center; }
+    .wl-matrix-cell .wl-matrix-pill { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 26px; border-radius: var(--wl-r-xs); font-size: 11px; }
+    .wl-matrix-ok { background: var(--wl-success-bg); color: var(--wl-success-fg); }
+    .wl-matrix-miss { background: var(--wl-error-container); color: var(--wl-on-error-container); }
+    .wl-matrix-warn { background: var(--wl-warning-bg); color: var(--wl-warning-fg); }
+    .wl-matrix-none { background: var(--wl-surface-container); color: var(--wl-on-surface-variant); }
+    .wl-bar-list { display: flex; flex-direction: column; gap: 10px; }
+    .wl-bar-row { display: grid; grid-template-columns: 120px 1fr 64px; gap: 10px; align-items: center; font-size: 12px; }
+    .wl-bar-track { height: 12px; background: var(--wl-surface-container); border-radius: var(--wl-r-pill); overflow: hidden; }
+    .wl-bar-fill { height: 100%; border-radius: var(--wl-r-pill); background: var(--wl-primary); transition: width var(--wl-dur-spatial) var(--wl-ease-standard); }
+    .wl-chart-frame { border: 1px solid var(--wl-outline-variant); border-radius: var(--wl-r-md); background: var(--wl-surface); padding: 16px; }
+    .wl-heat-grid { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 4px; }
+    .wl-heat-cell { height: 26px; border-radius: 6px; display: flex; align-items: center; justify-content: center; font-size: 10px; color: var(--wl-on-primary); }
+    .wl-tree { font-size: 13px; line-height: 24px; }
+    .wl-tree-children { margin-left: 20px; padding-left: 12px; border-left: 1px solid var(--wl-outline-variant); }
+    .wl-code-block { background: var(--wl-surface-container-lowest); border: 1px solid var(--wl-outline-variant); border-radius: var(--wl-r-md); padding: 14px 16px; font-size: 12px; line-height: 19px; overflow-x: auto; white-space: pre; color: var(--wl-on-surface); position: relative; }
+    .wl-code-copy { position: absolute; right: 8px; top: 8px; border: 0; background: var(--wl-surface-container-high); color: var(--wl-on-surface-variant); border-radius: var(--wl-r-xs); padding: 3px 8px; font-size: 11px; cursor: pointer; }
+    .wl-dropzone { border: 1.5px dashed var(--wl-outline); border-radius: var(--wl-r-lg); padding: 24px; text-align: center; color: var(--wl-on-surface-variant); background: color-mix(in srgb, var(--wl-surface) 60%, var(--wl-surface-container-low)); display: flex; flex-direction: column; align-items: center; gap: 8px; }
+    .wl-dropzone-title { color: var(--wl-on-surface); font-size: 14px; }
+    .wl-tabs { display: inline-flex; gap: 4px; padding: 4px; border-radius: var(--wl-r-pill); background: var(--wl-surface-container); }
+    .wl-tab { border: 0; background: transparent; padding: 7px 14px; border-radius: var(--wl-r-pill); font-size: 13px; color: var(--wl-on-surface-variant); cursor: pointer; }
+    .wl-tab.active { background: var(--wl-primary-container); color: var(--wl-on-primary-container); }
+    .wl-log { background: #0f1513; color: #c8e6da; border-radius: var(--wl-r-md); padding: 14px; font-size: 12px; line-height: 19px; max-height: 180px; overflow: auto; white-space: pre-wrap; }
+    .wl-timeline { display: flex; flex-direction: column; gap: 0; }
+    .wl-timeline-row { display: flex; gap: 12px; align-items: flex-start; padding: 6px 0; font-size: 13px; }
+    .wl-timeline-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--wl-primary); margin-top: 6px; flex-shrink: 0; }
+    .wl-timeline-dot.pending { background: var(--wl-outline-variant); }
+    .wl-timeline-dot.done { background: var(--wl-success-fg); }
+
+    @media (max-width: 900px) {
+      .wl-hero, .wl-grid-2, .wl-grid-3, .wl-custom-rgb-panel { grid-template-columns: 1fr; }
+      .wl-grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .wl-type-row { grid-template-columns: 1fr; gap: 4px; }
+    }
+    @media (max-width: 600px) {
+      .wl-topbar-inner, .wl-page { padding-left: 16px; padding-right: 16px; }
+      .wl-custom-slots { grid-template-columns: 1fr; }
+      .wl-grid-4 { grid-template-columns: 1fr; }
+      .wl-toast { left: 16px; right: 16px; bottom: 16px; }
+      .wl-heat-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      .wl-theme-disc { display: none; }
+      .wl-menu-in, .wl-list-in, .wl-sheet-backdrop, .wl-sheet-dialog, .wl-animated-value-text.replacing { animation: none !important; }
+      *, *::before, *::after { transition-duration: 0.01ms !important; }
+    }
+  </style>
+</head>
+<body>
+<header class="wl-topbar">
+  <div class="wl-topbar-inner">
+    <a class="wl-brand" href="#top">
+      <span class="wl-brand-mark" aria-hidden="true">W</span>
+      <span>
+        <span class="wl-brand-title">wasmline-ui</span><br />
+        <span class="wl-brand-sub">Design System · Component Reference</span>
+      </span>
+    </a>
+    <nav class="wl-nav-links" aria-label="参考页导航">
+      <a href="#themes">主题</a>
+      <a href="#colors">色彩</a>
+      <a href="#type">字体</a>
+      <a href="#surfaces">材质</a>
+      <a href="#icons">图标</a>
+      <a href="#components">组件</a>
+      <a href="#data">数据</a>
+      <a href="#motion">动效</a>
+    </nav>
+    <div class="wl-theme-controls">
+      <div class="wl-palette-menu" id="wl-palette-menu">
+        <button class="wl-palette-trigger" id="wl-palette-trigger" type="button" aria-haspopup="menu" aria-expanded="false">
+          <span class="wl-palette-dots" id="wl-palette-dots"><span></span><span></span><span></span></span>
+          <span>配色</span>
+          <svg class="wl-icon wl-palette-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+        </button>
+        <div class="wl-palette-popover wl-glass-strong" id="wl-palette-popover" role="menu" hidden></div>
+      </div>
+      <button class="wl-tone-toggle" id="wl-tone-toggle" type="button" aria-label="切换昼夜外观" aria-pressed="false">
+        <svg class="wl-icon icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+        <svg class="wl-icon icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 15.5A8.5 8.5 0 0 1 8.5 4 8.5 8.5 0 1 0 20 15.5z"/></svg>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main class="wl-page" id="top">
+  <section class="wl-hero">
+    <div class="wl-card">
+      <div class="wl-hero-tag">wasmline-ui · AOT 构建与兼容矩阵平台视觉规范</div>
+      <h1>属于 wasmline-ui 的设计系统与组件参考</h1>
+      <p class="wl-hero-lead">本页定义 wasmline-ui 的配色、字体、间距、圆角、材质层级、组件、数据可视化样式与动效规则。全部文本统一使用寒蝉半圆体，页面不依赖外部资源，可直接作为视觉验收与前端实现的共同依据。</p>
+      <div class="wl-meta-pills">
+        <span class="wl-meta-pill"><b>字体</b> 寒蝉半圆体</span>
+        <span class="wl-meta-pill"><b>主题</b> 13 套预设 + 自定义 RGB</span>
+        <span class="wl-meta-pill"><b>模式</b> 日间 / 夜间</span>
+        <span class="wl-meta-pill"><b>动效</b> 450ms 软边圆形过渡</span>
+        <span class="wl-meta-pill"><b>规范命名</b> --wl-* / wl-*</span>
+      </div>
+    </div>
+    <div class="wl-card wl-hero-live">
+      <div>
+        <div class="wl-card-title" style="margin-bottom:6px;"><span>实时主题预览</span><span class="wl-badge wl-badge-primary" id="wl-hero-theme-label">默认 · 日间</span></div>
+        <div class="wl-card-sub">切换配色或昼夜按钮，观察 450ms 软边圆形扩散/收缩，以及全部色值和组件同步更新。</div>
+      </div>
+      <div class="wl-hero-live-swatches" id="wl-hero-swatches"></div>
+      <div class="wl-hero-live-foot">
+        <span id="wl-hero-surface-meta">bg — · primary —</span>
+        <button class="wl-btn wl-btn-primary" id="wl-hero-quick-tone" type="button" style="min-height:36px;padding:0 14px;">切换昼夜</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="wl-section" id="themes">
+    <div class="wl-section-head">
+      <div>
+        <div class="wl-section-index">01 · Themes &amp; Palettes</div>
+        <h2 class="wl-section-title">配色预设与自定义 RGB</h2>
+        <p class="wl-section-desc">每种预设同时产生日间与夜间角色；前景与容器按 WCAG 4.5:1 对比度自动校正，中性色带种子色调的轻微偏移。</p>
+      </div>
+    </div>
+    <div class="wl-palette-grid" id="wl-palette-grid"></div>
+    <div class="wl-card">
+      <div class="wl-card-title"><span>自定义 RGB 种子</span><span class="wl-card-sub">主色 / 次色 / 第三色</span></div>
+      <div class="wl-custom-rgb-panel">
+        <div class="wl-custom-slots">
+          <div class="wl-color-slot"><label>Primary <span id="wl-custom-primary-hex">#006A6B</span></label><input id="wl-custom-primary" type="color" value="#006a6b" /></div>
+          <div class="wl-color-slot"><label>Secondary <span id="wl-custom-secondary-hex">#4B6462</span></label><input id="wl-custom-secondary" type="color" value="#4b6462" /></div>
+          <div class="wl-color-slot"><label>Tertiary <span id="wl-custom-tertiary-hex">#795A30</span></label><input id="wl-custom-tertiary" type="color" value="#795a30" /></div>
+        </div>
+        <div>
+          <div class="wl-hero-live-swatches" id="wl-custom-preview-swatches"></div>
+          <div class="wl-btn-row" style="margin-top:14px;">
+            <button class="wl-btn wl-btn-primary" id="wl-custom-apply" type="button">应用自定义配色</button>
+            <button class="wl-btn wl-btn-outlined" id="wl-custom-reset" type="button">恢复默认种子</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="wl-section" id="colors">
+    <div class="wl-section-head">
+      <div>
+        <div class="wl-section-index">02 · Color Roles &amp; Status Tokens</div>
+        <h2 class="wl-section-title">实时色彩角色（点击色卡复制色值）</h2>
+        <p class="wl-section-desc">完整 MD3 角色、中性表面层级、状态色以及矩阵/表格使用的语义色。所有色值随当前主题计算。</p>
+      </div>
+    </div>
+    <div class="wl-card">
+      <h3 class="wl-swatch-group-title">Accent Roles</h3>
+      <div class="wl-swatch-grid" id="wl-swatches-accent"></div>
+      <h3 class="wl-swatch-group-title" style="margin-top:20px;">Surface &amp; Outline Roles</h3>
+      <div class="wl-swatch-grid" id="wl-swatches-surface"></div>
+      <h3 class="wl-swatch-group-title" style="margin-top:20px;">Status Roles</h3>
+      <div class="wl-swatch-grid" id="wl-swatches-status"></div>
+    </div>
+  </section>
+
+  <section class="wl-section" id="type">
+    <div class="wl-section-head">
+      <div>
+        <div class="wl-section-index">03 · Typography</div>
+        <h2 class="wl-section-title">寒蝉半圆体字阶</h2>
+        <p class="wl-section-desc">全站文本统一使用寒蝉半圆体；禁用合成粗斜体，零字间距，数字与表格列使用等宽数字。</p>
+      </div>
+    </div>
+    <div class="wl-card">
+      <div class="wl-type-list" id="wl-type-list"></div>
+    </div>
+  </section>
+
+  <section class="wl-section" id="surfaces">
+    <div class="wl-section-head">
+      <div>
+        <div class="wl-section-index">04 · Spacing, Shapes &amp; Glass Surfaces</div>
+        <h2 class="wl-section-title">间距、圆角与表面材质</h2>
+        <p class="wl-section-desc">4/8/12/16/24/32 间距，8/12/16/24/28 + pill 圆角，平面、玻璃、导航玻璃和底部 Sheet 四档表面。</p>
+      </div>
+    </div>
+    <div class="wl-grid-2">
+      <div class="wl-card">
+        <div class="wl-card-title"><span>Spacing</span><span class="wl-card-sub">4 → 32 px</span></div>
+        <div class="wl-spacing-list" id="wl-spacing-list"></div>
+      </div>
+      <div class="wl-card">
+        <div class="wl-card-title"><span>Radius</span><span class="wl-card-sub">8 → 28 + Pill</span></div>
+        <div class="wl-grid-3" id="wl-radius-grid" style="grid-template-columns:repeat(3,minmax(0,1fr));"></div>
+      </div>
+    </div>
+    <div class="wl-card" style="display:flex;flex-direction:column;gap:16px;">
+      <div class="wl-card-title" style="margin:0;"><span>Glass Surfaces</span><span class="wl-btn-row"><button class="wl-filter-chip active" type="button" data-glass-bg="subtle">柔和</button><button class="wl-filter-chip" type="button" data-glass-bg="contrast">高对比</button><button class="wl-filter-chip" type="button" data-glass-bg="art">彩色</button></span></div>
+      <div class="wl-glass-stage" id="wl-glass-stage" data-bg="subtle">
+        <div class="wl-surface-tier-grid">
+          <div class="wl-tier-card wl-tier-flat"><span class="wl-tier-label">Flat</span><span class="wl-tier-title">平面卡片</span><span class="wl-tier-desc">surfaceContainerLow + outlineVariant 边框，用于列表与表单。</span></div>
+          <div class="wl-tier-card wl-tier-glass"><span class="wl-tier-label">Glass</span><span class="wl-tier-title">玻璃表面</span><span class="wl-tier-desc">半透明渐变叠加背景内容，用于浮层与信息卡。</span></div>
+          <div class="wl-tier-card wl-tier-navglass"><span class="wl-tier-label">Navigation Glass</span><span class="wl-tier-title">导航玻璃</span><span class="wl-tier-desc">16px 模糊 + 强阴影，用于导航胶囊与弹出菜单。</span></div>
+          <div class="wl-tier-card wl-tier-sheet"><div class="wl-sheet-handle"></div><span class="wl-tier-label">Sheet</span><span class="wl-tier-title">底部表单</span><span class="wl-tier-desc">顶部 28px 圆角与内部高光，400ms 进出过渡。</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="wl-section" id="icons">
+    <div class="wl-section-head">
+      <div>
+        <div class="wl-section-index">05 · Icon System</div>
+        <h2 class="wl-section-title">wasmline-ui 圆角线框图标</h2>
+        <p class="wl-section-desc">统一 24×24 viewBox、2.2 描边、圆角端点；设置图标使用 2.8 描边。</p>
+      </div>
+    </div>
+    <div class="wl-card">
+      <div class="wl-btn-row" style="margin-bottom:14px;">
+        <button class="wl-filter-chip active" type="button" data-icon-size="24">24 px</button>
+        <button class="wl-filter-chip" type="button" data-icon-size="20">20 px</button>
+        <button class="wl-filter-chip" type="button" data-icon-size="18">18 px</button>
+      </div>
+      <div class="wl-icon-grid" id="wl-icon-grid"></div>
+    </div>
+  </section>
+
+  <section class="wl-section" id="components">
+    <div class="wl-section-head">
+      <div>
+        <div class="wl-section-index">06 · Components</div>
+        <h2 class="wl-section-title">基础组件与状态</h2>
+        <p class="wl-section-desc">按钮、输入、筛选、设置行、开关、滑块、徽章、弹框、Sheet、Toast、胶囊导航、空状态与任务组件。</p>
+      </div>
+    </div>
+    <div class="wl-grid-2">
+      <div class="wl-card" style="display:flex;flex-direction:column;gap:22px;">
+        <div>
+          <div class="wl-card-title"><span>按钮层级 · Buttons</span><span class="wl-card-sub">44dp 触控高度</span></div>
+          <div class="wl-btn-row">
+            <button class="wl-btn wl-btn-primary" type="button">主要操作</button>
+            <button class="wl-btn wl-btn-tonal" type="button">次级操作</button>
+            <button class="wl-btn wl-btn-outlined" type="button">描边按钮</button>
+            <button class="wl-btn wl-btn-text" type="button">文本按钮</button>
+            <button class="wl-btn wl-btn-danger" type="button">危险删除</button>
+            <button class="wl-btn wl-btn-icon" type="button" aria-label="设置"><svg class="wl-icon wl-gear" viewBox="0 0 24 24"><path d="M12 8.5a3.5 3.5 0 1 0 0 7a3.5 3.5 0 1 0 0 -7zM10.1 3h3.8l.4 1.7l1.6.9l1.6-.5l1.5 2.6l-1.1 1.5l.9 1.7l1.6.5v2.8l-1.5.5l-.9 1.7l1.1 1.5l-1.5 2.6l-1.6-.5l-1.6.9l-.4 1.7h-3.8l-.4-1.7l-1.6-.9l-1.6.5l-1.5-2.6l1.1-1.5l-.9-1.7L2.3 12v-2.8l1.6-.5l.9-1.7L3.7 5.5L5.2 2.9l1.6.5l1.6-.9z"/></svg></button>
+            <button class="wl-btn wl-btn-primary" type="button" disabled>禁用</button>
+            <button class="wl-btn wl-btn-primary" type="button"><span class="wl-spinner" aria-hidden="true"></span>构建中</button>
+          </div>
+        </div>
+        <div>
+          <div class="wl-card-title"><span>搜索栏与历史胶囊</span></div>
+          <div class="wl-search-field">
+            <svg class="wl-icon wl-inline" viewBox="0 0 24 24"><path d="M10.5 3.5a7 7 0 1 0 0 14a7 7 0 1 0 0 -14zM16 16l5 5"/></svg>
+            <input id="wl-demo-search" type="search" placeholder="搜索 profile、artifact 或 wasm section" />
+            <button class="wl-search-clear" id="wl-demo-search-clear" type="button" hidden aria-label="清空">×</button>
+          </div>
+          <div class="wl-history-chips" id="wl-demo-history"></div>
+        </div>
+        <div>
+          <div class="wl-card-title"><span>状态徽章与分段控件</span></div>
+          <div class="wl-btn-row" style="margin-bottom:12px;">
+            <span class="wl-badge wl-badge-success">构建成功</span>
+            <span class="wl-badge wl-badge-primary">当前 Profile</span>
+            <span class="wl-badge wl-badge-info">可兼容</span>
+            <span class="wl-badge wl-badge-warning">缺失产物</span>
+            <span class="wl-badge wl-badge-error">签名失败</span>
+            <span class="wl-badge wl-badge-neutral">未构建</span>
+          </div>
+          <div class="wl-seg-control" data-wl-seg>
+            <button class="wl-seg-btn active" type="button">Cranelift</button>
+            <button class="wl-seg-btn" type="button">Pulley</button>
+            <button class="wl-seg-btn" type="button">全部</button>
+          </div>
+        </div>
+        <div>
+          <div class="wl-card-title"><span>筛选胶囊</span></div>
+          <div class="wl-btn-row">
+            <button class="wl-filter-chip active" type="button" data-filter-chip><span class="chip-check">✓</span>CWASM</button>
+            <button class="wl-filter-chip" type="button" data-filter-chip><span class="chip-check">✓</span>PWASM</button>
+            <button class="wl-filter-chip" type="button" data-filter-chip><span class="chip-check">✓</span>RAW_WASM</button>
+            <button class="wl-filter-chip" type="button" data-filter-chip><span class="chip-check">✓</span>仅显示兼容</button>
+          </div>
+        </div>
+      </div>
+      <div class="wl-card" style="display:flex;flex-direction:column;gap:20px;">
+        <div>
+          <div class="wl-card-title"><span>设置分组 · Settings Group</span></div>
+          <div class="wl-settings-group">
+            <div class="wl-settings-group-head">构建与缓存</div>
+            <div class="wl-settings-row"><div class="wl-settings-row-main"><div><div class="wl-settings-row-title">自动下载编译器</div><div class="wl-settings-row-sub">按 profile 校验 archive 与 executable SHA-256</div></div></div><button class="wl-switch is-on" type="button" data-wl-switch role="switch" aria-checked="true"></button></div>
+            <div class="wl-settings-row" style="display:block;padding:0;"><div class="wl-slider-row" style="border-top:0;padding:14px 16px;"><div class="wl-slider-head"><span>并发编译数</span><span class="wl-slider-val" id="wl-slider-val">4</span></div><div class="wl-slider" id="wl-demo-slider" data-min="1" data-max="16" data-step="1" data-value="4" role="slider" aria-valuemin="1" aria-valuemax="16" aria-valuenow="4" tabindex="0"><div class="wl-slider-track"><div class="wl-slider-active"></div><div class="wl-slider-inactive"></div></div><div class="wl-slider-thumb"></div><div class="wl-slider-bubble"></div></div></div></div>
+          </div>
+        </div>
+        <div>
+          <div class="wl-card-title"><span>进度与加载态</span></div>
+          <div class="wl-btn-row">
+            <div class="wl-progress-ring-box"><span class="wl-progress-ring-label">64%</span></div>
+            <div style="flex:1;min-width:160px;"><div class="wl-bar-track"><div class="wl-bar-fill" style="width:64%;"></div></div><div class="wl-card-sub" style="margin-top:6px;">AOT 编译矩阵 64% · 3 / 5 单元</div></div>
+          </div>
+        </div>
+        <div>
+          <div class="wl-card-title"><span>空状态与错误重试</span></div>
+          <div class="wl-grid-2">
+            <div class="wl-state-box"><span class="wl-state-emblem empty"><svg class="wl-icon" viewBox="0 0 24 24"><path d="M4 7h16v12H4zM8 7V5h8v2M12 11v4M12 17v.01"/></svg></span><span class="wl-state-title">还没有构建产物</span><span class="wl-state-hint">上传 wasm 或从 GitHub Release 导入 manifest.wlm 开始。</span><button class="wl-btn wl-btn-tonal" type="button">新建构建</button></div>
+            <div class="wl-state-box"><span class="wl-state-emblem retry"><svg class="wl-icon" viewBox="0 0 24 24"><path d="M20 7v4a1 1 0 0 1-1 1h-4M20 12a8 8 0 1 0-2 5"/></svg></span><span class="wl-state-title">无法加载编译器缓存</span><span class="wl-state-hint">目录不可写或校验失败，请检查 cacheDir 后重试。</span><button class="wl-btn wl-btn-outlined" type="button">重新校验</button></div>
+          </div>
+        </div>
+        <div>
+          <div class="wl-card-title"><span>胶囊导航与弹出菜单</span></div>
+          <div class="wl-capsule-stage">
+            <div class="wl-capsule-popover" id="wl-capsule-popover">
+              <button class="wl-capsule-menu-row selected" type="button">矩阵视图<span>✓</span></button>
+              <button class="wl-capsule-menu-row" type="button">任务视图</button>
+              <button class="wl-capsule-menu-row" type="button">产物视图</button>
+            </div>
+            <div class="wl-floating-capsule">
+              <div class="wl-capsule-tabs-wrap">
+                <span class="wl-capsule-selection-pill" id="wl-capsule-pill"></span>
+                <button class="wl-capsule-btn active" type="button" data-capsule-dest="0" aria-label="总览"><svg class="wl-icon" viewBox="0 0 24 24"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg></button>
+                <button class="wl-capsule-btn" type="button" data-capsule-dest="1" aria-label="构建"><svg class="wl-icon" viewBox="0 0 24 24"><path d="M5 7h14v12H5zM8 7V5h8v2M9 12h6M9 16h4"/></svg></button>
+                <button class="wl-capsule-btn" type="button" data-capsule-dest="2" aria-label="矩阵"><svg class="wl-icon" viewBox="0 0 24 24"><path d="M4 5h16v14H4zM4 10h16M4 15h16M10 5v14M15 5v14"/></svg></button>
+                <span class="wl-capsule-divider"></span>
+                <button class="wl-capsule-btn" id="wl-capsule-menu-btn" type="button" aria-label="更多" aria-expanded="false"><svg class="wl-icon" viewBox="0 0 24 24"><path d="M5 11a1 1 0 1 0 0 2a1 1 0 1 0 0-2zM12 11a1 1 0 1 0 0 2a1 1 0 1 0 0-2zM19 11a1 1 0 1 0 0 2a1 1 0 1 0 0-2z"/></svg></button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="wl-card" style="display:flex;flex-direction:column;gap:16px;">
+      <div class="wl-card-title" style="margin:0;"><span>浮层与交互</span><span class="wl-btn-row"><button class="wl-btn wl-btn-tonal" type="button" id="wl-open-dialog">打开确认弹框</button><button class="wl-btn wl-btn-tonal" type="button" id="wl-open-sheet">打开底部 Sheet</button><button class="wl-btn wl-btn-outlined" type="button" id="wl-toast-btn">显示 Toast</button></span></div>
+      <div class="wl-grid-3">
+        <div class="wl-card" style="background:var(--wl-surface);"><div class="wl-card-title"><span>Code Block</span></div><div class="wl-code-block">wasmtime compile input.wasm -o output.cwasm --target x86_64-unknown-linux-gnu<button class="wl-code-copy" type="button" data-copy>复制</button></div></div>
+        <div class="wl-card" style="background:var(--wl-surface);"><div class="wl-card-title"><span>Dropzone</span></div><div class="wl-dropzone"><svg class="wl-icon" viewBox="0 0 24 24"><path d="M12 3v12M7.5 10.5L11.3 14.3Q12 15 12.7 14.3L16.5 10.5M4 16v3q0 1 1 1h14q1 0 1-1v-3"/></svg><span class="wl-dropzone-title">拖放 .wasm / component.wasm</span><span class="wl-card-sub">最大 256 MiB，上传后校验格式与摘要</span></div></div>
+        <div class="wl-card" style="background:var(--wl-surface);"><div class="wl-card-title"><span>任务时间线</span></div><div class="wl-timeline"><div class="wl-timeline-row"><span class="wl-timeline-dot done"></span><span>解析 catalog 与 profile</span></div><div class="wl-timeline-row"><span class="wl-timeline-dot done"></span><span>校验编译器资产</span></div><div class="wl-timeline-row"><span class="wl-timeline-dot"></span><span>编译 matrix（进行中）</span></div><div class="wl-timeline-row"><span class="wl-timeline-dot pending"></span><span>写入内容寻址存储</span></div></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="wl-section" id="data">
+    <div class="wl-section-head">
+      <div>
+        <div class="wl-section-index">07 · Data &amp; Matrix Visualization</div>
+        <h2 class="wl-section-title">表格、兼容矩阵与图表样式</h2>
+        <p class="wl-section-desc">所有数据表与图表遵循同一套表面、状态色和字体规则；数值列等宽对齐，图表随主题自动重绘。</p>
+      </div>
+    </div>
+    <div class="wl-kpi-grid">
+      <div class="wl-kpi-card"><span class="wl-kpi-label">当前 Wasmline 版本</span><span class="wl-kpi-value">1.0.0-beta3</span><span class="wl-kpi-sub">AOT generation 1</span></div>
+      <div class="wl-kpi-card"><span class="wl-kpi-label">Profile 数量</span><span class="wl-kpi-value">2</span><span class="wl-kpi-sub">Cranelift · Pulley</span></div>
+      <div class="wl-kpi-card"><span class="wl-kpi-label">Wasmtime 版本</span><span class="wl-kpi-value">50.0.1</span><span class="wl-kpi-sub">50.0.1.1</span></div>
+      <div class="wl-kpi-card"><span class="wl-kpi-label">输入文件大小</span><span class="wl-kpi-value">184 KiB</span><span class="wl-kpi-sub">SHA-256 校验通过</span></div>
+    </div>
+    <div class="wl-grid-2">
+      <div class="wl-card">
+        <div class="wl-card-title"><span>Data Table</span><span class="wl-card-sub">排序 / 筛选 / 虚拟滚动在正式应用中复用</span></div>
+        <div class="wl-table-wrap">
+          <table class="wl-table">
+            <thead><tr><th>Section</th><th class="wl-num">Bytes</th><th class="wl-num">占比</th><th>状态</th></tr></thead>
+            <tbody>
+              <tr><td>code</td><td class="wl-num">84,216</td><td class="wl-num">44.7%</td><td><span class="wl-badge wl-badge-success">正常</span></td></tr>
+              <tr><td>data</td><td class="wl-num">47,332</td><td class="wl-num">25.1%</td><td><span class="wl-badge wl-badge-success">正常</span></td></tr>
+              <tr><td>custom:name</td><td class="wl-num">18,420</td><td class="wl-num">9.8%</td><td><span class="wl-badge wl-badge-warning">可裁剪</span></td></tr>
+              <tr><td>type</td><td class="wl-num">12,104</td><td class="wl-num">6.4%</td><td><span class="wl-badge wl-badge-neutral">只读</span></td></tr>
+              <tr><td>export</td><td class="wl-num">3,210</td><td class="wl-num">1.7%</td><td><span class="wl-badge wl-badge-neutral">只读</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="wl-card">
+        <div class="wl-card-title"><span>Compatibility Matrix</span><span class="wl-card-sub">行 = generation/profile · 列 = target</span></div>
+        <div class="wl-table-wrap">
+          <table class="wl-table wl-matrix-table">
+            <thead><tr><th>Profile</th><th>x86_64-linux</th><th>aarch64-linux</th><th>aarch64-macos</th><th>pulley64</th></tr></thead>
+            <tbody>
+              <tr><td>G1 · Cranelift</td><td class="wl-matrix-cell"><span class="wl-matrix-pill wl-matrix-ok">✓</span></td><td class="wl-matrix-cell"><span class="wl-matrix-pill wl-matrix-ok">✓</span></td><td class="wl-matrix-cell"><span class="wl-matrix-pill wl-matrix-ok">✓</span></td><td class="wl-matrix-cell"><span class="wl-matrix-pill wl-matrix-none">—</span></td></tr>
+              <tr><td>G1 · Pulley</td><td class="wl-matrix-cell"><span class="wl-matrix-pill wl-matrix-none">—</span></td><td class="wl-matrix-cell"><span class="wl-matrix-pill wl-matrix-none">—</span></td><td class="wl-matrix-cell"><span class="wl-matrix-pill wl-matrix-none">—</span></td><td class="wl-matrix-cell"><span class="wl-matrix-pill wl-matrix-ok">✓</span></td></tr>
+              <tr><td>G2 · Cranelift</td><td class="wl-matrix-cell"><span class="wl-matrix-pill wl-matrix-miss">缺失</span></td><td class="wl-matrix-cell"><span class="wl-matrix-pill wl-matrix-warn">旧</span></td><td class="wl-matrix-cell"><span class="wl-matrix-pill wl-matrix-miss">缺失</span></td><td class="wl-matrix-cell"><span class="wl-matrix-pill wl-matrix-none">—</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+    <div class="wl-card">
+      <div class="wl-card-title"><span>Chart Primitives</span><span class="wl-card-sub">ECharts 主题色读取 --wl-* 变量</span></div>
+      <div class="wl-grid-2">
+        <div class="wl-chart-frame">
+          <div class="wl-card-sub" style="margin-bottom:10px;">Section size · Top 6</div>
+          <div class="wl-bar-list">
+            <div class="wl-bar-row"><span>code</span><div class="wl-bar-track"><div class="wl-bar-fill" style="width:100%;"></div></div><span class="wl-num">84 KiB</span></div>
+            <div class="wl-bar-row"><span>data</span><div class="wl-bar-track"><div class="wl-bar-fill" style="width:56%;"></div></div><span class="wl-num">47 KiB</span></div>
+            <div class="wl-bar-row"><span>custom:name</span><div class="wl-bar-track"><div class="wl-bar-fill" style="width:22%;"></div></div><span class="wl-num">18 KiB</span></div>
+            <div class="wl-bar-row"><span>type</span><div class="wl-bar-track"><div class="wl-bar-fill" style="width:14%;"></div></div><span class="wl-num">12 KiB</span></div>
+            <div class="wl-bar-row"><span>export</span><div class="wl-bar-track"><div class="wl-bar-fill" style="width:4%;"></div></div><span class="wl-num">3 KiB</span></div>
+          </div>
+        </div>
+        <div class="wl-chart-frame">
+          <div class="wl-card-sub" style="margin-bottom:10px;">Coverage heatmap · Generation × Target</div>
+          <div class="wl-heat-grid" id="wl-heat-grid"></div>
+          <div class="wl-card-sub" style="margin-top:10px;">浅色 = 已构建，深色 = 缺失/需检查；正式页面使用 ECharts heatmap/treemap/sunburst。</div>
+        </div>
+      </div>
+      <div class="wl-grid-2" style="margin-top:16px;">
+        <div class="wl-chart-frame"><div class="wl-card-sub" style="margin-bottom:10px;">WLM size composition</div><div class="wl-bar-track" style="height:22px;display:flex;border-radius:var(--wl-r-sm);overflow:hidden;"><div style="width:46%;background:var(--wl-primary);"></div><div style="width:18%;background:var(--wl-tertiary);"></div><div style="width:20%;background:var(--wl-secondary);"></div><div style="width:16%;background:var(--wl-outline-variant);"></div></div><div class="wl-btn-row" style="margin-top:10px;font-size:12px;color:var(--wl-on-surface-variant);"><span>● manifest 字段</span><span>● 签名</span><span>● artifact</span><span>● 其他</span></div></div>
+        <div class="wl-chart-frame"><div class="wl-card-sub" style="margin-bottom:10px;">Wasm module tree</div><div class="wl-tree"><div>component · 184 KiB<div class="wl-tree-children"><div>core module #0 · 168 KiB<div class="wl-tree-children"><div>code · 84 KiB</div><div>data · 47 KiB</div><div>custom:name · 18 KiB</div></div></div><div>imports · 12</div><div>exports · 4</div></div></div></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="wl-section" id="motion">
+    <div class="wl-section-head">
+      <div>
+        <div class="wl-section-index">08 · Motion &amp; Theme Transitions</div>
+        <h2 class="wl-section-title">动效 tokens 与过渡演示</h2>
+        <p class="wl-section-desc">统一时长、缓动曲线、主题软边圆形扩散/收缩、列表逐项出现、文本数值替换、Dialog/Sheet/Toast 状态过渡，并尊重 reduced-motion。</p>
+      </div>
+    </div>
+    <div class="wl-grid-2">
+      <div class="wl-card">
+        <div class="wl-card-title"><span>Motion Tokens</span></div>
+        <table class="wl-motion-table">
+          <thead><tr><th>Token</th><th>Value</th></tr></thead>
+          <tbody>
+            <tr><td>--wl-ease-standard</td><td>cubic-bezier(0.2, 0, 0, 1)</td></tr>
+            <tr><td>--wl-ease-product</td><td>cubic-bezier(0.4, 0, 0.2, 1)</td></tr>
+            <tr><td>--wl-ease-decelerate</td><td>cubic-bezier(0.05, 0.7, 0.1, 1)</td></tr>
+            <tr><td>--wl-ease-nav</td><td>cubic-bezier(0.48, 0.19, 0.10, 1)</td></tr>
+            <tr><td>--wl-dur-exit</td><td>180ms</td></tr>
+            <tr><td>--wl-dur-component</td><td>220ms</td></tr>
+            <tr><td>--wl-dur-capsule</td><td>260ms</td></tr>
+            <tr><td>--wl-dur-selection</td><td>300ms</td></tr>
+            <tr><td>--wl-dur-replacement</td><td>320ms</td></tr>
+            <tr><td>--wl-dur-sheet</td><td>400ms</td></tr>
+            <tr><td>--wl-dur-theme-reveal</td><td>450ms · cubic-bezier(0.455, 0.03, 0.515, 0.955)</td></tr>
+            <tr><td>--wl-dur-spatial</td><td>460ms</td></tr>
+            <tr><td>--wl-dur-theme-disc</td><td>720ms</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="wl-card" style="display:flex;flex-direction:column;gap:18px;">
+        <div class="wl-card-title" style="margin:0;"><span>交互动效即时体验</span></div>
+        <div class="wl-btn-row">
+          <button class="wl-btn wl-btn-primary" type="button" id="wl-demo-theme-btn">触发 450ms 主题圆形过渡</button>
+          <button class="wl-btn wl-btn-outlined" type="button" id="wl-anim-next">替换数值</button>
+        </div>
+        <div class="wl-animated-value-box"><span class="wl-animated-value-text" id="wl-animated-value">3 / 5 单元</span><span class="wl-card-sub">320ms text-replace</span></div>
+        <div class="wl-card-sub">list-in 延迟：<span id="wl-list-demo"></span></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div class="wl-dialog-backdrop" id="wl-demo-dialog" role="alertdialog" aria-modal="true" aria-label="确认弹框" aria-hidden="true">
+  <div class="wl-dialog-card">
+    <div class="wl-card-title"><span>确认操作</span></div>
+    <p class="wl-section-desc" style="margin:0 0 18px;">此操作会清理未被任何 manifest 引用的内容寻址产物，清理后不可恢复。</p>
+    <div class="wl-btn-row" style="justify-content:flex-end;"><button class="wl-btn wl-btn-text" type="button" id="wl-dialog-cancel">取消</button><button class="wl-btn wl-btn-primary" type="button" id="wl-dialog-confirm">确认清理</button></div>
+  </div>
+</div>
+
+<div class="wl-sheet-backdrop" id="wl-demo-sheet" aria-hidden="true">
+  <div class="wl-sheet-dialog">
+    <div class="wl-sheet-handle"></div>
+    <div class="wl-card-title" style="margin-top:8px;"><span>底部 Sheet · 构建选项</span></div>
+    <p class="wl-section-desc" style="margin:0 0 18px;">400ms 进出过渡，使用 28px 顶部圆角与 surfaceContainerLow 94% 不透明度。</p>
+    <div class="wl-btn-row" style="justify-content:flex-end;"><button class="wl-btn wl-btn-primary" type="button" id="wl-sheet-close">确认</button></div>
+  </div>
+</div>
+
+<div class="wl-toast" id="wl-toast" role="status" aria-live="polite">
+  <span id="wl-toast-text"></span>
+  <button class="wl-toast-close" id="wl-toast-close" type="button">关闭</button>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  const BASE_LIGHT = {
+    primary: '#006A6B', onPrimary: '#FFFFFF',
+    primaryContainer: '#B5F0EC', onPrimaryContainer: '#003E3F',
+    secondary: '#4B6462', onSecondary: '#FFFFFF',
+    secondaryContainer: '#D6E7E3', onSecondaryContainer: '#233B37',
+    tertiary: '#795A30', onTertiary: '#FFFFFF',
+    tertiaryContainer: '#F7DEB2', onTertiaryContainer: '#48330F',
+    background: '#F7FAF9', onBackground: '#192522',
+    surface: '#FFFFFF', onSurface: '#192522',
+    surfaceVariant: '#E2EAE7', onSurfaceVariant: '#51625C',
+    surfaceContainerLowest: '#FFFFFF', surfaceContainerLow: '#F0F5F3',
+    surfaceContainer: '#E9F0EE', surfaceContainerHigh: '#E2EAE7',
+    surfaceContainerHighest: '#DCE4E1',
+    outline: '#74847D', outlineVariant: '#D6DFD9',
+    inverseSurface: '#293632', inverseOnSurface: '#F0F5F3', inversePrimary: '#78D6CF',
+    error: '#BA1A1A', onError: '#FFFFFF',
+    errorContainer: '#FFDAD6', onErrorContainer: '#410002',
+  };
+
+  const BASE_DARK = {
+    primary: '#78D6CF', onPrimary: '#003735',
+    primaryContainer: '#00514E', onPrimaryContainer: '#A4F0E9',
+    secondary: '#B4CDC4', onSecondary: '#20352E',
+    secondaryContainer: '#374B43', onSecondaryContainer: '#D6E7E3',
+    tertiary: '#E8C188', onTertiary: '#432C0B',
+    tertiaryContainer: '#5D431F', onTertiaryContainer: '#F7DEB2',
+    background: '#101716', onBackground: '#E1ECE7',
+    surface: '#131B19', onSurface: '#E1ECE7',
+    surfaceVariant: '#344A40', onSurfaceVariant: '#B6C8BF',
+    surfaceContainerLowest: '#0C1210', surfaceContainerLow: '#19231F',
+    surfaceContainer: '#1E2924', surfaceContainerHigh: '#28342E',
+    surfaceContainerHighest: '#334039',
+    outline: '#7F9288', outlineVariant: '#344A40',
+    inverseSurface: '#E1ECE7', inverseOnSurface: '#293632', inversePrimary: '#006A6B',
+    error: '#FFB4AB', onError: '#690005',
+    errorContainer: '#93000A', onErrorContainer: '#FFDAD6',
+  };
+
+  const PRESETS = [
+    { id: 'monochrome', zh: '默认', en: 'Default', seeds: [0x505050, 0x5E5E5E, 0x666666], achromatic: true },
+    { id: 'teal', zh: '青绿', en: 'Teal', seeds: [0x006A6B, 0x4B6462, 0x795A30], curated: true },
+    { id: 'green_apple', zh: '青苹果', en: 'Green Apple', seeds: [0x386A20, 0x53643D, 0x166B70] },
+    { id: 'lavender', zh: '薰衣草', en: 'Lavender', seeds: [0x6750A4, 0x775582, 0x9A405D] },
+    { id: 'midnight_dusk', zh: '午夜', en: 'Midnight', seeds: [0x475D92, 0x5D537B, 0x98516F] },
+    { id: 'ocean', zh: '海洋', en: 'Ocean', seeds: [0x00639A, 0x006D77, 0x7650A0] },
+    { id: 'rose', zh: '玫瑰', en: 'Rose', seeds: [0xA33362, 0x80536D, 0x8D571D] },
+    { id: 'sunset', zh: '日落', en: 'Sunset', seeds: [0xA94322, 0x96536D, 0x775B00] },
+    { id: 'forest', zh: '森林', en: 'Forest', seeds: [0x236847, 0x486B32, 0x90602E] },
+    { id: 'amber', zh: '琥珀', en: 'Amber', seeds: [0x895200, 0x6B6428, 0x9A453C] },
+    { id: 'arctic', zh: '极地', en: 'Arctic', seeds: [0x006A79, 0x44618C, 0x6C569A] },
+    { id: 'plum', zh: '梅紫', en: 'Plum', seeds: [0x853D89, 0x9A445A, 0x4F648E] },
+    { id: 'sand', zh: '暖沙', en: 'Sand', seeds: [0x806044, 0x686438, 0x356D70] },
+  ];
+
+  let customSeeds = [0x006A6B, 0x4B6462, 0x795A30];
+  let currentPalette = 'monochrome';
+  let currentTone = 'light';
+
+  const intToRgb = (hexInt) => [((hexInt >> 16) & 255) / 255, ((hexInt >> 8) & 255) / 255, (hexInt & 255) / 255];
+  const hexToRgb = (hex) => intToRgb(parseInt(hex.replace('#', ''), 16));
+  const rgbToHex = ([r, g, b]) => {
+    const toByte = (v) => Math.max(0, Math.min(255, Math.round(v * 255))).toString(16).padStart(2, '0');
+    return `#${toByte(r)}${toByte(g)}${toByte(b)}`.toUpperCase();
+  };
+  const lerpRgb = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+  const luminance = ([r, g, b]) => {
+    const ch = (v) => (v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4));
+    return 0.2126 * ch(r) + 0.7152 * ch(g) + 0.0722 * ch(b);
+  };
+  const contrast = (a, b) => {
+    const la = luminance(a);
+    const lb = luminance(b);
+    return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+  };
+  const themeForeground = (rgb) => (contrast(rgb, [1, 1, 1]) >= contrast(rgb, [0, 0, 0]) ? '#FFFFFF' : '#000000');
+
+  function neutralScheme(base, dark, achromatic, seedInt) {
+    const tint = intToRgb(seedInt);
+    const neutral = (tone) => rgbToHex(lerpRgb([tone, tone, tone], tint, achromatic ? 0 : 0.035));
+    const background = neutral(dark ? 0.06 : 0.98);
+    const surface = neutral(dark ? 0.08 : 1.0);
+    const lowest = neutral(dark ? 0.04 : 1.0);
+    const low = neutral(dark ? 0.10 : 0.96);
+    const container = neutral(dark ? 0.13 : 0.93);
+    const high = neutral(dark ? 0.17 : 0.90);
+    const highest = neutral(dark ? 0.21 : 0.87);
+    const onSurface = neutral(dark ? 0.92 : 0.12);
+    const onVariant = neutral(dark ? 0.77 : 0.34);
+    return {
+      ...base,
+      background, onBackground: onSurface,
+      surface, onSurface,
+      surfaceVariant: high, onSurfaceVariant: onVariant,
+      surfaceContainerLowest: lowest, surfaceContainerLow: low,
+      surfaceContainer: container, surfaceContainerHigh: high, surfaceContainerHighest: highest,
+      outline: neutral(dark ? 0.58 : 0.46),
+      outlineVariant: neutral(dark ? 0.28 : 0.83),
+      inverseSurface: neutral(dark ? 0.92 : 0.18),
+      inverseOnSurface: neutral(dark ? 0.18 : 0.96),
+    };
+  }
+
+  function themeAccent(seedInt, dark, base) {
+    const seed = intToRgb(seedInt);
+    const fg = dark ? [0, 0, 0] : [1, 1, 1];
+    const target = dark ? [1, 1, 1] : [0, 0, 0];
+    const surfaces = [base.background, base.surface, base.surfaceContainerLowest, base.surfaceContainerLow, base.surfaceContainer, base.surfaceContainerHigh, base.surfaceContainerHighest].map(hexToRgb);
+    let result = seed;
+    for (let step = 0; step <= 20; step++) {
+      result = lerpRgb(seed, target, step / 20);
+      if (contrast(result, fg) >= 4.5 && surfaces.every((s) => contrast(result, s) >= 4.5)) break;
+    }
+    return result;
+  }
+
+  function computeScheme(paletteId, dark, overrideSeeds) {
+    const defaultScheme = dark ? BASE_DARK : BASE_LIGHT;
+    if (paletteId === 'teal') return { ...defaultScheme };
+    const isCustom = paletteId === 'custom';
+    const preset = PRESETS.find((p) => p.id === paletteId) || PRESETS[0];
+    const seeds = overrideSeeds || (isCustom ? customSeeds : preset.seeds);
+    const base = isCustom ? { ...defaultScheme } : neutralScheme(defaultScheme, dark, Boolean(preset.achromatic), seeds[0]);
+    const container = (seedInt) => lerpRgb(dark ? [0, 0, 0] : [1, 1, 1], intToRgb(seedInt), dark ? 0.32 : 0.20);
+    const primary = themeAccent(seeds[0], dark, base);
+    const secondary = themeAccent(seeds[1], dark, base);
+    const tertiary = themeAccent(seeds[2], dark, base);
+    const primaryContainer = container(seeds[0]);
+    const secondaryContainer = container(seeds[1]);
+    const tertiaryContainer = container(seeds[2]);
+    const inversePrimary = themeAccent(seeds[0], !dark, !dark ? BASE_DARK : BASE_LIGHT);
+    return {
+      ...base,
+      primary: rgbToHex(primary), onPrimary: themeForeground(primary),
+      primaryContainer: rgbToHex(primaryContainer), onPrimaryContainer: themeForeground(primaryContainer),
+      secondary: rgbToHex(secondary), onSecondary: themeForeground(secondary),
+      secondaryContainer: rgbToHex(secondaryContainer), onSecondaryContainer: themeForeground(secondaryContainer),
+      tertiary: rgbToHex(tertiary), onTertiary: themeForeground(tertiary),
+      tertiaryContainer: rgbToHex(tertiaryContainer), onTertiaryContainer: themeForeground(tertiaryContainer),
+      inversePrimary: rgbToHex(inversePrimary),
+    };
+  }
+
+  function applySchemeToRoot(scheme) {
+    const root = document.documentElement;
+    const map = {
+      primary: '--wl-primary', onPrimary: '--wl-on-primary',
+      primaryContainer: '--wl-primary-container', onPrimaryContainer: '--wl-on-primary-container',
+      secondary: '--wl-secondary', onSecondary: '--wl-on-secondary',
+      secondaryContainer: '--wl-secondary-container', onSecondaryContainer: '--wl-on-secondary-container',
+      tertiary: '--wl-tertiary', onTertiary: '--wl-on-tertiary',
+      tertiaryContainer: '--wl-tertiary-container', onTertiaryContainer: '--wl-on-tertiary-container',
+      background: '--wl-background', onBackground: '--wl-on-background',
+      surface: '--wl-surface', onSurface: '--wl-on-surface',
+      surfaceVariant: '--wl-surface-variant', onSurfaceVariant: '--wl-on-surface-variant',
+      surfaceContainerLowest: '--wl-surface-container-lowest',
+      surfaceContainerLow: '--wl-surface-container-low',
+      surfaceContainer: '--wl-surface-container',
+      surfaceContainerHigh: '--wl-surface-container-high',
+      surfaceContainerHighest: '--wl-surface-container-highest',
+      outline: '--wl-outline', outlineVariant: '--wl-outline-variant',
+      inverseSurface: '--wl-inverse-surface', inverseOnSurface: '--wl-inverse-on-surface',
+      inversePrimary: '--wl-inverse-primary',
+      error: '--wl-error', onError: '--wl-on-error',
+      errorContainer: '--wl-error-container', onErrorContainer: '--wl-on-error-container',
+    };
+    Object.entries(map).forEach(([key, cssVar]) => { if (scheme[key]) root.style.setProperty(cssVar, scheme[key]); });
+  }
+
+  /* Toast */
+  const toastEl = document.getElementById('wl-toast');
+  const toastText = document.getElementById('wl-toast-text');
+  let toastTimer = null;
+  function hideToast() { clearTimeout(toastTimer); toastEl.classList.remove('show'); }
+  function showToast(message) {
+    toastText.textContent = message;
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(hideToast, 5000);
+  }
+  document.getElementById('wl-toast-close').addEventListener('click', hideToast);
+
+  /* Soft-edge circular theme reveal */
+  const SOFT_EDGE = 0.4;
+  let revealSequence = 0;
+  const prefersReducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function originFromEvent(event, fallbackEl) {
+    if (event && event.detail > 0) return { x: event.clientX, y: event.clientY };
+    const target = fallbackEl || (event && event.currentTarget);
+    if (target && typeof target.getBoundingClientRect === 'function') {
+      const rect = target.getBoundingClientRect();
+      return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+    }
+    return { x: window.innerWidth - 40, y: 28 };
+  }
+  function revealTransition(commit, origin, direction = 'expand') {
+    if (prefersReducedMotion()) { commit(); return; }
+    const point = origin || { x: window.innerWidth - 40, y: 28 };
+    const radius = Math.hypot(Math.max(point.x, window.innerWidth - point.x), Math.max(point.y, window.innerHeight - point.y));
+    const root = document.documentElement;
+    if (typeof document.startViewTransition === 'function' && document.visibilityState !== 'hidden') {
+      const sequence = ++revealSequence;
+      root.style.setProperty('--wl-vt-x', `${point.x}px`);
+      root.style.setProperty('--wl-vt-y', `${point.y}px`);
+      root.style.setProperty('--wl-vt-cover', `${radius / (1 - SOFT_EDGE)}px`);
+      let timer = 0;
+      const cleanup = () => {
+        if (sequence !== revealSequence) return;
+        window.clearTimeout(timer);
+        delete root.dataset.vt;
+        root.style.removeProperty('--wl-vt-x');
+        root.style.removeProperty('--wl-vt-y');
+        root.style.removeProperty('--wl-vt-cover');
+      };
+      try {
+        const transition = document.startViewTransition(() => { root.dataset.vt = direction; commit(); });
+        transition.finished.catch(() => {}).finally(cleanup);
+        timer = window.setTimeout(cleanup, 1500);
+        return;
+      } catch (_) {
+        cleanup();
+        commit();
+        return;
+      }
+    }
+    commit();
+    const disc = document.createElement('div');
+    disc.className = 'wl-theme-disc';
+    disc.setAttribute('aria-hidden', 'true');
+    disc.style.setProperty('--disc-x', `${point.x}px`);
+    disc.style.setProperty('--disc-y', `${point.y}px`);
+    disc.style.setProperty('--disc-r', `${radius}px`);
+    disc.addEventListener('animationend', () => disc.remove(), { once: true });
+    window.setTimeout(() => disc.remove(), 1200);
+    document.body.appendChild(disc);
+  }
+
+  const CHECK_SVG = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l3.3 3.3Q9 16 9.7 15.3L19 6"/></svg>';
+  const paletteMeta = (id) => id === 'custom' ? { id: 'custom', zh: '自定义', en: 'Custom' } : (PRESETS.find((p) => p.id === id) || PRESETS[0]);
+
+  function renderColorTokens(scheme) {
+    const dark = currentTone === 'dark';
+    const groups = {
+      'wl-swatches-accent': [
+        ['primary', scheme.primary, scheme.onPrimary], ['primaryContainer', scheme.primaryContainer, scheme.onPrimaryContainer],
+        ['secondary', scheme.secondary, scheme.onSecondary], ['secondaryContainer', scheme.secondaryContainer, scheme.onSecondaryContainer],
+        ['tertiary', scheme.tertiary, scheme.onTertiary], ['tertiaryContainer', scheme.tertiaryContainer, scheme.onTertiaryContainer],
+      ],
+      'wl-swatches-surface': [
+        ['background', scheme.background, scheme.onBackground], ['surface', scheme.surface, scheme.onSurface],
+        ['surfaceContainerLowest', scheme.surfaceContainerLowest, scheme.onSurface], ['surfaceContainerLow', scheme.surfaceContainerLow, scheme.onSurface],
+        ['surfaceContainer', scheme.surfaceContainer, scheme.onSurface], ['surfaceContainerHigh', scheme.surfaceContainerHigh, scheme.onSurface],
+        ['surfaceContainerHighest', scheme.surfaceContainerHighest, scheme.onSurface], ['outline', scheme.outline, themeForeground(hexToRgb(scheme.outline))],
+        ['outlineVariant', scheme.outlineVariant, scheme.onSurface],
+      ],
+      'wl-swatches-status': [
+        ['successContainer', dark ? '#163D24' : '#D8F3DE', dark ? '#B9EBC4' : '#164B29'],
+        ['warningContainer', dark ? '#4A3500' : '#F9E9C8', dark ? '#FFDF9B' : '#5B3D00'],
+        ['error', scheme.error, scheme.onError], ['errorContainer', scheme.errorContainer, scheme.onErrorContainer],
+      ],
+    };
+    Object.entries(groups).forEach(([containerId, entries]) => {
+      const el = document.getElementById(containerId);
+      el.innerHTML = entries.map(([name, hex, ink]) => `<button class="wl-swatch-card" type="button" data-copy="${hex}"><div class="wl-swatch-chip" style="background:${hex};color:${ink};"><span>Aa</span><span class="wl-swatch-copy-hint">复制</span></div><div class="wl-swatch-meta"><div class="wl-swatch-name">${name}</div><div class="wl-swatch-hex">${hex}</div></div></button>`).join('');
+      el.querySelectorAll('[data-copy]').forEach((card) => card.addEventListener('click', () => copyValue(card.dataset.copy)));
+    });
+    document.getElementById('wl-hero-swatches').innerHTML = [
+      ['Primary', scheme.primary, scheme.onPrimary], ['Container', scheme.primaryContainer, scheme.onPrimaryContainer],
+      ['Secondary', scheme.secondary, scheme.onSecondary], ['Tertiary', scheme.tertiary, scheme.onTertiary],
+    ].map(([label, bg, fg]) => `<div class="wl-mini-swatch" style="background:${bg};color:${fg};">${label}</div>`).join('');
+    document.getElementById('wl-hero-surface-meta').textContent = `bg ${scheme.background} · primary ${scheme.primary}`;
+  }
+
+  async function copyValue(value) {
+    try { await navigator.clipboard.writeText(value); showToast(`已复制色值：${value}`); }
+    catch (_) {
+      const ta = document.createElement('textarea');
+      ta.value = value; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove();
+      showToast(`已复制色值：${value}`);
+    }
+  }
+
+  function renderPaletteBoard() {
+    const grid = document.getElementById('wl-palette-grid');
+    grid.innerHTML = PRESETS.map((preset) => {
+      const light = computeScheme(preset.id, false);
+      const dark = computeScheme(preset.id, true);
+      const active = currentPalette === preset.id;
+      return `<button class="wl-palette-card${active ? ' active' : ''}" type="button" data-palette-board="${preset.id}" aria-pressed="${active}"><div class="wl-palette-halves"><div class="wl-palette-half" style="background:${light.background};color:${light.onSurface};border:1px solid ${light.outlineVariant};"><span>Light</span><div class="wl-palette-half-dots"><span style="background:${light.primary};"></span><span style="background:${light.secondary};"></span><span style="background:${light.tertiary};"></span></div></div><div class="wl-palette-half" style="background:${dark.background};color:${dark.onSurface};border:1px solid ${dark.outlineVariant};"><span>Dark</span><div class="wl-palette-half-dots"><span style="background:${dark.primary};"></span><span style="background:${dark.secondary};"></span><span style="background:${dark.tertiary};"></span></div></div></div><div class="wl-palette-card-head"><span>${preset.zh} · ${preset.en}</span>${active ? `<span class="wl-palette-check">${CHECK_SVG}</span>` : ''}</div><div class="wl-palette-card-sub">${light.primary} / ${dark.primary}</div></button>`;
+    }).join('');
+    grid.querySelectorAll('[data-palette-board]').forEach((btn) => btn.addEventListener('click', (event) => setAppearance(btn.dataset.paletteBoard, currentTone, originFromEvent(event, btn), true)));
+  }
+
+  function renderPaletteMenu() {
+    const popover = document.getElementById('wl-palette-popover');
+    const items = [...PRESETS, { id: 'custom', zh: '自定义', en: 'Custom' }];
+    popover.innerHTML = `<div class="wl-palette-menu-header">Theme Palette · 主题配色</div>${items.map((item, i) => {
+      const active = currentPalette === item.id;
+      const preview = computeScheme(item.id, currentTone === 'dark');
+      return `<button class="wl-palette-menu-item wl-list-in${active ? ' active' : ''}" type="button" role="menuitemradio" aria-checked="${active}" data-palette-pick="${item.id}" style="--list-index:${i}"><span class="wl-palette-item-swatch"><i style="background:${preview.primary};"></i></span><span class="wl-palette-item-name">${item.zh} · ${item.en}</span>${active ? CHECK_SVG : ''}</button>`;
+    }).join('')}`;
+    popover.querySelectorAll('[data-palette-pick]').forEach((item) => item.addEventListener('click', (event) => {
+      const origin = originFromEvent(event, item);
+      closePaletteMenu();
+      setAppearance(item.dataset.palettePick, currentTone, origin, true);
+    }));
+  }
+
+  window.__wlHistoryTerms = window.__wlHistoryTerms || ['profile', 'pulley64', 'cwasm', 'x86_64-linux'];
+  function renderHistoryChips() {
+    const dark = currentTone === 'dark';
+    const palettes = dark
+      ? [['#1E3449', '#C8E1FA'], ['#2D274C', '#DCD6FA'], ['#1B3B2D', '#C2EAD8'], ['#432919', '#F8D6BD']]
+      : [['#DDEAF6', '#163854'], ['#E3E0F5', '#2E265B'], ['#DDF0E7', '#154430'], ['#F5E5D8', '#522C13']];
+    const terms = window.__wlHistoryTerms;
+    const container = document.getElementById('wl-demo-history');
+    container.innerHTML = terms.map((term, index) => {
+      const [bg, fg] = palettes[index % palettes.length];
+      return `<span class="wl-history-chip" style="background:${bg};color:${fg};"><button class="wl-history-chip-pick" type="button" data-pick="${term}">${term}</button><button class="wl-history-chip-close" type="button" data-del="${term}" aria-label="删除 ${term}">×</button></span>`;
+    }).join('');
+    container.querySelectorAll('[data-pick]').forEach((btn) => btn.addEventListener('click', () => { document.getElementById('wl-demo-search').value = btn.dataset.pick; document.getElementById('wl-demo-search-clear').hidden = false; showToast(`已填入搜索词：${btn.dataset.pick}`); }));
+    container.querySelectorAll('[data-del]').forEach((btn) => btn.addEventListener('click', () => { window.__wlHistoryTerms = window.__wlHistoryTerms.filter((t) => t !== btn.dataset.del); renderHistoryChips(); }));
+  }
+
+  function renderCustomPreview() {
+    const inputs = [
+      [document.getElementById('wl-custom-primary'), document.getElementById('wl-custom-primary-hex')],
+      [document.getElementById('wl-custom-secondary'), document.getElementById('wl-custom-secondary-hex')],
+      [document.getElementById('wl-custom-tertiary'), document.getElementById('wl-custom-tertiary-hex')],
+    ];
+    inputs.forEach(([input, label]) => { label.textContent = input.value.toUpperCase(); });
+    const draft = inputs.map(([input]) => parseInt(input.value.slice(1), 16));
+    const preview = computeScheme('custom', currentTone === 'dark', draft);
+    document.getElementById('wl-custom-preview-swatches').innerHTML = [
+      ['Primary', preview.primary, preview.onPrimary], ['P-Container', preview.primaryContainer, preview.onPrimaryContainer],
+      ['Secondary', preview.secondary, preview.onSecondary], ['Tertiary', preview.tertiary, preview.onTertiary],
+    ].map(([label, bg, fg]) => `<div class="wl-mini-swatch" style="background:${bg};color:${fg};">${label}</div>`).join('');
+  }
+
+  function syncAppearanceUI() {
+    const dark = currentTone === 'dark';
+    const scheme = computeScheme(currentPalette, dark);
+    const lightScheme = computeScheme(currentPalette, false);
+    const darkScheme = computeScheme(currentPalette, true);
+    document.documentElement.setAttribute('data-palette', currentPalette);
+    document.documentElement.setAttribute('data-tone', currentTone);
+    applySchemeToRoot(scheme);
+    document.getElementById('wl-tone-toggle').setAttribute('aria-pressed', String(dark));
+    const meta = paletteMeta(currentPalette);
+    document.getElementById('wl-hero-theme-label').textContent = `${meta.zh} · ${dark ? '夜间' : '日间'}`;
+    const dots = document.querySelectorAll('#wl-palette-dots span');
+    [lightScheme.primary, lightScheme.tertiary, darkScheme.primary].forEach((color, index) => { if (dots[index]) dots[index].style.background = color; });
+    renderPaletteBoard();
+    renderColorTokens(scheme);
+    renderCustomPreview();
+    renderHistoryChips();
+    renderHeatGrid();
+    try {
+      localStorage.setItem('wasmline_ui_design_palette', currentPalette);
+      localStorage.setItem('wasmline_ui_design_tone', currentTone);
+    } catch (_) {}
+  }
+
+  function setAppearance(nextPalette, nextTone, origin, announce, direction) {
+    const resolvedTone = nextTone === 'dark' ? 'dark' : 'light';
+    if (nextPalette === currentPalette && resolvedTone === currentTone) return;
+    const paletteChanged = nextPalette !== currentPalette;
+    const resolvedDirection = direction || (paletteChanged ? 'expand' : (resolvedTone === 'dark' ? 'expand' : 'contract'));
+    revealTransition(() => { currentPalette = nextPalette; currentTone = resolvedTone; syncAppearanceUI(); }, origin, resolvedDirection);
+    if (announce) showToast(`已切换主题：${paletteMeta(nextPalette).zh} · ${resolvedTone === 'dark' ? '夜间' : '日间'}`);
+  }
+
+  const paletteMenu = document.getElementById('wl-palette-menu');
+  const paletteTrigger = document.getElementById('wl-palette-trigger');
+  const palettePopover = document.getElementById('wl-palette-popover');
+  let paletteOpen = false;
+  function openPaletteMenu() { paletteOpen = true; renderPaletteMenu(); palettePopover.hidden = false; paletteTrigger.setAttribute('aria-expanded', 'true'); }
+  function closePaletteMenu() { if (!paletteOpen) return; paletteOpen = false; palettePopover.hidden = true; paletteTrigger.setAttribute('aria-expanded', 'false'); }
+  paletteTrigger.addEventListener('click', (event) => { event.stopPropagation(); if (paletteOpen) closePaletteMenu(); else openPaletteMenu(); });
+  document.addEventListener('pointerdown', (event) => { if (paletteOpen && !paletteMenu.contains(event.target)) closePaletteMenu(); });
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') {
+      if (paletteOpen) closePaletteMenu();
+      closeDialog();
+      closeSheet();
+      closeCapsule();
+    }
+  });
+  document.getElementById('wl-tone-toggle').addEventListener('click', (event) => setAppearance(currentPalette, currentTone === 'dark' ? 'light' : 'dark', originFromEvent(event, event.currentTarget), true));
+  document.getElementById('wl-hero-quick-tone').addEventListener('click', (event) => setAppearance(currentPalette, currentTone === 'dark' ? 'light' : 'dark', originFromEvent(event, event.currentTarget), true));
+  const customInputs = [document.getElementById('wl-custom-primary'), document.getElementById('wl-custom-secondary'), document.getElementById('wl-custom-tertiary')];
+  customInputs.forEach((input) => input.addEventListener('input', renderCustomPreview));
+  document.getElementById('wl-custom-reset').addEventListener('click', () => {
+    ['#006a6b', '#4b6462', '#795a30'].forEach((value, index) => { customInputs[index].value = value; });
+    renderCustomPreview();
+  });
+  document.getElementById('wl-custom-apply').addEventListener('click', (event) => {
+    customSeeds = customInputs.map((input) => parseInt(input.value.slice(1), 16));
+    const origin = originFromEvent(event, event.currentTarget);
+    if (currentPalette === 'custom') { revealTransition(() => syncAppearanceUI(), origin, 'expand'); showToast('已更新自定义 RGB 配色'); }
+    else setAppearance('custom', currentTone, origin, true, 'expand');
+  });
+
+  const TYPE_SCALE = [
+    ['displayLarge', 40, 48, 'wasmline-ui 视觉标尺'],
+    ['displayMedium', 34, 42, 'AOT 构建与兼容矩阵'],
+    ['displaySmall', 30, 38, 'WebAssembly 产物平台'],
+    ['headlineLarge', 28, 36, '设计系统全局参考'],
+    ['headlineMedium', 24, 32, '配色预设与昼夜模式'],
+    ['headlineSmall', 22, 30, '圆角与间距标尺'],
+    ['titleLarge', 20, 28, '页面标题 · Page Title'],
+    ['titleMedium', 16, 24, '卡片与分组标题 · Section Heading'],
+    ['titleSmall', 14, 20, '条目主标题 · List Item Title'],
+    ['bodyLarge', 16, 26, '长篇阅读正文：行高宽松，支持系统字体缩放，不合成粗斜。'],
+    ['bodyMedium', 14, 22, '普通正文与说明：用于描述信息、表单说明与面板内容。'],
+    ['bodySmall', 12, 18, '辅助说明：版本号、摘要、大小与来源提示。'],
+    ['labelLarge', 14, 20, '操作按钮与分段标签'],
+    ['labelMedium', 12, 16, '状态徽章与导航辅助标签'],
+    ['labelSmall', 11, 16, '表头、角标与紧凑元信息'],
+  ];
+  document.getElementById('wl-type-list').innerHTML = TYPE_SCALE.map(([role, size, line, sample]) => `<div class="wl-type-row"><span class="wl-type-role">${role}</span><span class="wl-type-spec">${size}px / ${line}px</span><span style="font-size:${size}px;line-height:${line}px;">${sample}</span></div>`).join('');
+
+  const SPACING = [['--wl-sp-xs', 4], ['--wl-sp-sm', 8], ['--wl-sp-md', 12], ['--wl-sp-lg', 16], ['--wl-sp-xl', 24], ['--wl-sp-2xl', 32]];
+  document.getElementById('wl-spacing-list').innerHTML = SPACING.map(([name, value]) => `<div class="wl-spacing-row"><span>${name}</span><span>${value}px</span><div><div class="wl-spacing-bar" style="width:${Math.max(4, value * 5)}px;"></div></div></div>`).join('');
+  const RADIUS = [['--wl-r-xs', 8, '标签/小徽章'], ['--wl-r-sm', 12, '输入/胶囊项'], ['--wl-r-md', 16, '卡片/表单'], ['--wl-r-lg', 24, '面板/浮层'], ['--wl-r-xl', 28, '弹框/Sheet'], ['--wl-r-pill', 999, '按钮/徽章']];
+  document.getElementById('wl-radius-grid').innerHTML = RADIUS.map(([name, value, use]) => `<div class="wl-radius-chip"><div class="wl-radius-box" style="border-radius:${value}px;"></div><span class="wl-radius-val">${name}</span><span class="wl-radius-use">${value === 999 ? '999px' : `${value}px`} · ${use}</span></div>`).join('');
+
+  document.querySelectorAll('[data-glass-bg]').forEach((btn) => btn.addEventListener('click', () => {
+    document.getElementById('wl-glass-stage').dataset.bg = btn.dataset.glassBg;
+    document.querySelectorAll('[data-glass-bg]').forEach((b) => b.classList.toggle('active', b === btn));
+  }));
+
+  const WL_ICONS = [
+    ['Overview', 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z'],
+    ['Build', 'M5 7h14v12H5zM8 7V5h8v2M9 12h6M9 16h4'],
+    ['Matrix', 'M4 5h16v14H4zM4 10h16M4 15h16M10 5v14M15 5v14'],
+    ['Package', 'M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5l8-4.5M12 12v9'],
+    ['Manifest', 'M6 3h9l3 3v15H6zM15 3v4h3M9 12h6M9 16h6'],
+    ['Wasm', 'M4 6l2.5 12L9 8l2.5 10L14 6M16.5 6l2 12l2-8'],
+    ['Chart', 'M4 19V5M4 19h16M8 16v-5M12 16V8M16 16v-8'],
+    ['Upload', 'M12 16V4M7.5 8.5L11.3 4.7Q12 4 12.7 4.7L16.5 8.5M4 16v3q0 1 1 1h14q1 0 1-1v-3'],
+    ['Download', 'M12 4v12M7.5 11.5L11.3 15.3Q12 16 12.7 15.3L16.5 11.5M4 16v3q0 1 1 1h14q1 0 1-1v-3'],
+    ['Copy', 'M8 8h11v11H8zM5 16H4V4h12v1'],
+    ['Search', 'M10.5 3.5a7 7 0 1 0 0 14a7 7 0 1 0 0 -14zM16 16l5 5'],
+    ['Filter', 'M4 5h16l-6 7v5l-4 2v-7z'],
+    ['Refresh', 'M20 7v4a1 1 0 0 1-1 1h-4M20 12a8 8 0 1 0-2 5'],
+    ['Settings (2.8)', 'M12 8.5a3.5 3.5 0 1 0 0 7a3.5 3.5 0 1 0 0 -7zM10.1 3h3.8l.4 1.7l1.6.9l1.6-.5l1.5 2.6l-1.1 1.5l.9 1.7l1.6.5v2.8l-1.5.5l-.9 1.7l1.1 1.5l-1.5 2.6l-1.6-.5l-1.6.9l-.4 1.7h-3.8l-.4-1.7l-1.6-.9l-1.6.5l-1.5-2.6l1.1-1.5l-.9-1.7L2.3 12v-2.8l1.6-.5l.9-1.7L3.7 5.5L5.2 2.9l1.6.5l1.6-.9z', true],
+    ['Palette', 'M12 3a9 9 0 1 0 0 18h1a2 2 0 0 0 1-4a2 2 0 0 1 1-4h2a4 4 0 0 0 4-4c0-4-5-6-9-6zM7 9v.01M10 6v.01M15 6v.01M6 13v.01'],
+    ['Sun', 'M12 7a5 5 0 1 0 0 10a5 5 0 1 0 0 -10zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4'],
+    ['Moon', 'M20 15.5A8.5 8.5 0 0 1 8.5 4 8.5 8.5 0 1 0 20 15.5z'],
+    ['Info', 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0 -18zM12 11v6M12 7v.01'],
+    ['Warning', 'M12 3l10 18H2zM12 10v4M12 17v.01'],
+    ['Success', 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0 -18zM8 12l3 3l5-6'],
+    ['Error', 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0 -18zM9 9l6 6M15 9l-6 6'],
+    ['Delete', 'M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13M10 11v6M14 11v6'],
+    ['External', 'M14 4h6v6M20 4l-9 9M10 6H5v13h13v-5'],
+    ['GitHub', 'M9 19c-4 1.4-4-2-6-2.5M15 21v-3.5c0-1 .1-1.4-.5-2C18 15 20 13.5 20 9.5a4 4 0 0 0-1.1-2.8a3.7 3.7 0 0 0-.1-2.8s-1.2-.4-3.8 1.4a10 10 0 0 0-5 0C7.4 3.5 6.2 3.9 6.2 3.9a3.7 3.7 0 0 0-.1 2.8A4 4 0 0 0 5 9.5c0 4 2 5.5 5.5 6c-.3.3-.6.7-.6 1.4V21'],
+    ['Terminal', 'M4 5h16v14H4zM7 9l3 3l-3 3M12 15h5'],
+    ['Tree', 'M5 5h6v4H5zM13 15h6v4h-6zM5 15h6v4H5zM8 9v3h5M8 15v-3'],
+  ];
+  function renderIcons(px) {
+    document.getElementById('wl-icon-grid').innerHTML = WL_ICONS.map(([name, path, gear]) => `<div class="wl-icon-cell"><svg class="wl-icon${gear ? ' wl-gear' : ''}" style="width:${px}px;height:${px}px;" viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg><span>${name}</span></div>`).join('');
+  }
+  renderIcons(24);
+  document.querySelectorAll('[data-icon-size]').forEach((btn) => btn.addEventListener('click', () => { renderIcons(Number(btn.dataset.iconSize)); document.querySelectorAll('[data-icon-size]').forEach((b) => b.classList.toggle('active', b === btn)); }));
+
+  /* Interactions */
+  document.querySelectorAll('[data-wl-seg] .wl-seg-btn').forEach((btn) => btn.addEventListener('click', () => btn.parentElement.querySelectorAll('.wl-seg-btn').forEach((b) => b.classList.toggle('active', b === btn))));
+  document.querySelectorAll('[data-wl-switch]').forEach((sw) => sw.addEventListener('click', () => { const next = !sw.classList.contains('is-on'); sw.classList.toggle('is-on', next); sw.setAttribute('aria-checked', String(next)); }));
+  document.querySelectorAll('[data-filter-chip]').forEach((chip) => chip.addEventListener('click', () => chip.classList.toggle('active')));
+
+  function initSlider(el, onChange) {
+    if (!el) return;
+    const row = el.closest('.wl-slider-row');
+    const bubble = el.querySelector('.wl-slider-bubble');
+    const min = Number(el.dataset.min || 0), max = Number(el.dataset.max || 100), step = Number(el.dataset.step || 1);
+    let value = Number(el.dataset.value || min);
+    function render(v) {
+      value = Math.min(max, Math.max(min, Math.round((v - min) / step) * step + min));
+      const pct = max > min ? ((value - min) / (max - min)) * 100 : 0;
+      el.style.setProperty('--pct', `${pct}%`);
+      el.setAttribute('aria-valuenow', String(value));
+      if (bubble) bubble.textContent = String(value);
+      if (onChange) onChange(value);
+    }
+    const fromClientX = (clientX) => { const rect = el.getBoundingClientRect(); if (rect.width > 0) render(min + Math.min(1, Math.max(0, (clientX - rect.left) / rect.width)) * (max - min)); };
+    el.addEventListener('pointerdown', (e) => { el.setPointerCapture(e.pointerId); el.classList.add('is-dragging'); if (row) row.classList.add('is-dragging'); fromClientX(e.clientX); });
+    el.addEventListener('pointermove', (e) => { if (el.classList.contains('is-dragging')) fromClientX(e.clientX); });
+    const finish = () => { el.classList.remove('is-dragging'); if (row) row.classList.remove('is-dragging'); };
+    el.addEventListener('pointerup', finish); el.addEventListener('pointercancel', finish);
+    el.addEventListener('keydown', (e) => { if (e.key === 'ArrowRight' || e.key === 'ArrowUp') { e.preventDefault(); render(value + step); } if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') { e.preventDefault(); render(value - step); } });
+    requestAnimationFrame(() => render(value));
+  }
+  initSlider(document.getElementById('wl-demo-slider'), (value) => { document.getElementById('wl-slider-val').textContent = String(value); });
+
+  const searchInput = document.getElementById('wl-demo-search');
+  const searchClear = document.getElementById('wl-demo-search-clear');
+  searchInput.addEventListener('input', () => { searchClear.hidden = searchInput.value.length === 0; });
+  searchInput.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter' && searchInput.value.trim()) {
+      const term = searchInput.value.trim();
+      window.__wlHistoryTerms = [term, ...window.__wlHistoryTerms.filter((value) => value !== term)].slice(0, 8);
+      renderHistoryChips();
+      showToast(`已记录搜索：${term}`);
+    }
+  });
+  searchClear.addEventListener('click', () => { searchInput.value = ''; searchClear.hidden = true; searchInput.focus(); });
+
+  const dialog = document.getElementById('wl-demo-dialog');
+  const sheet = document.getElementById('wl-demo-sheet');
+  const openDialog = () => { dialog.classList.add('is-open'); dialog.setAttribute('aria-hidden', 'false'); };
+  const closeDialog = () => { dialog.classList.remove('is-open'); dialog.setAttribute('aria-hidden', 'true'); };
+  const openSheet = () => { sheet.classList.add('is-open'); sheet.setAttribute('aria-hidden', 'false'); };
+  const closeSheet = () => { sheet.classList.remove('is-open'); sheet.setAttribute('aria-hidden', 'true'); };
+  document.getElementById('wl-open-dialog').addEventListener('click', openDialog);
+  document.getElementById('wl-dialog-cancel').addEventListener('click', closeDialog);
+  document.getElementById('wl-dialog-confirm').addEventListener('click', () => { closeDialog(); showToast('已确认清理操作'); });
+  dialog.addEventListener('click', (event) => { if (event.target === dialog) closeDialog(); });
+  document.getElementById('wl-open-sheet').addEventListener('click', openSheet);
+  document.getElementById('wl-sheet-close').addEventListener('click', () => { closeSheet(); showToast('已确认构建选项'); });
+  sheet.addEventListener('click', (event) => { if (event.target === sheet) closeSheet(); });
+  document.getElementById('wl-toast-btn').addEventListener('click', () => showToast('wasmline-ui Toast：5 秒后自动收起，不改变页面布局。'));
+  document.querySelectorAll('[data-copy]').forEach((btn) => { if (btn.classList.contains('wl-code-copy')) btn.addEventListener('click', () => copyValue(btn.parentElement.textContent.replace('复制', '').trim())); });
+
+  const capsulePopover = document.getElementById('wl-capsule-popover');
+  const capsulePill = document.getElementById('wl-capsule-pill');
+  const capsuleMenuBtn = document.getElementById('wl-capsule-menu-btn');
+  function closeCapsule() { capsulePopover.classList.remove('is-open'); capsuleMenuBtn.classList.remove('active'); capsuleMenuBtn.setAttribute('aria-expanded', 'false'); }
+  capsuleMenuBtn.addEventListener('click', () => { const open = !capsulePopover.classList.contains('is-open'); capsulePopover.classList.toggle('is-open', open); capsuleMenuBtn.classList.toggle('active', open); capsuleMenuBtn.setAttribute('aria-expanded', String(open)); });
+  document.querySelectorAll('[data-capsule-dest]').forEach((btn) => btn.addEventListener('click', () => {
+    document.querySelectorAll('[data-capsule-dest]').forEach((b) => b.classList.toggle('active', b === btn));
+    capsulePill.style.transform = `translateX(${Number(btn.dataset.capsuleDest) * 56}px)`;
+    closeCapsule();
+  }));
+
+  document.getElementById('wl-demo-theme-btn').addEventListener('click', (event) => setAppearance(currentPalette, currentTone === 'dark' ? 'light' : 'dark', originFromEvent(event, event.currentTarget), true));
+  const animSamples = ['3 / 5 单元', '4 / 5 单元', '5 / 5 单元', '64 MiB', '128 MiB'];
+  let animIndex = 0;
+  const animText = document.getElementById('wl-animated-value');
+  document.getElementById('wl-anim-next').addEventListener('click', () => { animIndex = (animIndex + 1) % animSamples.length; animText.classList.remove('replacing'); void animText.offsetWidth; animText.textContent = animSamples[animIndex]; animText.classList.add('replacing'); });
+
+  function renderHeatGrid() {
+    const grid = document.getElementById('wl-heat-grid');
+    if (!grid) return;
+    const values = [92, 86, 74, 58, 66, 82, 95, 70, 40, 72, 55, 28, 62, 77, 90, 81];
+    const primary = getComputedStyle(document.documentElement).getPropertyValue('--wl-primary').trim() || '#006A6B';
+    const low = getComputedStyle(document.documentElement).getPropertyValue('--wl-surface-container').trim() || '#e9f0ee';
+    grid.innerHTML = values.map((v) => `<div class="wl-heat-cell" style="background:color-mix(in srgb, ${primary} ${v}%, ${low});">${v}%</div>`).join('');
+  }
+
+  /* Init */
+  try {
+    const savedPalette = localStorage.getItem('wasmline_ui_design_palette');
+    const savedTone = localStorage.getItem('wasmline_ui_design_tone');
+    if (savedPalette && (savedPalette === 'custom' || PRESETS.some((p) => p.id === savedPalette))) currentPalette = savedPalette;
+    if (savedTone === 'dark' || savedTone === 'light') currentTone = savedTone;
+  } catch (_) {}
+  syncAppearanceUI();
+})();
+</script>
+</body>
+</html>

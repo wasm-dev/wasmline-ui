@@ -1,0 +1,114 @@
+# wasmline-ui
+
+wasmline-ui 是 wasmline 的 AOT 构建、兼容矩阵、`manifest.wlm` 检查与 Wasm 分析平台。
+
+- 单个 Rust 可执行文件同时提供 Web 前端、HTTP API、任务队列与构建 worker。
+- 前端使用 Vue 3 + TypeScript + Vite + Pinia + Vue Router + ECharts，构建后嵌入二进制。
+- 通过 wasmline 定制的 Wasmtime 编译器生成 `.cwasm` / `.pwasm`，按 profile ID 精确校验兼容性。
+- 支持解析和签名 `manifest.wlm`，支持 Wasm/Component 结构分析、大小分析与 GitHub Release 解析。
+- 视觉规范位于 [design-h5/index.html](design-h5/index.html)，全部文本使用寒蝉半圆体。
+
+## 快速开始
+
+### 1. 构建前端
+
+```bash
+cd web
+npm install
+npm run build
+```
+
+### 2. 运行服务端
+
+```bash
+cargo run -p wasmline-ui-server --release -- --host 127.0.0.1 --port 8787 --open
+```
+
+服务启动后访问 `http://127.0.0.1:8787/`。首次使用不需要 JVM；构建时才调用已校验的 `wasmtime` 编译器可执行文件。
+
+### 3. 常用参数
+
+```text
+--host <HOST>             监听地址，默认 127.0.0.1（环境变量 WASMLINE_UI_HOST）
+--port <PORT>             监听端口，默认 8787（WASMLINE_UI_PORT）
+--wasmline-home <DIR>     默认 ~/.wasmline（WASMLINE_HOME）
+--data-dir <DIR>          UI 数据目录，默认 <wasmline-home>/ui
+--cache-dir <DIR>         编译器缓存目录，默认 <wasmline-home>/toolchains/wasmtime/compiler-assets
+--token <TOKEN>           启用 Bearer token 认证（WASMLINE_UI_TOKEN）
+--signing-key <HEX>       Ed25519 私钥（32 字节 seed hex 或 64 字节 key hex），用于签名 manifest.wlm（WASMLINE_UI_SIGNING_KEY）
+--trusted-keys <LIST>     逗号分隔的 Ed25519 公钥 hex，用于验证 manifest.wlm 签名（WASMLINE_UI_TRUSTED_KEYS）
+--offline                 离线模式，禁止下载编译器与 GitHub 访问（WASMLINE_UI_OFFLINE）
+--build-host <HOST>       指定编译器资产 buildHost，默认自动检测（WASMLINE_UI_BUILD_HOST）
+--github-token <TOKEN>    访问私有 GitHub 仓库或提升速率限制（WASMLINE_UI_GITHUB_TOKEN）
+--open                    启动后打开浏览器
+--max-upload-bytes <N>    上传大小上限，默认 256 MiB
+--max-concurrent-jobs <N> 并发构建任务数，默认 2
+```
+
+本地开发时可分别运行：
+
+```bash
+# 终端 1：Rust API（开发时前端由 vite 代理）
+cargo run -p wasmline-ui-server
+
+# 终端 2：Vite 开发服务器，代理 /api 到 127.0.0.1:8787
+cd web && npm run dev
+```
+
+## Docker
+
+```bash
+docker build -t wasmline-ui .
+docker run --rm -p 8787:8787 -v wasmline-data:/data wasmline-ui
+```
+
+容器内 `WASMLINE_HOME=/data`，建议将 `/data` 挂载为持久卷，保存 SQLite、产物、包与编译器缓存。
+
+## 目录
+
+```text
+design-h5/                    独立视觉参考页（零外部依赖）
+crates/wasmline-ui-proto/     manifest.wlm Protobuf 结构
+crates/wasmline-ui-core/      profile、catalog、编译参数、manifest 签名、wasmparser 分析
+crates/wasmline-ui-server/    Axum API、任务队列、worker、编译器缓存、GitHub 解析
+web/                          Vue 3 前端
+```
+
+## 核心行为
+
+### AOT 构建
+
+1. 上传 `.wasm` / component wasm，选择执行模型、调用协议、generation、backend、target。
+2. 服务端根据 catalog 解析 profile，按 `aot-compatibility-lock.json` 下载或复用对应 buildHost 的 wasmline 定制 Wasmtime 编译器。
+3. 校验 archive 与 executable 的 SHA-256、`wasmtime --version` 和 `compile` 子命令，然后以与 wasmline 构建工具一致的冻结参数运行 `wasmtime compile`。
+4. 产物按 SHA-256 写入内容寻址存储；同一输入的多次构建结果可复用于分析页的大小对比。
+5. 通过 `/api/wlm/sign` 使用服务端配置的 Ed25519 私钥生成 `manifest.wlm`。
+
+### 兼容策略
+
+- profile ID 使用与 wasmline 完全相同的字段、排序和 domain 前缀计算：`sha256:...`。
+- 运行时/加载器只按完整 profile ID 精确匹配，不放宽 AOT 兼容性。
+- catalog 历史保持 append-only，不通过 UI 修改已发布 generation/profile。
+
+### Wasm 分析
+
+- 支持 core module 与 component model 二进制解析（wasmparser 0.264）。
+- 输出 section 大小与偏移、import/export、函数体大小与指令数、自定义段、名称段、特性推断、校验错误。
+- 前端提供表格排序/筛选/分页、treemap、sunburst、环形图、柱状图和 AOT 产物大小对比。
+
+## 安全配置
+
+- 写接口在配置 `--token` / `WASMLINE_UI_TOKEN` 后要求 `Authorization: Bearer <token>`。
+- 签名私钥只从服务端参数或环境变量读取，不通过公开 API 接收。
+- 编译器下载仅接受 lock 中固定 URL、大小和 SHA-256；解压时阻止路径穿越。
+- GitHub 解析仅允许 `https://github.com`、`https://raw.githubusercontent.com`，限制响应大小、重定向次数与超时。
+- 构建子进程由任务 worker 调度；部署公开服务时建议将服务端放入容器并限制资源。
+
+## 测试
+
+```bash
+cargo test --workspace
+cd web && npm run build
+```
+
+`cargo test` 覆盖 profile ID、编译参数、签名往返、Protobuf 与基础 wasm 分析。
