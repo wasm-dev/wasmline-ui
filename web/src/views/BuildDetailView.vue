@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import WlDataTable, { type TableColumn } from '../components/WlDataTable.vue'
+import WlReveal from '../components/WlReveal.vue'
 import { downloadBlob, getJson, postJson, streamBuildLogs } from '../api/client'
 import { useToastStore } from '../stores/toast'
 import { formatBytes, formatTime, shortHash, triggerDownload } from '../utils/format'
@@ -205,7 +206,7 @@ onBeforeUnmount(() => {
       <button class="wl-btn wl-btn-outlined" type="button" @click="loadJob">刷新</button>
     </div>
   </div>
-  <div v-if="error" class="wl-alert">{{ error }}</div>
+  <WlReveal :show="!!error"><div class="wl-alert">{{ error }}</div></WlReveal>
   <div v-if="loading && !job" class="wl-info-box">加载中…</div>
   <template v-if="job">
     <div class="wl-kpi-grid">
@@ -215,7 +216,7 @@ onBeforeUnmount(() => {
       <div class="wl-kpi-card"><span class="wl-kpi-label">输出单元</span><span class="wl-kpi-value">{{ outputs.length }}</span><span class="wl-kpi-sub">{{ profiles.length }} profile(s)</span></div>
     </div>
 
-    <div v-if="job.error" class="wl-alert">{{ job.error }}</div>
+    <WlReveal :show="!!job.error"><div v-if="job.error" class="wl-alert">{{ job.error }}</div></WlReveal>
 
     <div class="wl-grid-2" style="grid-template-columns: 1fr 1.2fr;">
       <div class="wl-card wl-card-spaced">
@@ -237,7 +238,8 @@ onBeforeUnmount(() => {
       </div>
     </div>
 
-    <template v-if="record">
+    <WlReveal :show="!!record">
+    <div v-if="record" class="wl-stack" style="gap: 24px;">
       <div class="wl-card wl-card-spaced">
         <div class="wl-card-title" style="margin: 0;"><span>编译产物</span><span class="wl-card-sub">{{ outputs.length }} 个</span></div>
         <WlDataTable :columns="outputColumns" :rows="outputs" searchable empty-text="没有编译产物">
@@ -259,8 +261,10 @@ onBeforeUnmount(() => {
           <WlDataTable :columns="provenanceColumns" :rows="provenance" row-key="profileId" />
         </div>
       </div>
-    </template>
+    </div>
+    </WlReveal>
 
+    <WlReveal :show="job.status === 'succeeded' && !!record">
     <div v-if="job.status === 'succeeded' && record" class="wl-card wl-card-spaced">
       <div class="wl-card-title" style="margin: 0;"><span>生成并签名 manifest.wlm</span><span class="wl-card-sub">Ed25519 · 需要服务端配置签名密钥</span></div>
       <div class="wl-form-grid">
@@ -283,5 +287,6 @@ onBeforeUnmount(() => {
         <div>大小: {{ formatBytes(signResult.sizeBytes) }} · 公钥: <span class="wl-mono">{{ signResult.publicKeyHex }}</span></div>
       </div>
     </div>
+    </WlReveal>
   </template>
 </template>

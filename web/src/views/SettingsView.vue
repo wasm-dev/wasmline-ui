@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
 import { getJson, putJson } from '../api/client'
+import WlReveal from '../components/WlReveal.vue'
 import { PRESETS, schemeFor, useThemeStore } from '../stores/theme'
 import { useToastStore } from '../stores/toast'
 import { formatBytes } from '../utils/format'
@@ -76,7 +77,7 @@ onMounted(load)
     </div>
     <button class="wl-btn wl-btn-outlined" type="button" :disabled="loading" @click="load"><span v-if="loading" class="wl-spinner"></span>刷新</button>
   </div>
-  <div v-if="error" class="wl-alert">{{ error }}</div>
+  <WlReveal :show="!!error"><div class="wl-alert">{{ error }}</div></WlReveal>
 
   <div class="wl-grid-2">
     <div class="wl-card wl-card-spaced">
@@ -120,6 +121,7 @@ onMounted(load)
     </div>
   </div>
 
+  <WlReveal :show="!!settings">
   <div v-if="settings" class="wl-grid-2">
     <div class="wl-card wl-card-spaced">
       <div class="wl-card-title" style="margin: 0;"><span>服务信息</span><span class="wl-card-sub">wasmline-ui {{ settings.service.version }}</span></div>
@@ -146,4 +148,5 @@ onMounted(load)
       </dl>
     </div>
   </div>
+  </WlReveal>
 </template>

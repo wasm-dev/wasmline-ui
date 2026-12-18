@@ -2,6 +2,8 @@
 import { computed, onMounted, ref } from 'vue'
 import WlChart from '../components/WlChart.vue'
 import WlDataTable, { type TableColumn } from '../components/WlDataTable.vue'
+import WlSelect from '../components/WlSelect.vue'
+import WlReveal from '../components/WlReveal.vue'
 import { getJson } from '../api/client'
 import { useThemeStore } from '../stores/theme'
 import { formatBytes, shortHash } from '../utils/format'
@@ -20,6 +22,8 @@ const lookupResults = ref<any[] | null>(null)
 const lookuping = ref(false)
 
 const targetOptions = ['pulley32', 'pulley64', 'x86_64-linux', 'aarch64-linux', 'aarch64-android', 'aarch64-macos', 'x86_64-windows']
+const backendOptions = [{ label: '全部', value: '' }, { label: 'CRANELIFT', value: 'CRANELIFT' }, { label: 'PULLEY', value: 'PULLEY' }]
+const targetSelectOptions = [{ label: '全部', value: '' }, ...targetOptions.map((target) => ({ label: target, value: target }))]
 const targetAliases: Record<string, string> = {
   'x86_64-linux': 'x86_64-unknown-linux-gnu',
   'aarch64-linux': 'aarch64-unknown-linux-gnu',
@@ -150,7 +154,7 @@ onMounted(load)
     </div>
     <button class="wl-btn wl-btn-outlined" type="button" :disabled="loading" @click="load"><span v-if="loading" class="wl-spinner"></span>刷新</button>
   </div>
-  <div v-if="error" class="wl-alert">{{ error }}</div>
+  <WlReveal :show="!!error"><div class="wl-alert">{{ error }}</div></WlReveal>
   <div class="wl-kpi-grid">
     <div class="wl-kpi-card"><span class="wl-kpi-label">当前 Wasmline</span><span class="wl-kpi-value">{{ info.currentWasmlineVersion || '—' }}</span><span class="wl-kpi-sub">最小支持 {{ info.minimumSupportedWasmlineVersion || '—' }}</span></div>
     <div class="wl-kpi-card"><span class="wl-kpi-label">Generation</span><span class="wl-kpi-value">{{ ranges.length }}</span><span class="wl-kpi-sub">严格递增、不可改写</span></div>
@@ -162,18 +166,20 @@ onMounted(load)
     <div class="wl-card-title" style="margin: 0;"><span>兼容查询</span><span class="wl-card-sub">调用 /api/matrix</span></div>
     <div class="wl-form-grid" style="grid-template-columns: repeat(4, minmax(0, 1fr));">
       <div class="wl-field"><label>Wasmline 版本</label><input v-model="lookupVersion" class="wl-input" placeholder="1.0.0-beta3" /></div>
-      <div class="wl-field"><label>Backend</label><select v-model="lookupBackend" class="wl-select"><option value="">全部</option><option value="CRANELIFT">CRANELIFT</option><option value="PULLEY">PULLEY</option></select></div>
+      <div class="wl-field"><label>Backend</label><WlSelect v-model="lookupBackend" :options="backendOptions" aria-label="Backend 筛选" /></div>
       <div class="wl-field"><label>Profile ID</label><input v-model="lookupProfileId" class="wl-input" placeholder="sha256:…" /></div>
-      <div class="wl-field"><label>目标平台</label><select v-model="lookupTarget" class="wl-select"><option value="">全部</option><option v-for="target in targetOptions" :key="target" :value="target">{{ target }}</option></select></div>
+      <div class="wl-field"><label>目标平台</label><WlSelect v-model="lookupTarget" :options="targetSelectOptions" aria-label="目标平台筛选" /></div>
     </div>
     <div class="wl-btn-row">
       <button class="wl-btn wl-btn-primary" type="button" :disabled="lookuping" @click="lookup"><span v-if="lookuping" class="wl-spinner"></span>查询</button>
       <button class="wl-btn wl-btn-text" type="button" @click="lookupResults = null">清除结果</button>
     </div>
-    <template v-if="lookupResults">
-      <div class="wl-card-sub">匹配 {{ lookupResults.length }} 条 profile 记录</div>
-      <WlDataTable :columns="lookupColumns" :rows="lookupResults" :row-key="lookupRowKey" empty-text="没有匹配的 profile" />
-    </template>
+    <WlReveal :show="!!lookupResults">
+      <div v-if="lookupResults" class="wl-stack">
+        <div class="wl-card-sub">匹配 {{ lookupResults.length }} 条 profile 记录</div>
+        <WlDataTable :columns="lookupColumns" :rows="lookupResults" :row-key="lookupRowKey" empty-text="没有匹配的 profile" />
+      </div>
+    </WlReveal>
   </div>
 
   <div class="wl-grid-2">

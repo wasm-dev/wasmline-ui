@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { RouterLink, RouterView } from 'vue-router'
+import WlIcon from './components/WlIcon.vue'
 import { useThemeStore, PRESETS, schemeFor } from './stores/theme'
 import { useToastStore } from './stores/toast'
 
@@ -83,36 +84,44 @@ const navItems = [
               <span :style="{ background: theme.scheme.secondary }"></span>
             </span>
             <span>配色</span>
-            <svg class="wl-icon wl-palette-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+            <span class="wl-palette-chevron"><WlIcon name="chevron" :size="15" /></span>
           </button>
-          <div v-if="paletteOpen" class="wl-palette-popover wl-glass-strong wl-menu-in" role="menu">
-            <div class="wl-palette-menu-header">Theme Palette · 主题配色</div>
-            <button
-              v-for="(item, index) in paletteItems"
-              :key="item.id"
-              class="wl-palette-menu-item wl-list-in"
-              :class="{ active: theme.palette === item.id }"
-              :style="{ '--list-index': index }"
-              type="button"
-              role="menuitemradio"
-              :aria-checked="theme.palette === item.id"
-              @click="pickPalette(item.id, $event)"
-            >
-              <span class="wl-palette-item-swatch"><i :style="{ background: schemeFor(item.id, theme.tone === 'dark').primary }"></i></span>
-              <span class="wl-palette-item-name">{{ item.zh }} · {{ item.en }}</span>
-              <span v-if="theme.palette === item.id">✓</span>
-            </button>
-          </div>
+          <Transition name="wl-popover">
+            <div v-if="paletteOpen" class="wl-palette-popover wl-glass-strong" role="menu">
+              <div class="wl-palette-menu-header">Theme Palette · 主题配色</div>
+              <button
+                v-for="(item, index) in paletteItems"
+                :key="item.id"
+                class="wl-palette-menu-item wl-list-in"
+                :class="{ active: theme.palette === item.id }"
+                :style="{ '--list-index': index }"
+                type="button"
+                role="menuitemradio"
+                :aria-checked="theme.palette === item.id"
+                @click="pickPalette(item.id, $event)"
+              >
+                <span class="wl-palette-item-swatch"><i :style="{ background: schemeFor(item.id, theme.tone === 'dark').primary }"></i></span>
+                <span class="wl-palette-item-name">{{ item.zh }} · {{ item.en }}</span>
+                <WlIcon v-if="theme.palette === item.id" name="check" :size="15" :stroke-width="2.6" />
+              </button>
+            </div>
+          </Transition>
         </div>
         <button class="wl-tone-toggle" type="button" aria-label="切换昼夜外观" :aria-pressed="theme.tone === 'dark'" @click="toggleTone">
-          <svg class="wl-icon icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></svg>
-          <svg class="wl-icon icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 15.5A8.5 8.5 0 0 1 8.5 4 8.5 8.5 0 1 0 20 15.5z" /></svg>
+          <span class="icon-sun"><WlIcon name="sun" :size="18" /></span>
+          <span class="icon-moon"><WlIcon name="moon" :size="18" /></span>
         </button>
       </div>
     </div>
   </header>
   <main class="wl-page">
-    <RouterView />
+    <RouterView v-slot="{ Component, route }">
+      <Transition name="wl-page" mode="out-in">
+        <div :key="route.path" class="wl-route-page">
+          <component :is="Component" />
+        </div>
+      </Transition>
+    </RouterView>
   </main>
   <div class="wl-toast" :class="{ show: toast.visible }" role="status" aria-live="polite">
     <span>{{ toast.message }}</span>

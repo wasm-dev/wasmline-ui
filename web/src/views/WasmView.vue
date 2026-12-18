@@ -3,6 +3,8 @@ import { computed, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import WlChart from '../components/WlChart.vue'
 import WlDataTable, { type TableColumn } from '../components/WlDataTable.vue'
+import WlIcon from '../components/WlIcon.vue'
+import WlReveal from '../components/WlReveal.vue'
 import { getJson, uploadForm } from '../api/client'
 import { getCachedAnalysis, setCachedAnalysis } from '../stores/analysisCache'
 import { useThemeStore } from '../stores/theme'
@@ -217,14 +219,14 @@ onMounted(async () => {
       <p class="wl-section-desc">解析 core module / component 的 section、import/export、函数大小、自定义段与特性；对比 AOT 产物大小，并用表格、treemap、sunburst、环形图与柱状图展示。</p>
     </div>
   </div>
-  <div v-if="error" class="wl-alert">{{ error }}</div>
+  <WlReveal :show="!!error"><div class="wl-alert">{{ error }}</div></WlReveal>
 
   <div class="wl-card wl-card-spaced">
     <div class="wl-card-title" style="margin: 0;"><span>上传分析</span><span class="wl-card-sub">.wasm / component wasm</span></div>
     <div class="wl-row">
       <div class="wl-dropzone" style="flex: 1; padding: 16px;" @click="fileInput?.click()">
         <input ref="fileInput" type="file" accept=".wasm" @change="pickFile" />
-        <svg class="wl-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6l2.5 12L9 8l2.5 10L14 6M16.5 6l2 12l2-8" /></svg>
+        <WlIcon name="wasm" :size="24" />
         <span class="wl-dropzone-title">{{ selectedFile ? selectedFile.name : '点击选择 .wasm / component.wasm' }}</span>
         <span class="wl-card-sub">{{ selectedFile ? formatBytes(selectedFile.size) : '支持 core module 与 component model 二进制' }}</span>
       </div>
@@ -232,7 +234,8 @@ onMounted(async () => {
     </div>
   </div>
 
-  <template v-if="wasm">
+  <WlReveal :show="!!wasm">
+  <div v-if="wasm" class="wl-stack" style="gap: 24px;">
     <div class="wl-kpi-grid">
       <div class="wl-kpi-card"><span class="wl-kpi-label">文件大小</span><span class="wl-kpi-value">{{ formatBytes(wasm.fileSize) }}</span><span class="wl-kpi-sub wl-mono">{{ shortHash(wasm.sha256, 24) }}</span></div>
       <div class="wl-kpi-card"><span class="wl-kpi-label">类型</span><span class="wl-kpi-value" style="font-size: 18px;">{{ wasm.kind }}</span><span class="wl-kpi-sub">{{ wasm.encoding }} · version {{ wasm.version }}</span></div>
@@ -254,6 +257,8 @@ onMounted(async () => {
         <button class="wl-tab" :class="{ active: activeTab === 'custom' }" type="button" @click="activeTab = 'custom'">Custom</button>
         <button class="wl-tab" :class="{ active: activeTab === 'size' }" type="button" @click="activeTab = 'size'">大小 / AOT</button>
       </div>
+      <Transition name="wl-tab" mode="out-in">
+        <div :key="activeTab" class="wl-tab-pane">
 
       <template v-if="activeTab === 'overview'">
         <div class="wl-grid-2">
@@ -355,10 +360,15 @@ onMounted(async () => {
         <div class="wl-card-sub">Top Sections（按大小）</div>
         <WlChart :option="sectionBarOption" height="300px" aria-label="section size bars" />
       </template>
+        </div>
+      </Transition>
     </div>
-  </template>
-  <div v-else class="wl-state-box">
-    <div class="wl-state-title">上传 wasm 开始分析</div>
-    <div class="wl-state-hint">分析报告包含结构、导入导出、函数大小、可读特性、treemap/sunburst 与 AOT 产物对比。</div>
   </div>
+  </WlReveal>
+  <WlReveal :show="!wasm">
+    <div v-if="!wasm" class="wl-state-box">
+      <div class="wl-state-title">上传 wasm 开始分析</div>
+      <div class="wl-state-hint">分析报告包含结构、导入导出、函数大小、可读特性、treemap/sunburst 与 AOT 产物对比。</div>
+    </div>
+  </WlReveal>
 </template>

@@ -2,6 +2,8 @@
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import WlDataTable, { type TableColumn } from '../components/WlDataTable.vue'
+import WlSelect from '../components/WlSelect.vue'
+import WlReveal from '../components/WlReveal.vue'
 import { deleteJson, downloadBlob, getJson, postJson } from '../api/client'
 import { setCachedAnalysis } from '../stores/analysisCache'
 import { useToastStore } from '../stores/toast'
@@ -15,6 +17,12 @@ const error = ref('')
 const busySha = ref('')
 const formatFilter = ref('ALL')
 const backendFilter = ref('ALL')
+const formatOptions = [
+  { label: '全部格式', value: 'ALL' }, { label: 'CWASM', value: 'CWASM' }, { label: 'PWASM', value: 'PWASM' }, { label: 'RAW_WASM', value: 'RAW_WASM' },
+]
+const backendOptions = [
+  { label: '全部 backend', value: 'ALL' }, { label: 'CRANELIFT', value: 'CRANELIFT' }, { label: 'PULLEY', value: 'PULLEY' },
+]
 
 const columns: TableColumn[] = [
   { key: 'format', label: 'Format' },
@@ -100,7 +108,7 @@ onMounted(load)
     </div>
     <button class="wl-btn wl-btn-outlined" type="button" :disabled="loading" @click="load"><span v-if="loading" class="wl-spinner"></span>刷新</button>
   </div>
-  <div v-if="error" class="wl-alert">{{ error }}</div>
+  <WlReveal :show="!!error"><div class="wl-alert">{{ error }}</div></WlReveal>
   <div class="wl-kpi-grid">
     <div class="wl-kpi-card"><span class="wl-kpi-label">产物数量</span><span class="wl-kpi-value">{{ filtered.length }}</span><span class="wl-kpi-sub">共 {{ artifacts.length }} 条</span></div>
     <div class="wl-kpi-card"><span class="wl-kpi-label">总大小</span><span class="wl-kpi-value">{{ formatBytes(totalBytes) }}</span><span class="wl-kpi-sub">内容寻址去重后</span></div>
@@ -110,12 +118,8 @@ onMounted(load)
     <div class="wl-spread">
       <div class="wl-card-title" style="margin: 0;"><span>Artifacts</span><span class="wl-card-sub">点击按钮执行下载、分析或清理</span></div>
       <div class="wl-btn-row">
-        <select v-model="formatFilter" class="wl-select" style="min-height: 36px; width: auto;">
-          <option value="ALL">全部格式</option><option value="CWASM">CWASM</option><option value="PWASM">PWASM</option><option value="RAW_WASM">RAW_WASM</option>
-        </select>
-        <select v-model="backendFilter" class="wl-select" style="min-height: 36px; width: auto;">
-          <option value="ALL">全部 backend</option><option value="CRANELIFT">CRANELIFT</option><option value="PULLEY">PULLEY</option>
-        </select>
+        <WlSelect v-model="formatFilter" :options="formatOptions" size="small" aria-label="格式筛选" />
+        <WlSelect v-model="backendFilter" :options="backendOptions" size="small" aria-label="Backend 筛选" />
       </div>
     </div>
     <WlDataTable :columns="columns" :rows="filtered" row-key="sha256" searchable search-placeholder="搜索 SHA、target、profile 或任务" :page-size="15" empty-text="还没有产物">

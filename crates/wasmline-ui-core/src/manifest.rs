@@ -253,7 +253,13 @@ pub fn decode_envelope(bytes: &[u8]) -> Result<SignedManifestEnvelope, ManifestE
             "Signed manifest exceeds the {MAX_MANIFEST_BYTES}-byte limit."
         )));
     }
-    Ok(SignedManifestEnvelope::decode(bytes)?)
+    let mut envelope = SignedManifestEnvelope::decode(bytes)?;
+    // Kotlinx protobuf omits a field when its value equals the declared default.
+    // Older manifests omit `algorithm: "Ed25519"`; restore the default before validation.
+    if envelope.algorithm.trim().is_empty() {
+        envelope.algorithm = SIGNATURE_ALGORITHM.to_string();
+    }
+    Ok(envelope)
 }
 
 pub fn decode_signed_manifest(bytes: &[u8]) -> Result<(SignedManifestEnvelope, WasmlineManifest), ManifestError> {

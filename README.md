@@ -8,7 +8,24 @@ wasmline-ui 是 wasmline 的 AOT 构建、兼容矩阵、`manifest.wlm` 检查�
 - 支持解析和签名 `manifest.wlm`，支持 Wasm/Component 结构分析、大小分析与 GitHub Release 解析。
 - 视觉规范位于 [design-h5/index.html](design-h5/index.html)，全部文本使用寒蝉半圆体。
 
-## 快速开始
+## 安装单文件可执行程序（推荐）
+
+从 GitHub Release 下载对应平台的单文件二进制，不需要安装 Docker、Node 或 Rust：
+
+```bash
+# Linux x86_64
+curl -fL -o wasmline-ui.tar.gz \
+  https://github.com/wasm-dev/wasmline-ui/releases/latest/download/wasmline-ui-v0.1.0-x86_64-unknown-linux-gnu.tar.gz
+tar -xzf wasmline-ui.tar.gz wasmline-ui
+chmod +x wasmline-ui
+./wasmline-ui web --addr 127.0.0.1:8787 --no-open
+```
+
+macOS 使用 `wasmline-ui-v0.1.0-aarch64-apple-darwin.tar.gz` / `wasmline-ui-v0.1.0-x86_64-apple-darwin.tar.gz`，Windows 使用 `wasmline-ui-v0.1.0-x86_64-pc-windows-msvc.zip`。也可以先 `mv wasmline-ui ~/.local/bin/` 安装到 PATH。仓库为 private 时需要先登录有权限的 GitHub 账号或用 `gh release download`。
+
+二进制内嵌前端和 API，启动后访问 `http://127.0.0.1:8787/`；`wasmline-ui web` 默认自动打开浏览器。
+
+## 从源码构建
 
 ### 1. 构建前端
 

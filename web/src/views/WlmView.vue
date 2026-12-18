@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import WlmReport from '../components/WlmReport.vue'
+import WlIcon from '../components/WlIcon.vue'
+import WlReveal from '../components/WlReveal.vue'
 import WlDataTable, { type TableColumn } from '../components/WlDataTable.vue'
 import { downloadBlob, getJson, uploadForm } from '../api/client'
 import { useToastStore } from '../stores/toast'
@@ -133,14 +135,14 @@ onMounted(loadPackages)
     </div>
     <button class="wl-btn wl-btn-outlined" type="button" @click="loadPackages">刷新包列表</button>
   </div>
-  <div v-if="error" class="wl-alert">{{ error }}</div>
+  <WlReveal :show="!!error"><div class="wl-alert">{{ error }}</div></WlReveal>
 
   <div class="wl-grid-2">
     <div class="wl-card wl-card-spaced">
       <div class="wl-card-title" style="margin: 0;"><span>上传 manifest.wlm</span><span class="wl-card-sub">Protobuf envelope</span></div>
       <div class="wl-dropzone" @click="fileInput?.click()">
         <input ref="fileInput" type="file" accept=".wlm" @change="pickFile" />
-        <svg class="wl-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l3 3v15H6zM15 3v4h3M9 12h6M9 16h6" /></svg>
+        <WlIcon name="manifest" :size="24" />
         <span class="wl-dropzone-title">{{ selectedFile ? selectedFile.name : '点击选择 manifest.wlm' }}</span>
         <span class="wl-card-sub">{{ selectedFile ? formatBytes(selectedFile.size) : '最大 2 MiB · 只在本地解析，不上传到第三方' }}</span>
       </div>
@@ -158,22 +160,26 @@ onMounted(loadPackages)
       <button class="wl-btn wl-btn-tonal wl-btn-block" type="button" :disabled="loading" @click="inspectUrl">
         <span v-if="loading" class="wl-spinner"></span>解析 GitHub
       </button>
-      <div v-if="githubResult" class="wl-info-box">
-        <div>仓库：{{ githubResult.owner || '—' }}/{{ githubResult.repo || '—' }}</div>
-        <div>类型：{{ githubResult.kind }}</div>
-      </div>
+      <WlReveal :show="!!githubResult">
+        <div v-if="githubResult" class="wl-info-box">
+          <div>仓库：{{ githubResult.owner || '—' }}/{{ githubResult.repo || '—' }}</div>
+          <div>类型：{{ githubResult.kind }}</div>
+        </div>
+      </WlReveal>
     </div>
   </div>
 
-  <div v-if="githubResult && releaseTableRows.length" class="wl-card wl-card-spaced">
-    <div class="wl-card-title" style="margin: 0;"><span>GitHub Releases</span><span class="wl-card-sub">{{ releaseTableRows.length }} 条</span></div>
-    <WlDataTable :columns="releaseColumns" :rows="releaseTableRows" row-key="tagName" empty-text="未发现 Release">
-      <template #cell-inspection="{ row }">
-        <button v-if="row.inspection" class="wl-btn wl-btn-tonal wl-btn-sm" type="button" @click="selectReleaseInspection(row)">查看解析</button>
-        <span v-else class="wl-muted">无 manifest.wlm</span>
-      </template>
-    </WlDataTable>
-  </div>
+  <WlReveal :show="!!(githubResult && releaseTableRows.length)">
+    <div v-if="githubResult && releaseTableRows.length" class="wl-card wl-card-spaced">
+      <div class="wl-card-title" style="margin: 0;"><span>GitHub Releases</span><span class="wl-card-sub">{{ releaseTableRows.length }} 条</span></div>
+      <WlDataTable :columns="releaseColumns" :rows="releaseTableRows" row-key="tagName" empty-text="未发现 Release">
+        <template #cell-inspection="{ row }">
+          <button v-if="row.inspection" class="wl-btn wl-btn-tonal wl-btn-sm" type="button" @click="selectReleaseInspection(row)">查看解析</button>
+          <span v-else class="wl-muted">无 manifest.wlm</span>
+        </template>
+      </WlDataTable>
+    </div>
+  </WlReveal>
 
   <WlmReport :report="report" />
 

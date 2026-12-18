@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import WlmReport from '../components/WlmReport.vue'
+import WlReveal from '../components/WlReveal.vue'
 import WlDataTable, { type TableColumn } from '../components/WlDataTable.vue'
 import { postJson } from '../api/client'
 import { formatBytes, formatTime } from '../utils/format'
@@ -67,7 +68,7 @@ function inspectRelease(release: any) {
       <p class="wl-section-desc">解析 GitHub 仓库、Release、Release 资产或 raw URL，读取 `manifest.wlm` 并展示签名与兼容性；仅允许 HTTPS GitHub 域名，限制重定向与响应大小。</p>
     </div>
   </div>
-  <div v-if="error" class="wl-alert">{{ error }}</div>
+  <WlReveal :show="!!error"><div class="wl-alert">{{ error }}</div></WlReveal>
   <div class="wl-card wl-card-spaced">
     <div class="wl-card-title" style="margin: 0;"><span>输入 GitHub URL</span><span class="wl-card-sub">仓库 / releases/tag / releases/download / blob / raw</span></div>
     <div class="wl-row">
@@ -77,7 +78,8 @@ function inspectRelease(release: any) {
     <div class="wl-info-box">私有仓库请在服务端配置 <code>GITHUB_TOKEN</code> / <code>WASMLINE_UI_GITHUB_TOKEN</code>；响应大小上限 2 MiB。</div>
   </div>
 
-  <template v-if="result">
+  <WlReveal :show="!!result">
+  <div v-if="result" class="wl-stack" style="gap: 24px;">
     <div class="wl-kpi-grid">
       <div class="wl-kpi-card"><span class="wl-kpi-label">类型</span><span class="wl-kpi-value" style="font-size: 18px;">{{ result.kind }}</span><span class="wl-kpi-sub">{{ result.repositoryUrl || result.rawUrl || result.downloadUrl || '—' }}</span></div>
       <div class="wl-kpi-card"><span class="wl-kpi-label">Owner / Repo</span><span class="wl-kpi-value" style="font-size: 18px;">{{ result.owner || '—' }} / {{ result.repo || '—' }}</span><span class="wl-kpi-sub">GitHub</span></div>
@@ -106,5 +108,6 @@ function inspectRelease(release: any) {
     </div>
 
     <WlmReport :report="selectedReport" />
-  </template>
+  </div>
+  </WlReveal>
 </template>

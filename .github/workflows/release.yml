@@ -1,0 +1,74 @@
+name: Release Binaries
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build ${{ matrix.target }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            target: x86_64-unknown-linux-gnu
+          - os: macos-14
+            target: aarch64-apple-darwin
+          - os: macos-15-intel
+            target: x86_64-apple-darwin
+          - os: windows-latest
+            target: x86_64-pc-windows-msvc
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Build frontend
+        working-directory: web
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: ". -> target"
+
+      - name: Build release executable
+        run: cargo build --release --locked -p wasmline-ui-server
+
+      - name: Package (Unix)
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ "${{ runner.os }}" = "Linux" ]; then strip target/release/wasmline-ui || true; fi
+          mkdir -p dist/package
+          cp target/release/wasmline-ui dist/package/wasmline-ui
+          chmod +x dist/package/wasmline-ui
+          tar -C dist/package -czf "dist/wasmline-ui-${GITHUB_REF_NAME}-${{ matrix.target }}.tar.gz" wasmline-ui
+
+      - name: Package (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist/package | Out-Null
+          Copy-Item target/release/wasmline-ui.exe dist/package/wasmline-ui.exe
+          Compress-Archive -Path dist/package/wasmline-ui.exe -DestinationPath "dist/wasmline-ui-$env:GITHUB_REF_NAME-${{ matrix.target }}.zip"
+
+      - name: Publish GitHub Release asset
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/wasmline-ui-*
+          generate_release_notes: true
+          fail_on_unmatched_files: true

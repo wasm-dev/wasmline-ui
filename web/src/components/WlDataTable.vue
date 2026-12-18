@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, useSlots, watch } from 'vue'
+import WlIcon from './WlIcon.vue'
 
 export interface TableColumn {
   key: string
@@ -110,7 +111,7 @@ function keyFor(row: Record<string, any>, index: number): string {
   <div class="wl-stack" style="gap: 10px;">
     <div v-if="searchable" class="wl-spread">
       <div class="wl-search-field" style="flex: 1; max-width: 420px;">
-        <svg class="wl-icon wl-inline" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 3.5a7 7 0 1 0 0 14a7 7 0 1 0 0 -14zM16 16l5 5" /></svg>
+        <WlIcon name="search" :size="18" />
         <input v-model="search" type="search" :placeholder="searchPlaceholder" />
       </div>
       <span class="wl-card-sub">{{ filtered.length }} / {{ rows.length }} 条</span>
@@ -139,7 +140,7 @@ function keyFor(row: Record<string, any>, index: number): string {
             <td
               v-for="column in columns"
               :key="column.key"
-              :class="{ 'wl-num': column.align === 'right', 'wl-mono': column.mono, 'wl-break': column.mono }"
+              :class="{ 'wl-num': column.align === 'right', 'wl-mono': column.mono }"
               :style="column.align === 'center' ? { textAlign: 'center' } : undefined"
             >
               <slot :name="`cell-${column.key}`" :row="row" :value="cellValue(row, column)">

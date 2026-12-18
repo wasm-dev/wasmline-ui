@@ -1,7 +1,10 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import WlDataTable, { type TableColumn } from '../components/WlDataTable.vue'
+import WlSelect from '../components/WlSelect.vue'
+import WlIcon from '../components/WlIcon.vue'
+import WlReveal from '../components/WlReveal.vue'
 import { getJson, uploadForm } from '../api/client'
 import { useToastStore } from '../stores/toast'
 import { formatBytes, formatTime, shortHash } from '../utils/format'
@@ -37,11 +40,12 @@ const columns: TableColumn[] = [
 ]
 const sortedJobs = computed(() => jobs.value)
 
+const modelOptions = ['CORE_WASM', 'COMPONENT_MODEL']
 const protocolOptions = computed(() => (executionModel.value === 'COMPONENT_MODEL' ? ['COMPONENT_EXPORT', 'WASMLINE_SERVICE'] : ['WASMLINE_SERVICE', 'RAW_EXPORT']))
 
-function setModel() {
+watch(executionModel, () => {
   if (!protocolOptions.value.includes(invocationProtocol.value)) invocationProtocol.value = protocolOptions.value[0]
-}
+})
 
 function selectFile(selected: File | null) {
   if (!selected) return
@@ -124,30 +128,25 @@ onBeforeUnmount(() => { if (timer) clearInterval(timer) })
     <button class="wl-btn wl-btn-outlined" type="button" :disabled="loading" @click="loadJobs"><span v-if="loading" class="wl-spinner"></span>刷新任务</button>
   </div>
 
-  <div v-if="error" class="wl-alert">{{ error }}</div>
+  <WlReveal :show="!!error"><div class="wl-alert">{{ error }}</div></WlReveal>
 
-  <div class="wl-grid-2" style="grid-template-columns: 0.9fr 1.1fr;">
+  <div class="wl-grid-2" style="grid-template-columns: 0.9fr 1.1fr; align-items: start;">
     <div class="wl-card wl-card-spaced">
       <div class="wl-card-title" style="margin: 0;"><span>新建构建</span><span class="wl-card-sub">上传后进入任务队列</span></div>
       <div class="wl-dropzone" @click="fileInput?.click()" @dragover.prevent @drop.prevent="onDrop">
         <input ref="fileInput" type="file" accept=".wasm" @change="onFileInput" />
-        <svg class="wl-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4M7.5 8.5L11.3 4.7Q12 4 12.7 4.7L16.5 8.5M4 16v3q0 1 1 1h14q1 0 1-1v-3" /></svg>
+        <WlIcon name="upload" :size="24" />
         <span class="wl-dropzone-title">{{ file ? file.name : '拖放或点击选择 .wasm / component.wasm' }}</span>
         <span class="wl-card-sub">{{ file ? formatBytes(file.size) : '最大 256 MiB · 上传先校验魔数与格式' }}</span>
       </div>
       <div class="wl-form-grid">
         <div class="wl-field">
           <label>执行模型</label>
-          <select v-model="executionModel" class="wl-select" @change="setModel">
-            <option value="CORE_WASM">CORE_WASM</option>
-            <option value="COMPONENT_MODEL">COMPONENT_MODEL</option>
-          </select>
+          <WlSelect v-model="executionModel" :options="modelOptions" aria-label="执行模型" />
         </div>
         <div class="wl-field">
           <label>调用协议</label>
-          <select v-model="invocationProtocol" class="wl-select">
-            <option v-for="option in protocolOptions" :key="option" :value="option">{{ option }}</option>
-          </select>
+          <WlSelect v-model="invocationProtocol" :options="protocolOptions" aria-label="调用协议" />
         </div>
         <div class="wl-field">
           <label>导出名（可选）</label>

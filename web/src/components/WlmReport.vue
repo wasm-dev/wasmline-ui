@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import WlChart from './WlChart.vue'
 import WlDataTable, { type TableColumn } from './WlDataTable.vue'
+import WlReveal from './WlReveal.vue'
 import { formatBytes, formatPercent, shortHash } from '../utils/format'
 
 const props = defineProps<{ report: Record<string, any> }>()
@@ -113,7 +114,8 @@ const sizeBarOption = computed(() => {
     <div class="wl-state-title">尚未解析 manifest.wlm</div>
     <div class="wl-state-hint">上传 manifest.wlm 或填写 GitHub Release 地址查看元数据、签名、产物与兼容矩阵。</div>
   </div>
-  <div v-else class="wl-stack">
+  <WlReveal :show="!!report">
+  <div v-if="report" class="wl-stack wl-wlm-panel">
     <div v-if="report.error" class="wl-alert">{{ report.error }}</div>
     <div class="wl-kpi-grid">
       <div class="wl-kpi-card">
@@ -184,4 +186,5 @@ const sizeBarOption = computed(() => {
       </WlDataTable>
     </div>
   </div>
+  </WlReveal>
 </template>

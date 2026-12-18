@@ -3,6 +3,7 @@ import { computed, onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import WlChart from '../components/WlChart.vue'
 import WlDataTable, { type TableColumn } from '../components/WlDataTable.vue'
+import WlReveal from '../components/WlReveal.vue'
 import { getJson } from '../api/client'
 import { formatBytes, formatTime, shortHash } from '../utils/format'
 
@@ -111,8 +112,9 @@ onMounted(load)
       <RouterLink class="wl-btn wl-btn-primary" to="/builds">新建构建</RouterLink>
     </div>
   </div>
-  <div v-if="error" class="wl-alert">{{ error }}</div>
-  <template v-if="status">
+  <WlReveal :show="!!error"><div class="wl-alert">{{ error }}</div></WlReveal>
+  <WlReveal :show="!!status">
+  <div v-if="status" class="wl-stack" style="gap: 24px;">
     <div class="wl-kpi-grid">
       <div class="wl-kpi-card">
         <span class="wl-kpi-label">Wasmline Catalog</span>
@@ -182,5 +184,6 @@ onMounted(load)
         <RouterLink class="wl-kpi-card" to="/wasm" style="text-decoration: none;"><span class="wl-kpi-label">Wasm 分析</span><span class="wl-dropzone-title">结构、函数与大小</span></RouterLink>
       </div>
     </div>
-  </template>
+  </div>
+  </WlReveal>
 </template>
