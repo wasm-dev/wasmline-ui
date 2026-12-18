@@ -1,0 +1,52 @@
+name: CI
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+    branches: ["main"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Build and test frontend
+        working-directory: web
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+          npx vitest run
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: ". -> target"
+
+      - name: Test Rust workspace
+        run: cargo test --workspace
+
+      - name: Build release server
+        run: cargo build --release -p wasmline-ui-server
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wasmline-ui-linux-x86_64
+          path: target/release/wasmline-ui
+          if-no-files-found: error

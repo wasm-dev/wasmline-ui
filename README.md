@@ -55,7 +55,9 @@ cargo run -p wasmline-ui-server
 cd web && npm run dev
 ```
 
-## Docker
+## Docker 与部署
+
+本地构建并运行：
 
 ```bash
 docker build -t wasmline-ui .
@@ -63,6 +65,15 @@ docker run --rm -p 8787:8787 -v wasmline-data:/data wasmline-ui
 ```
 
 容器内 `WASMLINE_HOME=/data`，建议将 `/data` 挂载为持久卷，保存 SQLite、产物、包与编译器缓存。
+
+推送到 `main` 或 `v*` tag 时，`.github/workflows/container.yml` 会构建并推送镜像到 GitHub Container Registry：
+
+```bash
+docker pull ghcr.io/wasm-dev/wasmline-ui:latest
+docker run --rm -p 8787:8787 -v wasmline-data:/data ghcr.io/wasm-dev/wasmline-ui:latest
+```
+
+部署到服务器时建议通过环境变量配置 `WASMLINE_UI_TOKEN`、`WASMLINE_UI_SIGNING_KEY` 和反向代理 HTTPS。
 
 ## 目录
 
