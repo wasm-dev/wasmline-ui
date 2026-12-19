@@ -37,10 +37,15 @@ npm run build
 
 ### 2. 运行服务端
 
-单二进制直接包含 Web 页面、HTTP API 和构建 worker，不需要额外启动前端服务：
+单二进制直接包含 Web 页面、HTTP API 和构建 worker，不需要额外启动前端服务。
+
+本地调试可不加 `--release`（编译更快、运行稍慢）；发行或部署时加 `--release`（二进制更小、运行更快）。以下命令按需取舍 `--release`：
 
 ```bash
-# 打开浏览器并启动（等价于 magpie web 的单命令体验）
+# 本地调试：不自动打开浏览器
+cargo run -p wasmline-ui-server -- web --no-open --addr 127.0.0.1:8787
+
+# 打开浏览器并启动（release 发行版）
 cargo run -p wasmline-ui-server --release -- web
 
 # 仅前台运行，不自动打开浏览器
