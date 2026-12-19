@@ -510,7 +510,7 @@ svg.wl-icon {
   pointer-events: none;
   z-index: 0;
   opacity: 0;
-  transition: transform var(--wl-dur-sidebar) var(--wl-ease-product), height var(--wl-dur-sidebar) var(--wl-ease-product), opacity var(--wl-dur-exit) var(--wl-ease-product), background-color var(--wl-dur-exit) var(--wl-ease-product);
+  transition: transform 320ms var(--wl-ease-nav), height 260ms var(--wl-ease-product), opacity var(--wl-dur-exit) var(--wl-ease-product), background-color var(--wl-dur-exit) var(--wl-ease-product);
 }
 
 .wl-sidebar-indicator.is-visible {
@@ -630,6 +630,11 @@ svg.wl-icon {
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
+  transition: transform var(--wl-dur-component) var(--wl-ease-product);
+}
+
+.wl-sidebar-item.is-active .wl-sidebar-item-icon {
+  transform: scale(1.08);
 }
 
 .wl-sidebar-item-label {
@@ -3365,19 +3370,22 @@ svg.wl-icon {
    Vue Transitions
    ============================================================================ */
 /* Page route transition */
-.wl-page-enter-active,
+.wl-page-enter-active {
+  transition: opacity 260ms var(--wl-ease-decelerate), transform 320ms var(--wl-ease-product);
+}
+
 .wl-page-leave-active {
-  transition: opacity 210ms var(--wl-ease-product), transform 210ms var(--wl-ease-product);
+  transition: opacity 170ms var(--wl-ease-product), transform 170ms var(--wl-ease-product);
 }
 
 .wl-page-enter-from {
   opacity: 0;
-  transform: translateY(8px);
+  transform: translateY(14px) scale(0.995);
 }
 
 .wl-page-leave-to {
   opacity: 0;
-  transform: translateY(-4px);
+  transform: translateY(-8px) scale(0.996);
 }
 
 /* Popover transition (Select & Palette menu) */

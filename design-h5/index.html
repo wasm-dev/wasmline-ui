@@ -509,6 +509,60 @@
     .wl-btn:hover:not(:disabled) { transform: translateY(-1px); }
     .wl-icon-cell:hover { transform: translateY(-2px); border-color: var(--wl-primary); }
 
+    /* ============================================================
+       Left docs sidebar, floating topbar and page transitions
+       ============================================================ */
+    .wl-doc-main { margin-left: calc(248px + 28px); min-height: 100vh; }
+    .wl-doc-sidebar { position: fixed; top: 14px; left: 14px; bottom: 14px; width: 248px; z-index: 180; display: flex; flex-direction: column; padding: 16px 12px 12px; border-radius: var(--wl-r-xl); border: 1px solid color-mix(in srgb, var(--wl-outline-variant) 78%, transparent); background: color-mix(in srgb, var(--wl-surface) 88%, transparent); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); box-shadow: 0 1px 2px rgba(16, 24, 22, 0.04), 0 10px 28px -14px rgba(16, 24, 22, 0.16); transition: transform 260ms var(--wl-ease-product), background-color 180ms var(--wl-ease-product), border-color 180ms var(--wl-ease-product); }
+    .wl-doc-brand { display: flex; align-items: center; gap: 11px; padding: 2px 8px 16px; border-bottom: 1px solid color-mix(in srgb, var(--wl-outline-variant) 48%, transparent); margin-bottom: 12px; }
+    .wl-doc-brand .wl-brand-mark { width: 38px; height: 38px; border-radius: 14px; background: linear-gradient(145deg, var(--wl-primary), color-mix(in srgb, var(--wl-primary) 68%, var(--wl-tertiary))); color: var(--wl-on-primary); border-color: transparent; font-size: 17px; }
+    .wl-brand-copy { display: flex; flex-direction: column; min-width: 0; }
+    .wl-doc-brand .wl-brand-title { font-size: 15px; line-height: 20px; color: var(--wl-on-surface); }
+    .wl-doc-brand .wl-brand-sub { font-size: 11px; line-height: 15px; color: var(--wl-on-surface-variant); }
+    .wl-doc-nav { position: relative; flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; display: flex; flex-direction: column; gap: 16px; padding: 2px 0; }
+    .wl-doc-nav-indicator { position: absolute; left: 0; right: 0; top: 0; height: 44px; border-radius: var(--wl-r-sm); background: var(--wl-primary-container); opacity: 0; pointer-events: none; z-index: 0; transition: transform 320ms var(--wl-ease-nav), height 260ms var(--wl-ease-product), opacity 180ms var(--wl-ease-product), background-color 180ms var(--wl-ease-product); }
+    .wl-doc-nav-indicator.is-visible { opacity: 1; }
+    .wl-doc-nav-indicator::before { content: ""; position: absolute; left: 0; top: 8px; bottom: 8px; width: 3px; border-radius: 999px; background: var(--wl-primary); }
+    .wl-doc-nav-group { position: relative; z-index: 1; display: flex; flex-direction: column; gap: 4px; }
+    .wl-doc-nav-label { padding: 0 12px 4px; font-size: 11px; line-height: 16px; letter-spacing: 0.04em; color: var(--wl-on-surface-variant); }
+    .wl-doc-nav-item { position: relative; display: flex; align-items: center; gap: 12px; height: 44px; padding: 0 12px; border-radius: var(--wl-r-sm); color: var(--wl-on-surface-variant); font-size: 13px; line-height: 20px; text-decoration: none; white-space: nowrap; transition: background-color 180ms var(--wl-ease-product), color 180ms var(--wl-ease-product), transform 180ms var(--wl-ease-product); }
+    .wl-doc-nav-item:hover { background: color-mix(in srgb, var(--wl-surface-container-high) 70%, transparent); color: var(--wl-on-surface); text-decoration: none; }
+    .wl-doc-nav-item:active { transform: scale(0.985); }
+    .wl-doc-nav-item.is-active { color: var(--wl-on-primary-container); background: transparent; }
+    .wl-doc-nav-item.is-active:hover { color: var(--wl-on-primary-container); background: transparent; }
+    .wl-doc-nav-item svg.wl-icon { width: 18px; height: 18px; stroke-width: 1.9; flex-shrink: 0; transition: transform 220ms var(--wl-ease-product); }
+    .wl-doc-nav-item.is-active svg.wl-icon { transform: scale(1.08); }
+    .wl-doc-sidebar-foot { display: flex; align-items: center; gap: 8px; padding: 12px 10px 2px; border-top: 1px solid color-mix(in srgb, var(--wl-outline-variant) 48%, transparent); font-size: 11px; line-height: 16px; color: var(--wl-on-surface-variant); }
+    .wl-doc-foot-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--wl-primary); box-shadow: 0 0 0 3px color-mix(in srgb, var(--wl-primary) 18%, transparent); flex-shrink: 0; }
+    .wl-doc-backdrop { display: none; }
+    .wl-doc-menu-btn { display: none; width: 38px; height: 38px; padding: 0; border-radius: 50%; border: 1px solid var(--wl-outline-variant); background: var(--wl-surface-container-low); color: var(--wl-on-surface); align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; }
+    .wl-doc-menu-btn svg.wl-icon { width: 18px; height: 18px; }
+    .wl-doc-breadcrumb { display: flex; align-items: center; gap: 8px; font-size: 13px; line-height: 20px; color: var(--wl-on-surface-variant); min-width: 0; }
+    .wl-doc-crumb-current { color: var(--wl-on-surface); }
+    .wl-doc-crumb-sep { opacity: 0.5; }
+    .wl-topbar { position: sticky; top: 14px; z-index: 100; height: 58px; margin: 14px 14px 0; background: color-mix(in srgb, var(--wl-surface) 82%, transparent); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); border: 1px solid color-mix(in srgb, var(--wl-outline-variant) 62%, transparent); border-radius: var(--wl-r-pill); box-shadow: 0 1px 2px rgba(16, 24, 22, 0.04), 0 10px 28px -14px rgba(16, 24, 22, 0.16); }
+    .wl-topbar-inner { max-width: 1200px; height: 100%; margin: 0 auto; padding: 0 12px 0 24px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+    .wl-page { max-width: 1200px; margin: 0 auto; padding: 24px 28px 88px; display: flex; flex-direction: column; gap: 0; }
+    .wl-doc-page { display: none; }
+    .wl-doc-page.is-active { display: flex; flex-direction: column; gap: 20px; animation: wl-doc-page-in 340ms var(--wl-ease-decelerate) both; }
+    .wl-doc-page.is-leaving { display: flex; flex-direction: column; gap: 20px; animation: wl-doc-page-out 180ms var(--wl-ease-product) both; }
+    @keyframes wl-doc-page-in { from { opacity: 0; transform: translateY(14px) scale(0.995); } to { opacity: 1; transform: none; } }
+    @keyframes wl-doc-page-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(-8px) scale(0.996); } }
+    @media (max-width: 900px) {
+      .wl-doc-main { margin-left: 0; }
+      .wl-doc-menu-btn { display: inline-flex; }
+      .wl-doc-sidebar { transform: translateX(calc(-100% - 24px)); box-shadow: 0 16px 38px rgba(0, 0, 0, 0.24); }
+      .wl-doc-sidebar.is-open { transform: translateX(0); }
+      .wl-doc-backdrop { display: block; position: fixed; inset: 0; z-index: 170; background: rgba(15, 22, 20, 0.42); opacity: 0; pointer-events: none; transition: opacity 220ms var(--wl-ease-product); }
+      .wl-doc-backdrop.is-open { opacity: 1; pointer-events: auto; }
+      .wl-topbar { margin: 10px 10px 0; }
+      .wl-topbar-inner { padding: 0 12px 0 14px; }
+      .wl-page { padding: 20px 16px 72px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .wl-doc-page.is-active, .wl-doc-page.is-leaving { animation: none !important; }
+    }
+
     @media (prefers-reduced-motion: reduce) {
       html { scroll-behavior: auto; }
       .wl-theme-disc { display: none; }
@@ -518,44 +572,96 @@
   </style>
 </head>
 <body>
-<header class="wl-topbar">
-  <div class="wl-topbar-inner">
-    <a class="wl-brand" href="#top">
-      <span class="wl-brand-mark" aria-hidden="true">W</span>
-      <span>
-        <span class="wl-brand-title">wasmline-ui</span><br />
-        <span class="wl-brand-sub">Design System · Component Reference</span>
-      </span>
-    </a>
-    <nav class="wl-nav-links" aria-label="参考页导航">
-      <a href="#themes">主题</a>
-      <a href="#colors">色彩</a>
-      <a href="#type">字体</a>
-      <a href="#surfaces">材质</a>
-      <a href="#icons">图标</a>
-      <a href="#components">组件</a>
-      <a href="#data">数据</a>
-      <a href="#motion">动效</a>
-    </nav>
-    <div class="wl-theme-controls">
-      <div class="wl-palette-menu" id="wl-palette-menu">
-        <button class="wl-palette-trigger" id="wl-palette-trigger" type="button" aria-haspopup="menu" aria-expanded="false">
-          <span class="wl-palette-dots" id="wl-palette-dots"><span></span><span></span><span></span></span>
-          <span>配色</span>
-          <svg class="wl-icon wl-palette-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
-        </button>
-        <div class="wl-palette-popover wl-glass-strong" id="wl-palette-popover" role="menu" hidden></div>
-      </div>
-      <button class="wl-tone-toggle" id="wl-tone-toggle" type="button" aria-label="切换昼夜外观" aria-pressed="false">
-        <svg class="wl-icon icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
-        <svg class="wl-icon icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 15.5A8.5 8.5 0 0 1 8.5 4 8.5 8.5 0 1 0 20 15.5z"/></svg>
-      </button>
-    </div>
+<aside class="wl-doc-sidebar" id="wl-doc-sidebar" aria-label="参考页导航">
+  <div class="wl-doc-brand">
+    <span class="wl-brand-mark" aria-hidden="true">W</span>
+    <span class="wl-brand-copy">
+      <span class="wl-brand-title">wasmline-ui</span>
+      <span class="wl-brand-sub">Design System · Reference</span>
+    </span>
   </div>
-</header>
+  <nav class="wl-doc-nav" id="wl-doc-nav" aria-label="设计规范导航">
+    <span class="wl-doc-nav-indicator" id="wl-doc-nav-indicator" aria-hidden="true"></span>
+    <div class="wl-doc-nav-group">
+      <div class="wl-doc-nav-label">基础</div>
+      <a class="wl-doc-nav-item is-active" href="#top" data-page="overview" aria-current="page">
+        <svg class="wl-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 4.5h5.5a1.5 1.5 0 0 1 1.5 1.5v4a1.5 1.5 0 0 1-1.5 1.5H4.5A1.5 1.5 0 0 1 3 10V6a1.5 1.5 0 0 1 1.5-1.5zM14.5 4.5H20A1.5 1.5 0 0 1 21.5 6v4A1.5 1.5 0 0 1 20 11.5h-5.5A1.5 1.5 0 0 1 13 10V6a1.5 1.5 0 0 1 1.5-1.5zM4.5 13.5H10A1.5 1.5 0 0 1 11.5 15v4A1.5 1.5 0 0 1 10 20.5H4.5A1.5 1.5 0 0 1 3 19v-4a1.5 1.5 0 0 1 1.5-1.5zM14.5 13.5H20A1.5 1.5 0 0 1 21.5 15v4A1.5 1.5 0 0 1 20 20.5h-5.5A1.5 1.5 0 0 1 13 19v-4a1.5 1.5 0 0 1 1.5-1.5z"/></svg>
+        <span>总览</span>
+      </a>
+      <a class="wl-doc-nav-item" href="#themes" data-page="themes">
+        <svg class="wl-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.3a8.7 8.7 0 1 0 0 17.4h1a2 2 0 0 0 1-3.8a1.8 1.8 0 0 1 .9-3.4h1.9a4 4 0 0 0 4-4c0-3.7-4.5-6.2-8.8-6.2zM7.3 9.2h.1M10.1 6.3h.1M14.6 6.3h.1M6.1 13.2h.1"/></svg>
+        <span>主题</span>
+      </a>
+      <a class="wl-doc-nav-item" href="#colors" data-page="colors">
+        <svg class="wl-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5c3.3 4 6 6.8 6 10a6 6 0 0 1-12 0c0-3.2 2.7-6 6-10z"/></svg>
+        <span>色彩</span>
+      </a>
+      <a class="wl-doc-nav-item" href="#type" data-page="type">
+        <svg class="wl-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h14M12 6v13M8.5 19h7"/></svg>
+        <span>字体</span>
+      </a>
+      <a class="wl-doc-nav-item" href="#surfaces" data-page="surfaces">
+        <svg class="wl-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 3.5 8 12 12.5 20.5 8 12 3.5zM3.5 12.5 12 17l8.5-4.5M3.5 16.5 12 21l8.5-4.5"/></svg>
+        <span>材质</span>
+      </a>
+      <a class="wl-doc-nav-item" href="#icons" data-page="icons">
+        <svg class="wl-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.2 5.2 5.6.5-4.2 3.8 1.3 5.5L12 15.6 7.1 18.5l1.3-5.5L4.2 9.2l5.6-.5L12 3.5z"/></svg>
+        <span>图标</span>
+      </a>
+    </div>
+    <div class="wl-doc-nav-group">
+      <div class="wl-doc-nav-label">组件与数据</div>
+      <a class="wl-doc-nav-item" href="#components" data-page="components">
+        <svg class="wl-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 8.5h11A1.5 1.5 0 0 1 19 10v8.5A1.5 1.5 0 0 1 17.5 20h-11A1.5 1.5 0 0 1 5 18.5V10a1.5 1.5 0 0 1 1.5-1.5zM9 8.5V6.5A1.5 1.5 0 0 1 10.5 5h3A1.5 1.5 0 0 1 15 6.5v2M9 13h6M9 16.5h4"/></svg>
+        <span>组件</span>
+      </a>
+      <a class="wl-doc-nav-item" href="#data" data-page="data">
+        <svg class="wl-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5v13.5q0 .5.5.5H20M8.5 16v-4.5M12 16V8M15.5 16v-6.5"/></svg>
+        <span>数据</span>
+      </a>
+      <a class="wl-doc-nav-item" href="#motion" data-page="motion">
+        <svg class="wl-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7.5v4a1 1 0 0 1-1 1h-4M20 11.5a8 8 0 1 0-2.1 5.4"/></svg>
+        <span>动效</span>
+      </a>
+    </div>
+  </nav>
+  <div class="wl-doc-sidebar-foot">
+    <span class="wl-doc-foot-dot" aria-hidden="true"></span>
+    <span>左侧导航 · 页面切换含过渡</span>
+  </div>
+</aside>
+<div class="wl-doc-backdrop" id="wl-doc-backdrop" aria-hidden="true"></div>
+<div class="wl-doc-main">
+  <header class="wl-topbar">
+    <div class="wl-topbar-inner">
+      <button class="wl-doc-menu-btn" id="wl-doc-menu-btn" type="button" aria-label="打开导航菜单" aria-controls="wl-doc-sidebar" aria-expanded="false">
+        <svg class="wl-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
+      <nav class="wl-doc-breadcrumb" aria-label="当前位置">
+        <span class="wl-doc-crumb-group" id="wl-doc-crumb-group">基础</span>
+        <span class="wl-doc-crumb-sep" aria-hidden="true">/</span>
+        <span class="wl-doc-crumb-current" id="wl-doc-crumb-current">总览</span>
+      </nav>
+      <div class="wl-theme-controls">
+        <div class="wl-palette-menu" id="wl-palette-menu">
+          <button class="wl-palette-trigger" id="wl-palette-trigger" type="button" aria-haspopup="menu" aria-expanded="false">
+            <span class="wl-palette-dots" id="wl-palette-dots"><span></span><span></span><span></span></span>
+            <span>配色</span>
+            <svg class="wl-icon wl-palette-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+          </button>
+          <div class="wl-palette-popover wl-glass-strong" id="wl-palette-popover" role="menu" hidden></div>
+        </div>
+        <button class="wl-tone-toggle" id="wl-tone-toggle" type="button" aria-label="切换昼夜外观" aria-pressed="false">
+          <svg class="wl-icon icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+          <svg class="wl-icon icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 15.5A8.5 8.5 0 0 1 8.5 4 8.5 8.5 0 1 0 20 15.5z"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
 
-<main class="wl-page" id="top">
-  <section class="wl-hero">
+  <main class="wl-page" id="top">
+  <section class="wl-doc-page is-active" data-page="overview">
+    <div class="wl-hero">
     <div class="wl-card">
       <div class="wl-hero-tag">wasmline-ui · AOT 构建与兼容矩阵平台视觉规范</div>
       <h1>属于 wasmline-ui 的设计系统与组件参考</h1>
@@ -579,9 +685,10 @@
         <button class="wl-btn wl-btn-primary" id="wl-hero-quick-tone" type="button" style="min-height:36px;padding:0 14px;">切换昼夜</button>
       </div>
     </div>
+    </div>
   </section>
 
-  <section class="wl-section" id="themes">
+  <section class="wl-section wl-doc-page" id="themes" data-page="themes">
     <div class="wl-section-head">
       <div>
         <div class="wl-section-index">01 · Themes &amp; Palettes</div>
@@ -609,7 +716,7 @@
     </div>
   </section>
 
-  <section class="wl-section" id="colors">
+  <section class="wl-section wl-doc-page" id="colors" data-page="colors">
     <div class="wl-section-head">
       <div>
         <div class="wl-section-index">02 · Color Roles &amp; Status Tokens</div>
@@ -627,7 +734,7 @@
     </div>
   </section>
 
-  <section class="wl-section" id="type">
+  <section class="wl-section wl-doc-page" id="type" data-page="type">
     <div class="wl-section-head">
       <div>
         <div class="wl-section-index">03 · Typography</div>
@@ -640,7 +747,7 @@
     </div>
   </section>
 
-  <section class="wl-section" id="surfaces">
+  <section class="wl-section wl-doc-page" id="surfaces" data-page="surfaces">
     <div class="wl-section-head">
       <div>
         <div class="wl-section-index">04 · Spacing, Shapes &amp; Glass Surfaces</div>
@@ -671,7 +778,7 @@
     </div>
   </section>
 
-  <section class="wl-section" id="icons">
+  <section class="wl-section wl-doc-page" id="icons" data-page="icons">
     <div class="wl-section-head">
       <div>
         <div class="wl-section-index">05 · Icon System</div>
@@ -689,7 +796,7 @@
     </div>
   </section>
 
-  <section class="wl-section" id="components">
+  <section class="wl-section wl-doc-page" id="components" data-page="components">
     <div class="wl-section-head">
       <div>
         <div class="wl-section-index">06 · Components</div>
@@ -820,7 +927,7 @@
     </div>
   </section>
 
-  <section class="wl-section" id="data">
+  <section class="wl-section wl-doc-page" id="data" data-page="data">
     <div class="wl-section-head">
       <div>
         <div class="wl-section-index">07 · Data &amp; Matrix Visualization</div>
@@ -890,7 +997,7 @@
     </div>
   </section>
 
-  <section class="wl-section" id="motion">
+  <section class="wl-section wl-doc-page" id="motion" data-page="motion">
     <div class="wl-section-head">
       <div>
         <div class="wl-section-index">08 · Motion &amp; Theme Transitions</div>
@@ -932,6 +1039,7 @@
     </div>
   </section>
 </main>
+</div>
 
 <div class="wl-dialog-backdrop" id="wl-demo-dialog" role="alertdialog" aria-modal="true" aria-label="确认弹框" aria-hidden="true">
   <div class="wl-dialog-card">
@@ -1536,6 +1644,123 @@
     }));
     document.addEventListener('pointerdown', (event) => { if (!demoSelect.contains(event.target)) closeSelect(); });
   }
+
+  /* Docs sidebar navigation & page transitions */
+  const DOC_PAGE_META = {
+    overview: { label: '总览', group: '基础', hash: 'top' },
+    themes: { label: '主题', group: '基础', hash: 'themes' },
+    colors: { label: '色彩', group: '基础', hash: 'colors' },
+    type: { label: '字体', group: '基础', hash: 'type' },
+    surfaces: { label: '材质', group: '基础', hash: 'surfaces' },
+    icons: { label: '图标', group: '基础', hash: 'icons' },
+    components: { label: '组件', group: '组件与数据', hash: 'components' },
+    data: { label: '数据', group: '组件与数据', hash: 'data' },
+    motion: { label: '动效', group: '组件与数据', hash: 'motion' },
+  };
+  const docPages = Array.from(document.querySelectorAll('.wl-doc-page'));
+  const docNavItems = Array.from(document.querySelectorAll('.wl-doc-nav-item'));
+  const docNav = document.getElementById('wl-doc-nav');
+  const docIndicator = document.getElementById('wl-doc-nav-indicator');
+  const docSidebar = document.getElementById('wl-doc-sidebar');
+  const docBackdrop = document.getElementById('wl-doc-backdrop');
+  const docMenuBtn = document.getElementById('wl-doc-menu-btn');
+  const docCrumbGroup = document.getElementById('wl-doc-crumb-group');
+  const docCrumbCurrent = document.getElementById('wl-doc-crumb-current');
+  let activeDocPage = docPages.find((page) => page.classList.contains('is-active')) || docPages[0];
+  let docSwitchTimer = 0;
+  let docSwitchSeq = 0;
+
+  function updateDocIndicator() {
+    if (!docNav || !docIndicator) return;
+    const active = docNav.querySelector('.wl-doc-nav-item.is-active');
+    if (!active) { docIndicator.classList.remove('is-visible'); return; }
+    const navRect = docNav.getBoundingClientRect();
+    const itemRect = active.getBoundingClientRect();
+    docIndicator.style.height = `${itemRect.height}px`;
+    docIndicator.style.transform = `translateY(${itemRect.top - navRect.top + docNav.scrollTop}px)`;
+    docIndicator.classList.add('is-visible');
+  }
+
+  function syncDocNav(pageId) {
+    docNavItems.forEach((item) => {
+      const active = item.dataset.page === pageId;
+      item.classList.toggle('is-active', active);
+      if (active) item.setAttribute('aria-current', 'page'); else item.removeAttribute('aria-current');
+    });
+    const meta = DOC_PAGE_META[pageId] || DOC_PAGE_META.overview;
+    if (docCrumbGroup) docCrumbGroup.textContent = meta.group;
+    if (docCrumbCurrent) docCrumbCurrent.textContent = meta.label;
+    document.title = `${meta.label} · wasmline-ui Design System`;
+    requestAnimationFrame(updateDocIndicator);
+  }
+
+  function closeDocSidebar() {
+    if (!docSidebar) return;
+    const wasOpen = docSidebar.classList.contains('is-open');
+    docSidebar.classList.remove('is-open');
+    if (docBackdrop) docBackdrop.classList.remove('is-open');
+    if (docMenuBtn) docMenuBtn.setAttribute('aria-expanded', 'false');
+    if (wasOpen && docMenuBtn) docMenuBtn.focus({ preventScroll: true });
+  }
+
+  function showDocPage(pageId, options = {}) {
+    const resolvedId = DOC_PAGE_META[pageId] ? pageId : 'overview';
+    const meta = DOC_PAGE_META[resolvedId];
+    const next = docPages.find((page) => page.dataset.page === resolvedId);
+    if (!next) return;
+    if (options.updateHash !== false) {
+      const hash = `#${meta.hash}`;
+      if (location.hash !== hash) history.pushState({ page: resolvedId }, '', hash);
+    }
+    closeDocSidebar();
+    if (next === activeDocPage) { syncDocNav(resolvedId); return; }
+    const prev = activeDocPage;
+    activeDocPage = next;
+    syncDocNav(resolvedId);
+    const seq = ++docSwitchSeq;
+    window.clearTimeout(docSwitchTimer);
+    docPages.forEach((page) => { if (page !== prev && page !== next) page.classList.remove('is-active', 'is-leaving'); });
+    prev.classList.remove('is-active');
+    next.classList.add('is-active');
+    if (options.animate === false) {
+      prev.classList.remove('is-leaving');
+    } else {
+      prev.classList.add('is-leaving');
+      docSwitchTimer = window.setTimeout(() => {
+        if (seq === docSwitchSeq) prev.classList.remove('is-leaving');
+      }, 190);
+    }
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }
+
+  function pageIdFromHash() {
+    const hash = location.hash.replace(/^#/, '');
+    if (!hash || hash === 'top') return 'overview';
+    for (const [id, meta] of Object.entries(DOC_PAGE_META)) if (meta.hash === hash) return id;
+    return 'overview';
+  }
+
+  docNavItems.forEach((item) => {
+    item.addEventListener('click', (event) => {
+      event.preventDefault();
+      showDocPage(item.dataset.page || 'overview');
+    });
+  });
+  if (docMenuBtn) docMenuBtn.addEventListener('click', () => {
+    if (!docSidebar) return;
+    docSidebar.classList.add('is-open');
+    if (docBackdrop) docBackdrop.classList.add('is-open');
+    docMenuBtn.setAttribute('aria-expanded', 'true');
+    requestAnimationFrame(updateDocIndicator);
+  });
+  if (docBackdrop) docBackdrop.addEventListener('click', closeDocSidebar);
+  document.addEventListener('keydown', (event) => { if (event.key === 'Escape') closeDocSidebar(); });
+  window.addEventListener('popstate', () => showDocPage(pageIdFromHash(), { updateHash: false }));
+  window.addEventListener('resize', updateDocIndicator);
+  window.setTimeout(updateDocIndicator, 120);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(updateDocIndicator);
+  showDocPage(pageIdFromHash(), { animate: false, updateHash: false });
+  requestAnimationFrame(updateDocIndicator);
 
   /* Init */
   try {
