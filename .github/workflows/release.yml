@@ -3,6 +3,12 @@ name: Release Binaries
 on:
   push:
     tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "仅重发 AUR：填要发布的 tag（如 v0.1.1）。留空则按所选 ref 重跑构建，ref 必须是 tag。"
+        required: false
+        type: string
 
 permissions:
   contents: write
@@ -10,6 +16,8 @@ permissions:
 jobs:
   build:
     name: Build ${{ matrix.target }}
+    # 必须绑死在 v* tag 上：release 资产名使用 github.ref_name，在分支上运行会生成错误文件名。
+    if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -74,3 +82,81 @@ jobs:
           files: dist/wasmline-ui-*
           generate_release_notes: true
           fail_on_unmatched_files: true
+
+  # 不能拆成独立 workflow：release 事件由 GITHUB_TOKEN 创建，GitHub 不会用它触发新 workflow。
+  aur:
+    needs: [build]
+    # 两种入口：tag push 且构建成功；或手动触发并显式填了 tag。
+    # needs 会连带跳过，所以必须用 always() 才能单独重发 AUR。
+    # 手动入口只填了 tag 时 build 会因 ref 不是 tag 而跳过，故这里不看它的结果。
+    if: |
+      always() && (
+        (startsWith(github.ref, 'refs/tags/v') && needs.build.result == 'success')
+        || (github.event_name == 'workflow_dispatch' && inputs.tag != '')
+      )
+    runs-on: ubuntu-latest
+    strategy:
+      # 一个包失败不影响另一个：wasmline-ui-bin 的资产和 wasmline-ui 的源码构建互不相关
+      fail-fast: false
+      matrix:
+        package: [wasmline-ui, wasmline-ui-bin]
+    container:
+      image: archlinux:base-devel
+      options: --user root
+    steps:
+      - name: 检查 AUR 发布密钥
+        env:
+          AUR_SSH_KEY: ${{ secrets.AUR_SSH_KEY }}
+        run: |
+          [ -n "$AUR_SSH_KEY" ] || {
+            printf '%s\n' '::error::请配置已在 AUR 账户登记公钥所对应的 AUR_SSH_KEY 私钥'
+            exit 1
+          }
+
+      # 必须用 -Syu 而不是 -Sy：`-Sy` 是部分升级，镜像里的 openssl 4.x 会与
+      # 基础镜像中依赖 libcrypto.so=3-64 的 curl/pacman/sudo 冲突，导致事务无法解析。
+      - name: 安装容器内依赖
+        run: pacman -Syu --noconfirm --needed git openssh
+
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref_name }}
+
+      - name: 准备 makepkg 环境与 AUR 密钥
+        env:
+          AUR_SSH_KEY: ${{ secrets.AUR_SSH_KEY }}
+        run: |
+          set -euo pipefail
+          # makepkg 拒绝以 root 运行，连 --printsrcinfo 也不例外
+          useradd -m builder
+          chown -R builder:builder "$GITHUB_WORKSPACE"
+          builder_home=$(getent passwd builder | cut -d: -f6)
+          install -d -o builder -g builder -m700 "$builder_home/.ssh"
+          printf '%s\n' "$AUR_SSH_KEY" >"$builder_home/.ssh/aur"
+          chown builder:builder "$builder_home/.ssh/aur"
+          chmod 600 "$builder_home/.ssh/aur"
+
+      - name: 校验 AUR 密钥与认证
+        run: |
+          set -euo pipefail
+          key="$(getent passwd builder | cut -d: -f6)/.ssh/aur"
+          [ -s "$key" ] || { echo "::error::secret AUR_SSH_KEY 为空或未设置"; exit 1; }
+          pub=$(ssh-keygen -y -f "$key" -P '') || {
+              echo "::error::AUR_SSH_KEY 不是有效私钥（公钥 / 带口令 / 被截断）"; exit 1; }
+          echo "CI 公钥指纹：$(printf '%s\n' "$pub" | ssh-keygen -lf -)"
+          out=$(sudo -u builder -H ssh -i "$key" -o IdentitiesOnly=yes -o BatchMode=yes \
+                -o StrictHostKeyChecking=accept-new -T aur@aur.archlinux.org 2>&1 || true)
+          printf '%s\n' "$out"
+          if printf '%s' "$out" | grep -q 'Permission denied'; then
+              echo "::error::AUR 拒绝了该密钥：账户未注册，或 My Account 中登记的公钥与上面指纹不一致"
+              exit 1
+          fi
+
+      - name: 推送 PKGBUILD 到 AUR
+        run: |
+          set -euo pipefail
+          key="$(getent passwd builder | cut -d: -f6)/.ssh/aur"
+          sudo -u builder -H env \
+            AUR_KEY_FILE="$key" \
+            GIT_SSH_COMMAND="ssh -i \"$key\" -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new" \
+            bash "$GITHUB_WORKSPACE/packaging/aur/publish.sh" "${{ inputs.tag || github.ref_name }}" 1 "${{ matrix.package }}"

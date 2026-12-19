@@ -15,15 +15,27 @@ wasmline-ui 是 wasmline 的 AOT 构建、兼容矩阵、`manifest.wlm` 检查�
 ```bash
 # Linux x86_64
 curl -fL -o wasmline-ui.tar.gz \
-  https://github.com/wasm-dev/wasmline-ui/releases/latest/download/wasmline-ui-v0.1.0-x86_64-unknown-linux-gnu.tar.gz
+  https://github.com/wasm-dev/wasmline-ui/releases/latest/download/wasmline-ui-v0.1.1-x86_64-unknown-linux-gnu.tar.gz
 tar -xzf wasmline-ui.tar.gz wasmline-ui
 chmod +x wasmline-ui
 ./wasmline-ui web --addr 127.0.0.1:8787 --no-open
 ```
 
-macOS 使用 `wasmline-ui-v0.1.0-aarch64-apple-darwin.tar.gz` / `wasmline-ui-v0.1.0-x86_64-apple-darwin.tar.gz`，Windows 使用 `wasmline-ui-v0.1.0-x86_64-pc-windows-msvc.zip`。也可以先 `mv wasmline-ui ~/.local/bin/` 安装到 PATH。仓库为 private 时需要先登录有权限的 GitHub 账号或用 `gh release download`。
+macOS 使用 `wasmline-ui-v0.1.1-aarch64-apple-darwin.tar.gz` / `wasmline-ui-v0.1.1-x86_64-apple-darwin.tar.gz`，Windows 使用 `wasmline-ui-v0.1.1-x86_64-pc-windows-msvc.zip`。也可以先 `mv wasmline-ui ~/.local/bin/` 安装到 PATH。仓库为 private 时需要先登录有权限的 GitHub 账号或用 `gh release download`。
 
 二进制内嵌前端和 API，启动后访问 `http://127.0.0.1:8787/`；`wasmline-ui web` 默认自动打开浏览器。
+
+## 从 AUR 安装（Arch Linux）
+
+Arch Linux 可使用 AUR 上的两个包：`wasmline-ui-bin` 直接使用 GitHub Release 中的预编译二进制，`wasmline-ui` 从发布标签源码构建。
+
+```bash
+# 预编译二进制（推荐）
+paru -S wasmline-ui-bin
+
+# 或从源码构建
+paru -S wasmline-ui
+```
 
 ## 从源码构建
 
@@ -160,6 +172,14 @@ web/                          Vue 3 前端
 - 编译器下载仅接受 lock 中固定 URL、大小和 SHA-256；解压时阻止路径穿越。
 - GitHub 解析仅允许 `https://github.com`、`https://raw.githubusercontent.com`，限制响应大小、重定向次数与超时。
 - 构建子进程由任务 worker 调度；部署公开服务时建议将服务端放入容器并限制资源。
+
+## 发布
+
+版本号由根目录 `Cargo.toml` 的 `workspace.package.version` 与 `web/package.json` 共同声明，发布标签使用对应的 `v<版本>`。`main` 的 CI 通过后推送标签，`.github/workflows/release.yml` 构建 Linux、macOS 和 Windows 单文件二进制并创建 GitHub Release。
+
+两个 AUR 包由同一工作流在构建成功后发布：`wasmline-ui` 从标签源码构建，`wasmline-ui-bin` 使用 Release 中的 Linux x86_64 压缩包。仓库 Actions Secret `AUR_SSH_KEY` 必须保存已在 AUR 账户登记公钥所对应的无口令私钥；缺少或无效时 AUR 发布会停止，不影响 GitHub Release。不要提交私钥。
+
+发布脚本 `packaging/aur/publish.sh` 按标签更新版本和 SHA-256，并生成 `.SRCINFO` 后推送 AUR。需要单独重发 AUR 时，可手动运行 Release 工作流并填写已有标签；这不会重新构建 GitHub 资产。也可在本机使用 `packaging/aur/publish.sh <标签> 1 wasmline-ui wasmline-ui-bin`，默认读取 `~/.ssh/aur` 或显式的 `AUR_KEY_FILE`。
 
 ## 测试
 
