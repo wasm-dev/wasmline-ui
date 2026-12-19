@@ -1,28 +1,35 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import WlmReport from '../components/WlmReport.vue'
-import WlIcon from '../components/WlIcon.vue'
-import WlReveal from '../components/WlReveal.vue'
-import WlDataTable, { type TableColumn } from '../components/WlDataTable.vue'
+import {
+  WlBadge,
+  WlButton,
+  WlErrorState,
+  WlFileDropzone,
+  WlInput,
+  WlPageHeader,
+  WlTable,
+  type TableColumn,
+} from '../components/ui'
 import { downloadBlob, getJson, uploadForm } from '../api/client'
 import { useToastStore } from '../stores/toast'
 import { formatBytes, formatTime, shortHash, triggerDownload } from '../utils/format'
 
 const toast = useToastStore()
-const fileInput = ref<HTMLInputElement | null>(null)
 const selectedFile = ref<File | null>(null)
 const url = ref('')
 const loading = ref(false)
+const packagesLoading = ref(true)
 const error = ref('')
 const report = ref<any>(null)
 const githubResult = ref<any>(null)
 const packages = ref<any[]>([])
 
 const packageColumns: TableColumn[] = [
-  { key: 'pluginId', label: 'Plugin' },
-  { key: 'version', label: 'Version' },
-  { key: 'sizeBytes', label: '大小', align: 'right', format: (value) => formatBytes(value) },
-  { key: 'createdAt', label: '创建时间', format: (value) => formatTime(value) },
+  { key: 'pluginId', label: 'Plugin', sortable: true },
+  { key: 'version', label: '版本' },
+  { key: 'sizeBytes', label: '大小', align: 'right', sortable: true, format: (value) => formatBytes(value) },
+  { key: 'createdAt', label: '创建时间', sortable: true, format: (value) => formatTime(value) },
   { key: 'sha256', label: 'SHA-256', mono: true, format: (value) => shortHash(value, 20) },
   { key: 'downloadUrl', label: '下载' },
 ]
@@ -39,7 +46,13 @@ const releaseTableRows = computed(() => {
     inspection: release.manifestInspection,
   }))
   if (result.manifestInspection && rows.length === 0) {
-    rows.push({ tagName: result.assetName || result.kind, name: result.kind, publishedAt: '', assets: [], inspection: result.manifestInspection })
+    rows.push({
+      tagName: result.assetName || result.kind,
+      name: result.kind,
+      publishedAt: '',
+      assets: [],
+      inspection: result.manifestInspection,
+    })
   }
   return rows
 })
@@ -48,14 +61,9 @@ const releaseColumns: TableColumn[] = [
   { key: 'tagName', label: 'Tag' },
   { key: 'name', label: 'Release' },
   { key: 'publishedAt', label: '发布时间', format: (value) => formatTime(value) },
-  { key: 'assets', label: '资产', format: (value) => `${(value || []).length} 个` },
+  { key: 'assets', label: '资产', align: 'right', format: (value) => `${(value || []).length} 个` },
   { key: 'inspection', label: 'manifest.wlm' },
 ]
-
-function pickFile(event: Event) {
-  const input = event.target as HTMLInputElement
-  selectedFile.value = input.files?.[0] || null
-}
 
 async function inspectSelectedFile() {
   if (!selectedFile.value) {
@@ -91,7 +99,9 @@ async function inspectUrl() {
     const result = await uploadForm('/api/wlm/inspect', form)
     if (result.source === 'github') {
       githubResult.value = result.github
-      const candidate = (result.github?.releases || []).map((release: any) => release.manifestInspection).find(Boolean) || result.github?.manifestInspection
+      const candidate =
+        (result.github?.releases || []).map((release: any) => release.manifestInspection).find(Boolean) ||
+        result.github?.manifestInspection
       if (candidate) report.value = candidate
     } else {
       report.value = result
@@ -117,78 +127,147 @@ async function downloadPackage(row: Record<string, any>) {
 }
 
 async function loadPackages() {
+  packagesLoading.value = true
   try {
     const data = await getJson('/api/wlm/packages')
     packages.value = data.packages || []
-  } catch (_) {}
+  } catch (err) {
+    error.value = err instanceof Error ? err.message : String(err)
+  } finally {
+    packagesLoading.value = false
+  }
 }
 
 onMounted(loadPackages)
 </script>
 
 <template>
-  <div class="wl-page-head">
-    <div>
-      <div class="wl-section-index">Manifest Inspector</div>
-      <h1 class="wl-page-title">manifest.wlm 检查器</h1>
-      <p class="wl-section-desc">解析签名 Protobuf manifest，检查 Ed25519 签名状态、profile ID、artifact targets、大小组成以及与当前 catalog 的兼容性。</p>
-    </div>
-    <button class="wl-btn wl-btn-outlined" type="button" @click="loadPackages">刷新包列表</button>
-  </div>
-  <WlReveal :show="!!error"><div class="wl-alert">{{ error }}</div></WlReveal>
+  <WlPageHeader
+    eyebrow="Manifest Inspector"
+    title="manifest.wlm 检查器"
+    description="解析签名 Protobuf manifest，检查 Ed25519 签名状态、profile ID、artifact targets、大小组成以及与当前 catalog 的兼容性。"
+  >
+    <template #actions>
+      <WlButton variant="outlined" icon="refresh" :loading="packagesLoading" @click="loadPackages">刷新包列表</WlButton>
+    </template>
+  </WlPageHeader>
+
+  <WlErrorState v-if="error" title="解析或请求失败" :message="error" :show-retry="false" />
 
   <div class="wl-grid-2">
-    <div class="wl-card wl-card-spaced">
-      <div class="wl-card-title" style="margin: 0;"><span>上传 manifest.wlm</span><span class="wl-card-sub">Protobuf envelope</span></div>
-      <div class="wl-dropzone" @click="fileInput?.click()">
-        <input ref="fileInput" type="file" accept=".wlm" @change="pickFile" />
-        <WlIcon name="manifest" :size="24" />
-        <span class="wl-dropzone-title">{{ selectedFile ? selectedFile.name : '点击选择 manifest.wlm' }}</span>
-        <span class="wl-card-sub">{{ selectedFile ? formatBytes(selectedFile.size) : '最大 2 MiB · 只在本地解析，不上传到第三方' }}</span>
+    <section class="wl-card wl-card-spaced">
+      <div class="wl-section-head">
+        <div class="wl-section-head-main">
+          <h2 class="wl-section-title">上传 manifest.wlm</h2>
+          <span class="wl-section-sub">Protobuf envelope · 仅本地服务端解析</span>
+        </div>
       </div>
-      <button class="wl-btn wl-btn-primary wl-btn-block" type="button" :disabled="loading || !selectedFile" @click="inspectSelectedFile">
-        <span v-if="loading" class="wl-spinner"></span>解析并验证
-      </button>
-    </div>
-    <div class="wl-card wl-card-spaced">
-      <div class="wl-card-title" style="margin: 0;"><span>从 GitHub 解析</span><span class="wl-card-sub">仓库 / Release / raw URL</span></div>
+
+      <WlFileDropzone
+        v-model="selectedFile"
+        accept=".wlm"
+        icon="manifest"
+        title="拖放或点击选择 manifest.wlm"
+        hint="最大 2 MiB · 不会上传至第三方服务"
+        :disabled="loading"
+        @reject="(msg) => toast.show(msg)"
+      />
+
+      <WlButton
+        variant="primary"
+        icon="shield"
+        block
+        :loading="loading"
+        :disabled="!selectedFile"
+        @click="inspectSelectedFile"
+      >
+        {{ loading ? '解析验证中…' : '解析并验证' }}
+      </WlButton>
+    </section>
+
+    <section class="wl-card wl-card-spaced">
+      <div class="wl-section-head">
+        <div class="wl-section-head-main">
+          <h2 class="wl-section-title">从 GitHub 解析</h2>
+          <span class="wl-section-sub">仓库 / Release / raw URL</span>
+        </div>
+      </div>
+
       <div class="wl-field">
-        <label>GitHub URL</label>
-        <input v-model="url" class="wl-input" placeholder="https://github.com/owner/repo/releases/tag/v1.0.0" />
-        <span class="wl-hint">仅支持 github.com、raw.githubusercontent.com；支持私有仓库通过服务端 GITHUB_TOKEN。</span>
+        <label class="wl-field-label">GitHub URL</label>
+        <WlInput
+          v-model="url"
+          prefix-icon="github"
+          clearable
+          placeholder="https://github.com/owner/repo/releases/tag/v1.0.0"
+          :disabled="loading"
+          @enter="inspectUrl"
+        />
+        <span class="wl-field-hint">支持 github.com 与 raw.githubusercontent.com；私有仓库通过服务端 GITHUB_TOKEN 访问。</span>
       </div>
-      <button class="wl-btn wl-btn-tonal wl-btn-block" type="button" :disabled="loading" @click="inspectUrl">
-        <span v-if="loading" class="wl-spinner"></span>解析 GitHub
-      </button>
-      <WlReveal :show="!!githubResult">
+
+      <WlButton
+        variant="tonal"
+        icon="search"
+        block
+        :loading="loading"
+        :disabled="!url.trim()"
+        @click="inspectUrl"
+      >
+        解析 GitHub
+      </WlButton>
+
+      <Transition name="wl-page">
         <div v-if="githubResult" class="wl-info-box">
           <div>仓库：{{ githubResult.owner || '—' }}/{{ githubResult.repo || '—' }}</div>
           <div>类型：{{ githubResult.kind }}</div>
         </div>
-      </WlReveal>
-    </div>
+      </Transition>
+    </section>
   </div>
 
-  <WlReveal :show="!!(githubResult && releaseTableRows.length)">
-    <div v-if="githubResult && releaseTableRows.length" class="wl-card wl-card-spaced">
-      <div class="wl-card-title" style="margin: 0;"><span>GitHub Releases</span><span class="wl-card-sub">{{ releaseTableRows.length }} 条</span></div>
-      <WlDataTable :columns="releaseColumns" :rows="releaseTableRows" row-key="tagName" empty-text="未发现 Release">
+  <Transition name="wl-page">
+    <section v-if="githubResult && releaseTableRows.length" class="wl-card wl-card-spaced">
+      <div class="wl-section-head">
+        <div class="wl-section-head-main">
+          <h2 class="wl-section-title">GitHub Releases</h2>
+          <span class="wl-section-sub">{{ releaseTableRows.length }} 条</span>
+        </div>
+      </div>
+      <WlTable :columns="releaseColumns" :rows="releaseTableRows" row-key="tagName" empty-text="未发现 Release">
         <template #cell-inspection="{ row }">
-          <button v-if="row.inspection" class="wl-btn wl-btn-tonal wl-btn-sm" type="button" @click="selectReleaseInspection(row)">查看解析</button>
-          <span v-else class="wl-muted">无 manifest.wlm</span>
+          <WlButton v-if="row.inspection" variant="tonal" size="sm" icon="manifest" @click="selectReleaseInspection(row)">
+            查看解析
+          </WlButton>
+          <WlBadge v-else variant="neutral">无 manifest.wlm</WlBadge>
         </template>
-      </WlDataTable>
-    </div>
-  </WlReveal>
+      </WlTable>
+    </section>
+  </Transition>
 
   <WlmReport :report="report" />
 
-  <div class="wl-card wl-card-spaced">
-    <div class="wl-card-title" style="margin: 0;"><span>已签名包</span><span class="wl-card-sub">{{ packages.length }} 个</span></div>
-    <WlDataTable :columns="packageColumns" :rows="packages" row-key="sha256" searchable empty-text="还没有通过 /api/wlm/sign 生成的包">
+  <section class="wl-card wl-card-spaced">
+    <div class="wl-section-head">
+      <div class="wl-section-head-main">
+        <h2 class="wl-section-title">已签名包</h2>
+        <span class="wl-section-sub">{{ packages.length }} 个本地签名包</span>
+      </div>
+    </div>
+    <WlTable
+      :columns="packageColumns"
+      :rows="packages"
+      row-key="sha256"
+      :loading="packagesLoading && packages.length === 0"
+      searchable
+      search-placeholder="搜索 pluginId、版本或 SHA-256"
+      empty-icon="manifest"
+      empty-text="还没有已签名的 manifest.wlm 包"
+      empty-description="在构建详情页完成构建后，可通过签名表单生成并保存 manifest.wlm。"
+    >
       <template #cell-downloadUrl="{ row }">
-        <button class="wl-btn wl-btn-tonal wl-btn-sm" type="button" @click.stop="downloadPackage(row)">下载</button>
+        <WlButton variant="tonal" size="sm" icon="download" @click.stop="downloadPackage(row)">下载</WlButton>
       </template>
-    </WlDataTable>
-  </div>
+    </WlTable>
+  </section>
 </template>

@@ -143,7 +143,7 @@ export function schemeFor(paletteId: string, dark: boolean): Record<string, stri
       base.background, base.surface, base.surfaceContainerLowest, base.surfaceContainerLow,
       base.surfaceContainer, base.surfaceContainerHigh, base.surfaceContainerHighest,
     ].map(hexToRgb)
-    let result = seedRgb
+    let result: number[] = seedRgb
     for (let step = 0; step <= 20; step++) {
       result = lerpRgb(seedRgb, target, step / 20)
       if (contrast(result, fg) >= 4.5 && surfaces.every((surface) => contrast(result, surface) >= 4.5)) break

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import * as echarts from 'echarts'
-import { useThemeStore } from '../stores/theme'
+import { useThemeStore } from '../../stores/theme'
 
 const props = defineProps<{
   option: Record<string, any>
@@ -21,12 +21,19 @@ function cssVar(name: string): string {
 
 function render() {
   if (!el.value) return
+  if (el.value.clientWidth === 0 || el.value.clientHeight === 0) return
   if (!chart) chart = echarts.init(el.value)
   const base = {
-    color: [cssVar('--wl-primary'), cssVar('--wl-tertiary'), cssVar('--wl-secondary'), cssVar('--wl-error'), cssVar('--wl-outline')],
+    color: [
+      cssVar('--wl-primary') || '#006A6B',
+      cssVar('--wl-tertiary') || '#795A30',
+      cssVar('--wl-secondary') || '#4B6462',
+      cssVar('--wl-error') || '#BA1A1A',
+      cssVar('--wl-outline') || '#74847D',
+    ],
     textStyle: {
       fontFamily: '"ChillRound", ui-rounded, system-ui, sans-serif',
-      color: cssVar('--wl-on-surface-variant'),
+      color: cssVar('--wl-on-surface-variant') || '#575757',
     },
     backgroundColor: 'transparent',
   }
@@ -50,9 +57,15 @@ function recreate() {
 }
 
 onMounted(() => {
-  render()
+  nextTick(() => render())
   if (el.value && typeof ResizeObserver !== 'undefined') {
-    observer = new ResizeObserver(() => chart?.resize())
+    observer = new ResizeObserver(() => {
+      if (!chart && el.value && el.value.clientWidth > 0) {
+        render()
+      } else {
+        chart?.resize()
+      }
+    })
     observer.observe(el.value)
   }
 })
@@ -68,5 +81,11 @@ watch(() => [theme.tone, theme.palette], () => recreate())
 </script>
 
 <template>
-  <div ref="el" class="wl-chart" :style="height ? { height } : undefined" role="img" :aria-label="ariaLabel || 'chart'"></div>
+  <div
+    ref="el"
+    class="wl-chart"
+    :style="height ? { height } : undefined"
+    role="img"
+    :aria-label="ariaLabel || '图表'"
+  ></div>
 </template>

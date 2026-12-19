@@ -1,8 +1,18 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import WlmReport from '../components/WlmReport.vue'
-import WlReveal from '../components/WlReveal.vue'
-import WlDataTable, { type TableColumn } from '../components/WlDataTable.vue'
+import {
+  WlBadge,
+  WlButton,
+  WlEmptyState,
+  WlErrorState,
+  WlInput,
+  WlKpiCard,
+  WlPageHeader,
+  WlSkeleton,
+  WlTable,
+  type TableColumn,
+} from '../components/ui'
 import { postJson } from '../api/client'
 import { formatBytes, formatTime } from '../utils/format'
 
@@ -14,11 +24,11 @@ const selectedReport = ref<any>(null)
 
 const releases = computed(() => result.value?.releases || [])
 const releaseColumns: TableColumn[] = [
-  { key: 'tagName', label: 'Tag' },
+  { key: 'tagName', label: 'Tag', sortable: true },
   { key: 'name', label: 'Release' },
-  { key: 'publishedAt', label: '发布时间', format: (value) => formatTime(value) },
-  { key: 'assets', label: '资产数', format: (value) => String((value || []).length) },
-  { key: 'manifestInspection', label: 'manifest.wlm', format: (value) => (value ? '已解析' : '未找到') },
+  { key: 'publishedAt', label: '发布时间', sortable: true, format: (value) => formatTime(value) },
+  { key: 'assets', label: '资产数', align: 'right', format: (value) => String((value || []).length) },
+  { key: 'manifestInspection', label: 'manifest.wlm' },
 ]
 
 const assets = computed(() => {
@@ -31,8 +41,8 @@ const assets = computed(() => {
 
 const assetColumns: TableColumn[] = [
   { key: 'tagName', label: 'Release' },
-  { key: 'name', label: '文件' },
-  { key: 'size', label: '大小', align: 'right', format: (value) => formatBytes(value) },
+  { key: 'name', label: '文件', sortable: true },
+  { key: 'size', label: '大小', align: 'right', sortable: true, format: (value) => formatBytes(value) },
   { key: 'contentType', label: '类型' },
   { key: 'downloadUrl', label: '下载' },
 ]
@@ -61,53 +71,118 @@ function inspectRelease(release: any) {
 </script>
 
 <template>
-  <div class="wl-page-head">
-    <div>
-      <div class="wl-section-index">GitHub Resolver</div>
-      <h1 class="wl-page-title">GitHub 仓库解析</h1>
-      <p class="wl-section-desc">解析 GitHub 仓库、Release、Release 资产或 raw URL，读取 `manifest.wlm` 并展示签名与兼容性；仅允许 HTTPS GitHub 域名，限制重定向与响应大小。</p>
+  <WlPageHeader
+    eyebrow="GitHub Resolver"
+    title="GitHub 仓库解析"
+    description="解析 GitHub 仓库、Release、Release 资产或 raw URL，读取 manifest.wlm 并展示签名与兼容性；仅允许 HTTPS GitHub 域名，限制重定向与响应大小。"
+  />
+
+  <WlErrorState v-if="error" title="GitHub 解析失败" :message="error" @retry="resolve" />
+
+  <section class="wl-card wl-card-spaced">
+    <div class="wl-section-head">
+      <div class="wl-section-head-main">
+        <h2 class="wl-section-title">输入 GitHub URL</h2>
+        <span class="wl-section-sub">支持仓库主页 / releases/tag / releases/download / blob / raw 链接</span>
+      </div>
     </div>
-  </div>
-  <WlReveal :show="!!error"><div class="wl-alert">{{ error }}</div></WlReveal>
-  <div class="wl-card wl-card-spaced">
-    <div class="wl-card-title" style="margin: 0;"><span>输入 GitHub URL</span><span class="wl-card-sub">仓库 / releases/tag / releases/download / blob / raw</span></div>
+
     <div class="wl-row">
-      <input v-model="url" class="wl-input" style="flex: 1; min-width: 260px;" placeholder="https://github.com/owner/repo/releases/tag/v1.0.0" @keyup.enter="resolve" />
-      <button class="wl-btn wl-btn-primary" type="button" :disabled="loading" @click="resolve"><span v-if="loading" class="wl-spinner"></span>解析</button>
-    </div>
-    <div class="wl-info-box">私有仓库请在服务端配置 <code>GITHUB_TOKEN</code> / <code>WASMLINE_UI_GITHUB_TOKEN</code>；响应大小上限 2 MiB。</div>
-  </div>
-
-  <WlReveal :show="!!result">
-  <div v-if="result" class="wl-stack" style="gap: 24px;">
-    <div class="wl-kpi-grid">
-      <div class="wl-kpi-card"><span class="wl-kpi-label">类型</span><span class="wl-kpi-value" style="font-size: 18px;">{{ result.kind }}</span><span class="wl-kpi-sub">{{ result.repositoryUrl || result.rawUrl || result.downloadUrl || '—' }}</span></div>
-      <div class="wl-kpi-card"><span class="wl-kpi-label">Owner / Repo</span><span class="wl-kpi-value" style="font-size: 18px;">{{ result.owner || '—' }} / {{ result.repo || '—' }}</span><span class="wl-kpi-sub">GitHub</span></div>
-      <div class="wl-kpi-card"><span class="wl-kpi-label">Releases</span><span class="wl-kpi-value">{{ releases.length }}</span><span class="wl-kpi-sub">最近 5 个</span></div>
-      <div class="wl-kpi-card"><span class="wl-kpi-label">资产</span><span class="wl-kpi-value">{{ assets.length }}</span><span class="wl-kpi-sub">{{ result.assetName || '—' }}</span></div>
-    </div>
-
-    <div v-if="releases.length" class="wl-card wl-card-spaced">
-      <div class="wl-card-title" style="margin: 0;"><span>Releases</span><span class="wl-card-sub">{{ releases.length }} 条</span></div>
-      <WlDataTable :columns="releaseColumns" :rows="releases" row-key="tagName" empty-text="没有 Release">
-        <template #cell-manifestInspection="{ row }">
-          <button v-if="row.manifestInspection" class="wl-btn wl-btn-tonal wl-btn-sm" type="button" @click="inspectRelease(row)">查看 manifest 解析</button>
-          <span v-else class="wl-muted">未发现</span>
-        </template>
-      </WlDataTable>
+      <div class="wl-row-grow">
+        <WlInput
+          v-model="url"
+          prefix-icon="github"
+          clearable
+          placeholder="https://github.com/owner/repo/releases/tag/v1.0.0"
+          aria-label="GitHub URL"
+          :disabled="loading"
+          @enter="resolve"
+        />
+      </div>
+      <WlButton variant="primary" icon="search" :loading="loading" :disabled="!url.trim()" @click="resolve">
+        {{ loading ? '解析中…' : '解析' }}
+      </WlButton>
     </div>
 
-    <div v-if="assets.length" class="wl-card wl-card-spaced">
-      <div class="wl-card-title" style="margin: 0;"><span>Release Assets</span><span class="wl-card-sub">{{ assets.length }} 个</span></div>
-      <WlDataTable :columns="assetColumns" :rows="assets" row-key="downloadUrl" searchable empty-text="没有资产">
-        <template #cell-downloadUrl="{ row }">
-          <a v-if="row.downloadUrl" :href="row.downloadUrl" target="_blank" rel="noreferrer">下载</a>
-          <span v-else>—</span>
-        </template>
-      </WlDataTable>
+    <div class="wl-info-box">
+      私有仓库请在服务端配置 <code>GITHUB_TOKEN</code> 或 <code>WASMLINE_UI_GITHUB_TOKEN</code>；单次响应大小上限 2 MiB。
     </div>
+  </section>
 
-    <WlmReport :report="selectedReport" />
-  </div>
-  </WlReveal>
+  <template v-if="loading && !result">
+    <WlSkeleton variant="kpi" :count="4" />
+    <WlSkeleton variant="card" :count="4" />
+  </template>
+
+  <Transition name="wl-page" mode="out-in">
+    <WlEmptyState
+      v-if="!loading && !result"
+      key="github-empty"
+      icon="github"
+      title="输入 GitHub 地址开始解析"
+      description="支持仓库地址、指定 Tag 的 Release、Release Asset 下载链接或 raw.githubusercontent.com 文件链接。"
+    />
+    <div v-else-if="result" key="github-result" class="wl-stack-lg">
+      <div class="wl-kpi-grid">
+        <WlKpiCard
+          label="资源类型"
+          :value="result.kind || '—'"
+          size="sm"
+          :sub="result.repositoryUrl || result.rawUrl || result.downloadUrl || '—'"
+        />
+        <WlKpiCard
+          label="Owner / Repo"
+          :value="`${result.owner || '—'} / ${result.repo || '—'}`"
+          size="sm"
+          sub="GitHub 仓库"
+        />
+        <WlKpiCard label="Releases" :value="releases.length" sub="最多展示最近 5 个" />
+        <WlKpiCard label="资产数量" :value="assets.length" :sub="result.assetName || 'Release 附件汇总'" />
+      </div>
+
+      <section v-if="releases.length" class="wl-card wl-card-spaced">
+        <div class="wl-section-head">
+          <div class="wl-section-head-main">
+            <h2 class="wl-section-title">Releases</h2>
+            <span class="wl-section-sub">{{ releases.length }} 条记录</span>
+          </div>
+        </div>
+        <WlTable :columns="releaseColumns" :rows="releases" row-key="tagName" empty-text="没有发现 Release">
+          <template #cell-manifestInspection="{ row }">
+            <WlButton v-if="row.manifestInspection" variant="tonal" size="sm" icon="manifest" @click="inspectRelease(row)">
+              查看解析
+            </WlButton>
+            <WlBadge v-else variant="neutral">未发现</WlBadge>
+          </template>
+        </WlTable>
+      </section>
+
+      <section v-if="assets.length" class="wl-card wl-card-spaced">
+        <div class="wl-section-head">
+          <div class="wl-section-head-main">
+            <h2 class="wl-section-title">Release 资产</h2>
+            <span class="wl-section-sub">{{ assets.length }} 个附件</span>
+          </div>
+        </div>
+        <WlTable :columns="assetColumns" :rows="assets" row-key="downloadUrl" searchable search-placeholder="搜索文件名或 Release" empty-text="没有资产文件">
+          <template #cell-downloadUrl="{ row }">
+            <WlButton
+              v-if="row.downloadUrl"
+              variant="tonal"
+              size="sm"
+              icon="external"
+              :href="row.downloadUrl"
+              target="_blank"
+              rel="noreferrer"
+            >
+              下载
+            </WlButton>
+            <span v-else class="wl-muted">—</span>
+          </template>
+        </WlTable>
+      </section>
+
+      <WlmReport :report="selectedReport" />
+    </div>
+  </Transition>
 </template>
