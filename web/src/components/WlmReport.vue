@@ -10,8 +10,10 @@ import {
   type TableColumn,
 } from './ui'
 import { formatBytes, shortHash } from '../utils/format'
+import { useThemeStore } from '../stores/theme'
 
 const props = defineProps<{ report: Record<string, any> | null }>()
+const theme = useThemeStore()
 
 function formatExecution(contract: Record<string, any> | undefined): string {
   if (!contract) return '—'
@@ -86,14 +88,24 @@ const compositionParts = computed(() => {
 })
 
 const compositionOption = computed(() => ({
-  tooltip: { trigger: 'item', valueFormatter: (value: number) => formatBytes(value) },
-  legend: { bottom: 0, textStyle: { fontSize: 11 } },
+  tooltip: { trigger: 'item', formatter: '{b}: {c} ({d}%)' },
+  legend: { bottom: 0, left: 'center', itemGap: 12 },
+  title: {
+    text: formatBytes(props.report?.sizeBytes || 0),
+    subtext: '文件大小',
+    left: 'center',
+    top: '27%',
+    textAlign: 'center',
+    textStyle: { fontSize: 16, fontWeight: 700, color: theme.scheme.onSurface || undefined },
+    subtextStyle: { fontSize: 10, color: theme.scheme.onSurfaceVariant || undefined },
+  },
   series: [
     {
       type: 'pie',
-      radius: ['46%', '72%'],
-      center: ['50%', '44%'],
-      label: { formatter: '{b}\n{d}%', fontSize: 11 },
+      radius: ['52%', '74%'],
+      center: ['50%', '43%'],
+      label: { show: false },
+      labelLine: { show: false },
       data: compositionParts.value,
     },
   ],
@@ -102,15 +114,15 @@ const compositionOption = computed(() => ({
 const sizeBarOption = computed(() => {
   const artifacts = composition.value?.artifacts || []
   return {
-    tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
-    grid: { left: 12, right: 18, top: 12, bottom: 28, containLabel: true },
-    xAxis: { type: 'value', axisLabel: { formatter: (value: number) => formatBytes(value) } },
+    tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, valueFormatter: (value: number) => formatBytes(value) },
+    grid: { left: 8, right: 20, top: 8, bottom: 8, containLabel: true },
+    xAxis: { type: 'value', axisLabel: { formatter: (value: number) => formatBytes(value) }, splitNumber: 3 },
     yAxis: {
       type: 'category',
       data: artifacts.map((item: any) => shortHash(item.sha256, 10)),
-      axisLabel: { fontSize: 11 },
+      axisLabel: { fontSize: 11, width: 96, overflow: 'truncate' },
     },
-    series: [{ type: 'bar', data: artifacts.map((item: any) => item.sizeBytes), barMaxWidth: 18 }],
+    series: [{ type: 'bar', data: artifacts.map((item: any) => item.sizeBytes), barMaxWidth: 16 }],
   }
 })
 </script>
@@ -128,9 +140,10 @@ const sizeBarOption = computed(() => {
       <WlErrorState v-if="report.error" title="解析告警" :message="report.error" :show-retry="false" />
 
       <div class="wl-kpi-grid">
-        <WlKpiCard label="文件大小" :value="formatBytes(report.sizeBytes)" :sub="shortHash(report.sha256, 20)" />
+        <WlKpiCard label="文件大小" icon="file" :value="formatBytes(report.sizeBytes)" :sub="shortHash(report.sha256, 20)" />
         <WlKpiCard
           label="签名状态"
+          icon="shield"
           :sub="`${signature?.algorithm || '未知算法'} · format v${signature?.formatVersion ?? '—'}`"
         >
           <template #value>
@@ -139,16 +152,19 @@ const sizeBarOption = computed(() => {
         </WlKpiCard>
         <WlKpiCard
           label="Profile 覆盖"
+          icon="layers"
           :value="`${compatible.known} / ${compatible.known + compatible.unknown}`"
           :sub="`已知 ${compatible.known} · 未知 ${compatible.unknown}`"
         />
         <WlKpiCard
           label="产物数量 / 总大小"
+          icon="package"
           :value="composition?.artifactCount ?? 0"
           :sub="formatBytes(composition?.artifactBytes)"
         />
         <WlKpiCard
           label="校验结果"
+          icon="check"
           :sub="report.validationError || report.error || 'envelope 与 manifest 结构合法'"
         >
           <template #value>

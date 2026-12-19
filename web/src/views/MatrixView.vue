@@ -102,40 +102,42 @@ const heatmapOption = computed(() => {
   const entries = matrixRows.value
   const xs = targetOptions
   const ys = entries.map((entry: any) => `${entry.profile.artifactBackend} · ${shortHash(entry.profile.id, 8)}`)
-  const data: [number, number, number][] = []
-  entries.forEach((entry: any, y: number) => {
-    xs.forEach((target, x) => {
-      data.push([x, y, targetAvailable(entry.profile.id, target) ? 1 : 0])
-    })
-  })
   const primary = theme.scheme.primary || '#006A6B'
   const base = theme.scheme.surfaceContainer || '#E9F0EE'
-  const onSurface = theme.scheme.onSurfaceVariant || '#51625C'
+  const data = entries.flatMap((entry: any, y: number) =>
+    xs.map((target, x) => [x, y, targetAvailable(entry.profile.id, target) ? 1 : 0] as [number, number, number]),
+  )
   return {
     tooltip: {
       position: 'top',
       formatter: (params: any) => `${ys[params.value[1]]}<br/>${xs[params.value[0]]} · ${params.value[2] ? '已有产物' : '缺失'}`,
     },
-    grid: { left: 108, right: 18, top: 16, bottom: 68, containLabel: false },
-    xAxis: { type: 'category', data: xs, splitArea: { show: true }, axisLabel: { rotate: 28, fontSize: 10, color: onSurface } },
-    yAxis: { type: 'category', data: ys, splitArea: { show: true }, axisLabel: { fontSize: 10, color: onSurface } },
     visualMap: {
+      show: false,
       min: 0,
       max: 1,
-      calculable: false,
-      orient: 'horizontal',
-      left: 'center',
-      bottom: 4,
+      dimension: 2,
       inRange: { color: [base, primary] },
-      text: ['可用', '缺失'],
-      textStyle: { fontSize: 10 },
+    },
+    grid: { left: 8, right: 16, top: 8, bottom: 8, containLabel: true },
+    xAxis: {
+      type: 'category',
+      data: xs,
+      splitArea: { show: false },
+      axisLabel: { rotate: 24, fontSize: 10, interval: 0 },
+    },
+    yAxis: {
+      type: 'category',
+      data: ys,
+      splitArea: { show: false },
+      axisLabel: { fontSize: 11, width: 140, overflow: 'truncate' },
     },
     series: [
       {
         type: 'heatmap',
         data,
-        label: { show: true, formatter: (params: any) => (params.value[2] ? '✓' : '—'), fontSize: 11 },
-        itemStyle: { borderColor: theme.scheme.surface || '#fff', borderWidth: 2 },
+        label: { show: true, formatter: (params: any) => (params.value[2] ? '✓' : ''), fontSize: 12, color: '#FFFFFF' },
+        itemStyle: { borderRadius: 8, borderColor: theme.scheme.surface || '#fff', borderWidth: 3 },
       },
     ],
   }
@@ -145,11 +147,19 @@ const barOption = computed(() => {
   const entries = matrixRows.value
   const labels = entries.map((entry: any) => `${entry.profile.artifactBackend} · G${entry.generation}`)
   return {
-    tooltip: { trigger: 'axis' },
-    grid: { left: 12, right: 18, top: 16, bottom: 54, containLabel: true },
-    xAxis: { type: 'category', data: labels, axisLabel: { rotate: 24, fontSize: 10 } },
-    yAxis: { type: 'value', minInterval: 1 },
-    series: [{ type: 'bar', barMaxWidth: 28, data: entries.map((entry: any) => entry.backendEpoch + 1), name: 'Profile epoch' }],
+    tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, valueFormatter: (value: number) => `${value} epoch` },
+    grid: { left: 8, right: 28, top: 8, bottom: 8, containLabel: true },
+    xAxis: { type: 'value', minInterval: 1, splitNumber: 3 },
+    yAxis: { type: 'category', data: labels, axisLabel: { fontSize: 11 } },
+    series: [
+      {
+        type: 'bar',
+        name: 'Profile epoch',
+        barMaxWidth: 18,
+        label: { show: true, position: 'right', formatter: '{c}', fontSize: 11, color: theme.scheme.onSurfaceVariant || undefined },
+        data: entries.map((entry: any) => entry.backendEpoch + 1),
+      },
+    ],
   }
 })
 
@@ -223,13 +233,15 @@ onMounted(load)
   <div v-else class="wl-kpi-grid">
     <WlKpiCard
       label="当前 Wasmline"
+      icon="catalog"
       :value="info.currentWasmlineVersion || '—'"
       :sub="`最小支持 ${info.minimumSupportedWasmlineVersion || '—'}`"
     />
-    <WlKpiCard label="Generation" :value="ranges.length" sub="严格递增、不可改写" />
-    <WlKpiCard label="AOT Profile" :value="profiles.length" sub="SHA-256 摘要精确匹配" />
+    <WlKpiCard label="Generation" icon="layers" :value="ranges.length" sub="严格递增、不可改写" />
+    <WlKpiCard label="AOT Profile" icon="shield" :value="profiles.length" sub="SHA-256 摘要精确匹配" />
     <WlKpiCard
       label="Catalog 校验"
+      icon="check"
       :sub="catalog?.validation?.error || 'profile ID 与 append-only 规则一致'"
     >
       <template #value>
@@ -313,7 +325,7 @@ onMounted(load)
   <div class="wl-grid-2">
     <WlChartCard
       title="产物覆盖热力图"
-      subtitle="profile × target（来自产物仓库）"
+      subtitle="profile × target · 深色 = 已有产物 · 浅色 = 缺失"
       :option="heatmapOption"
       :loading="loading && !catalog"
       :empty="matrixRows.length === 0"

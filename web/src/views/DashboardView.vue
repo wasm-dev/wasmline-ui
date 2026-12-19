@@ -14,9 +14,11 @@ import {
   type TableColumn,
 } from '../components/ui'
 import { getJson } from '../api/client'
+import { useThemeStore } from '../stores/theme'
 import { formatBytes, formatTime, shortHash } from '../utils/format'
 
 const router = useRouter()
+const theme = useThemeStore()
 const loading = ref(true)
 const error = ref('')
 const status = ref<any>(null)
@@ -57,14 +59,16 @@ const profileBarOption = computed(() => {
   const backends = [...new Set(entries.map((entry: any) => entry.profile.artifactBackend))].sort()
   return {
     tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
-    legend: { bottom: 0, textStyle: { fontSize: 11 } },
-    grid: { left: 12, right: 18, top: 16, bottom: 40, containLabel: true },
-    xAxis: { type: 'category', data: generations.map((generation: any) => `G${generation}`) },
+    legend: { bottom: 0, left: 'center' },
+    grid: { left: 8, right: 16, top: 20, bottom: 44, containLabel: true },
+    xAxis: { type: 'category', data: generations.map((generation: any) => `G${generation}`), axisLabel: { fontSize: 12 } },
     yAxis: { type: 'value', minInterval: 1 },
     series: backends.map((backend: any) => ({
       name: String(backend),
       type: 'bar',
-      barMaxWidth: 28,
+      barMaxWidth: 26,
+      barGap: '16%',
+      label: { show: true, position: 'top', formatter: '{c}', fontSize: 11, color: theme.scheme.onSurfaceVariant || undefined },
       data: generations.map((generation: any) =>
         entries.filter((entry: any) => entry.generation === generation && entry.profile.artifactBackend === backend).length,
       ),
@@ -75,15 +79,26 @@ const profileBarOption = computed(() => {
 const artifactDonutOption = computed(() => {
   const counts: Record<string, number> = {}
   for (const item of artifactList.value) counts[item.format] = (counts[item.format] || 0) + 1
+  const total = artifactList.value.length
   return {
-    tooltip: { trigger: 'item' },
-    legend: { bottom: 0, textStyle: { fontSize: 11 } },
+    tooltip: { trigger: 'item', formatter: '{b}: {c} 件 ({d}%)' },
+    legend: { bottom: 0, left: 'center', itemGap: 12 },
+    title: {
+      text: String(total),
+      subtext: '件产物',
+      left: 'center',
+      top: '27%',
+      textAlign: 'center',
+      textStyle: { fontSize: 26, fontWeight: 700, color: theme.scheme.onSurface || undefined },
+      subtextStyle: { fontSize: 11, color: theme.scheme.onSurfaceVariant || undefined },
+    },
     series: [
       {
         type: 'pie',
-        radius: ['46%', '72%'],
+        radius: ['54%', '76%'],
         center: ['50%', '44%'],
-        label: { formatter: '{b}\n{c}', fontSize: 11 },
+        label: { show: false },
+        labelLine: { show: false },
         data: Object.entries(counts).map(([name, value]) => ({ name, value })),
       },
     ],
@@ -94,12 +109,12 @@ const artifactSizeOption = computed(() => {
   const list = [...artifactList.value].slice(0, 12)
   return {
     tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, valueFormatter: (value: number) => formatBytes(value) },
-    grid: { left: 12, right: 18, top: 12, bottom: 28, containLabel: true },
-    xAxis: { type: 'value', axisLabel: { formatter: (value: number) => formatBytes(value) } },
+    grid: { left: 8, right: 24, top: 12, bottom: 8, containLabel: true },
+    xAxis: { type: 'value', axisLabel: { formatter: (value: number) => formatBytes(value) }, splitNumber: 3 },
     yAxis: {
       type: 'category',
       data: list.map((item: any) => `${item.format} ${shortHash(item.sha256, 6)}`),
-      axisLabel: { fontSize: 10 },
+      axisLabel: { fontSize: 11, width: 120, overflow: 'truncate' },
     },
     series: [{ type: 'bar', data: list.map((item: any) => item.sizeBytes), barMaxWidth: 16 }],
   }
@@ -156,31 +171,37 @@ onMounted(load)
       <div class="wl-kpi-grid wl-kpi-grid-3">
         <WlKpiCard
           label="Wasmline Catalog"
+          icon="catalog"
           :value="status.catalog?.currentWasmlineVersion || '—'"
           :sub="`${status.catalog?.generations ?? 0} generation · ${status.catalog?.profiles ?? 0} profiles`"
         />
         <WlKpiCard
           label="编译器缓存"
+          icon="cache"
           :value="`${status.compilers?.installedAssets ?? 0} / ${status.compilers?.totalAssets ?? 0}`"
           :sub="`${formatBytes(status.compilers?.cacheBytes)} · ${status.buildHost || '—'}`"
         />
         <WlKpiCard
           label="构建任务"
+          icon="jobs"
           :value="status.jobs?.total ?? 0"
           :sub="`成功 ${status.jobs?.succeeded ?? 0} · 失败 ${status.jobs?.failed ?? 0} · 活跃 ${status.jobs?.active ?? 0}`"
         />
         <WlKpiCard
           label="内容寻址产物"
+          icon="artifacts"
           :value="status.artifacts?.count ?? 0"
           :sub="`${formatBytes(status.artifacts?.bytes)} · 磁盘 ${formatBytes(status.artifacts?.bytesOnDisk)}`"
         />
         <WlKpiCard
           label="签名 manifest.wlm 包"
+          icon="sign"
           :value="status.packages ?? 0"
           :sub="status.signingConfigured ? '签名密钥已配置' : '签名密钥未配置'"
         />
         <WlKpiCard
           label="运行模式"
+          icon="mode"
           size="sm"
           :sub="`认证 ${status.authEnabled ? '开启' : '关闭'} · 可信公钥 ${status.trustedKeyCount ?? 0}`"
         >

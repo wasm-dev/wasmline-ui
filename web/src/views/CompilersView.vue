@@ -112,17 +112,20 @@ onMounted(load)
   <div class="wl-kpi-grid">
     <WlKpiCard
       label="当前 buildHost"
+      icon="server"
       :value="data.buildHost || '—'"
       size="sm"
       :sub="data.offline ? '离线模式：禁止下载' : '在线模式：允许下载安装'"
     />
     <WlKpiCard
       label="已安装 / 可用资产"
+      icon="shield"
       :value="`${installedCount} / ${assets.length}`"
       sub="按 profile × buildHost 列出"
     />
     <WlKpiCard
       label="缓存目录"
+      icon="cache"
       :value="data.cacheDir || '—'"
       :title="data.cacheDir || ''"
       size="mono"

@@ -11,7 +11,7 @@ export interface PalettePreset {
 }
 
 export const PRESETS: PalettePreset[] = [
-  { id: 'monochrome', zh: '默认', en: 'Default', seeds: [0x505050, 0x5e5e5e, 0x666666], achromatic: true },
+  { id: 'monochrome', zh: '单色', en: 'Monochrome', seeds: [0x505050, 0x5e5e5e, 0x666666], achromatic: true },
   { id: 'teal', zh: '青绿', en: 'Teal', seeds: [0x006a6b, 0x4b6462, 0x795a30], curated: true },
   { id: 'green_apple', zh: '青苹果', en: 'Green Apple', seeds: [0x386a20, 0x53643d, 0x166b70] },
   { id: 'lavender', zh: '薰衣草', en: 'Lavender', seeds: [0x6750a4, 0x775582, 0x9a405d] },
@@ -171,7 +171,7 @@ export function schemeFor(paletteId: string, dark: boolean): Record<string, stri
 }
 
 export const useThemeStore = defineStore('theme', () => {
-  const palette = ref<string>('monochrome')
+  const palette = ref<string>('teal')
   const tone = ref<'light' | 'dark'>('light')
   try {
     const savedPalette = localStorage.getItem('wasmline_ui_palette')

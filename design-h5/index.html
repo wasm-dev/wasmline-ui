@@ -61,9 +61,9 @@
       --wl-sp-xl: 24px;
       --wl-sp-2xl: 32px;
 
-      --wl-r-xs: 8px;
-      --wl-r-sm: 12px;
-      --wl-r-md: 16px;
+      --wl-r-xs: 10px;
+      --wl-r-sm: 14px;
+      --wl-r-md: 18px;
       --wl-r-lg: 24px;
       --wl-r-xl: 28px;
       --wl-r-pill: 999px;
@@ -645,7 +645,7 @@
       <div>
         <div class="wl-section-index">04 · Spacing, Shapes &amp; Glass Surfaces</div>
         <h2 class="wl-section-title">间距、圆角与表面材质</h2>
-        <p class="wl-section-desc">4/8/12/16/24/32 间距，8/12/16/24/28 + pill 圆角，平面、玻璃、导航玻璃和底部 Sheet 四档表面。</p>
+        <p class="wl-section-desc">4/8/12/16/24/32 间距，10/14/18/24/28 + pill 圆角，平面、玻璃、导航玻璃和底部 Sheet 四档表面。</p>
       </div>
     </div>
     <div class="wl-grid-2">
@@ -1383,7 +1383,7 @@
 
   const SPACING = [['--wl-sp-xs', 4], ['--wl-sp-sm', 8], ['--wl-sp-md', 12], ['--wl-sp-lg', 16], ['--wl-sp-xl', 24], ['--wl-sp-2xl', 32]];
   document.getElementById('wl-spacing-list').innerHTML = SPACING.map(([name, value]) => `<div class="wl-spacing-row"><span>${name}</span><span>${value}px</span><div><div class="wl-spacing-bar" style="width:${Math.max(4, value * 5)}px;"></div></div></div>`).join('');
-  const RADIUS = [['--wl-r-xs', 8, '标签/小徽章'], ['--wl-r-sm', 12, '输入/胶囊项'], ['--wl-r-md', 16, '卡片/表单'], ['--wl-r-lg', 24, '面板/浮层'], ['--wl-r-xl', 28, '弹框/Sheet'], ['--wl-r-pill', 999, '按钮/徽章']];
+  const RADIUS = [['--wl-r-xs', 10, '标签/小徽章'], ['--wl-r-sm', 14, '输入/页签/胶囊项'], ['--wl-r-md', 18, '卡片/表单'], ['--wl-r-lg', 24, '面板/浮层'], ['--wl-r-xl', 28, '侧栏/弹框/Sheet'], ['--wl-r-pill', 999, '按钮/徽章']];
   document.getElementById('wl-radius-grid').innerHTML = RADIUS.map(([name, value, use]) => `<div class="wl-radius-chip"><div class="wl-radius-box" style="border-radius:${value}px;"></div><span class="wl-radius-val">${name}</span><span class="wl-radius-use">${value === 999 ? '999px' : `${value}px`} · ${use}</span></div>`).join('');
 
   document.querySelectorAll('[data-glass-bg]').forEach((btn) => btn.addEventListener('click', () => {

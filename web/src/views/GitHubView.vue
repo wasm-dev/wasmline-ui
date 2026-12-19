@@ -126,18 +126,20 @@ function inspectRelease(release: any) {
       <div class="wl-kpi-grid">
         <WlKpiCard
           label="资源类型"
+          icon="github"
           :value="result.kind || '—'"
           size="sm"
           :sub="result.repositoryUrl || result.rawUrl || result.downloadUrl || '—'"
         />
         <WlKpiCard
           label="Owner / Repo"
+          icon="folder"
           :value="`${result.owner || '—'} / ${result.repo || '—'}`"
           size="sm"
           sub="GitHub 仓库"
         />
-        <WlKpiCard label="Releases" :value="releases.length" sub="最多展示最近 5 个" />
-        <WlKpiCard label="资产数量" :value="assets.length" :sub="result.assetName || 'Release 附件汇总'" />
+        <WlKpiCard label="Releases" icon="tag" :value="releases.length" sub="最多展示最近 5 个" />
+        <WlKpiCard label="资产数量" icon="package" :value="assets.length" :sub="result.assetName || 'Release 附件汇总'" />
       </div>
 
       <section v-if="releases.length" class="wl-card wl-card-spaced">

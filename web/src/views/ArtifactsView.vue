@@ -152,9 +152,9 @@ onMounted(load)
   <WlErrorState v-if="error" title="无法获取产物列表" :message="error" @retry="load" />
 
   <div class="wl-kpi-grid">
-    <WlKpiCard label="当前筛选数量" :value="filtered.length" :sub="`总计 ${artifacts.length} 条产物`" />
-    <WlKpiCard label="去重后体积" :value="formatBytes(totalBytes)" sub="内容寻址去重存储" />
-    <WlKpiCard label="已覆盖格式" :value="`${formatCount} 种`" sub="CWASM · PWASM · RAW_WASM" />
+    <WlKpiCard label="当前筛选数量" icon="package" :value="filtered.length" :sub="`总计 ${artifacts.length} 条产物`" />
+    <WlKpiCard label="去重后体积" icon="cache" :value="formatBytes(totalBytes)" sub="内容寻址去重存储" />
+    <WlKpiCard label="已覆盖格式" icon="layers" :value="`${formatCount} 种`" sub="CWASM · PWASM · RAW_WASM" />
   </div>
 
   <section class="wl-card wl-card-spaced">

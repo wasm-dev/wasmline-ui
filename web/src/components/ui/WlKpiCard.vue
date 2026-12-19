@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import WlIcon from './WlIcon.vue'
+
 withDefaults(
   defineProps<{
     label: string
@@ -7,14 +9,20 @@ withDefaults(
     size?: 'md' | 'sm' | 'mono'
     wrapSub?: boolean
     title?: string
+    icon?: string
   }>(),
   { size: 'md', wrapSub: false },
 )
 </script>
 
 <template>
-  <div class="wl-kpi-card">
-    <span class="wl-kpi-label">{{ label }}</span>
+  <div class="wl-kpi-card" :class="{ 'has-icon': Boolean(icon) }">
+    <div class="wl-kpi-head">
+      <span v-if="icon" class="wl-kpi-icon" aria-hidden="true">
+        <WlIcon :name="icon" :size="18" />
+      </span>
+      <span class="wl-kpi-label">{{ label }}</span>
+    </div>
     <div
       class="wl-kpi-value"
       :class="{ 'is-sm': size === 'sm', 'is-mono wl-mono': size === 'mono' }"

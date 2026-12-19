@@ -109,15 +109,40 @@ const artifactColumns: TableColumn[] = [
 
 const sectionPieOption = computed(() => {
   const list = (size.value?.sections || sections.value).slice(0, 8)
+  const total = wasm.value?.fileSize || size.value?.totalBytes || 0
+  const listTotal = list.reduce((sum: number, section: any) => sum + Number(section.sizeBytes || 0), 0)
+  const shareByName: Record<string, number> = {}
+  for (const section of list) {
+    shareByName[section.name] = listTotal ? Math.round((Number(section.sizeBytes || 0) / listTotal) * 1000) / 10 : 0
+  }
   return {
-    tooltip: { trigger: 'item', valueFormatter: (value: number) => formatBytes(value) },
-    legend: { bottom: 0, type: 'scroll', textStyle: { fontSize: 11 } },
+    tooltip: {
+      trigger: 'item',
+      formatter: (params: any) => `${params.marker}${params.name}<br/>${formatBytes(params.value)} · ${params.percent}%`,
+    },
+    legend: {
+      bottom: 0,
+      left: 'center',
+      itemGap: 10,
+      formatter: (name: string) => `${name} ${shareByName[name] ?? 0}%`,
+    },
+    title: {
+      text: formatBytes(total),
+      subtext: '总大小',
+      left: 'center',
+      top: '27%',
+      textAlign: 'center',
+      textStyle: { fontSize: 15, fontWeight: 700, color: theme.scheme.onSurface || undefined },
+      subtextStyle: { fontSize: 10, color: theme.scheme.onSurfaceVariant || undefined },
+    },
     series: [
       {
         type: 'pie',
-        radius: ['42%', '70%'],
+        radius: ['52%', '74%'],
         center: ['50%', '42%'],
-        label: { formatter: '{b}\n{d}%', fontSize: 10 },
+        avoidLabelOverlap: true,
+        label: { show: false },
+        labelLine: { show: false },
         data: list.map((section: any) => ({ name: section.name, value: section.sizeBytes })),
       },
     ],
@@ -128,10 +153,27 @@ const sectionBarOption = computed(() => {
   const list = (size.value?.topSections || sections.value).slice(0, 12).slice().reverse()
   return {
     tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, valueFormatter: (value: number) => formatBytes(value) },
-    grid: { left: 12, right: 20, top: 10, bottom: 24, containLabel: true },
-    xAxis: { type: 'value', axisLabel: { formatter: (value: number) => formatBytes(value) } },
-    yAxis: { type: 'category', data: list.map((section: any) => section.name), axisLabel: { fontSize: 11 } },
-    series: [{ type: 'bar', data: list.map((section: any) => section.sizeBytes), barMaxWidth: 18 }],
+    grid: { left: 8, right: 76, top: 8, bottom: 8, containLabel: true },
+    xAxis: { type: 'value', axisLabel: { formatter: (value: number) => formatBytes(value) }, splitNumber: 3 },
+    yAxis: {
+      type: 'category',
+      data: list.map((section: any) => section.name),
+      axisLabel: { fontSize: 11, width: 84, overflow: 'truncate' },
+    },
+    series: [
+      {
+        type: 'bar',
+        barMaxWidth: 18,
+        data: list.map((section: any) => section.sizeBytes),
+        label: {
+          show: true,
+          position: 'right',
+          formatter: (params: any) => formatBytes(params.value),
+          fontSize: 10,
+          color: theme.scheme.onSurfaceVariant || undefined,
+        },
+      },
+    ],
   }
 })
 
@@ -172,9 +214,9 @@ const sunburstOption = computed(() => {
     series: [
       {
         type: 'sunburst',
-        radius: ['12%', '86%'],
+        radius: ['14%', '88%'],
         nodeClick: false,
-        label: { fontSize: 10 },
+        label: { fontSize: 10, minAngle: 14 },
         data: sectionsList.map((section: any) => ({
           name: section.name,
           value: section.sizeBytes,
@@ -192,10 +234,14 @@ const functionBarOption = computed(() => {
   const list = topFunctions.value.slice(0, 15).slice().reverse()
   return {
     tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, valueFormatter: (value: number) => formatBytes(value) },
-    grid: { left: 12, right: 20, top: 10, bottom: 24, containLabel: true },
-    xAxis: { type: 'value', axisLabel: { formatter: (value: number) => formatBytes(value) } },
-    yAxis: { type: 'category', data: list.map((fn: any) => `${fn.name} #${fn.index}`), axisLabel: { fontSize: 10 } },
-    series: [{ type: 'bar', data: list.map((fn: any) => fn.sizeBytes), barMaxWidth: 16 }],
+    grid: { left: 8, right: 20, top: 8, bottom: 8, containLabel: true },
+    xAxis: { type: 'value', axisLabel: { formatter: (value: number) => formatBytes(value) }, splitNumber: 3 },
+    yAxis: {
+      type: 'category',
+      data: list.map((fn: any) => `${fn.name} #${fn.index}`),
+      axisLabel: { fontSize: 10, width: 112, overflow: 'truncate' },
+    },
+    series: [{ type: 'bar', data: list.map((fn: any) => fn.sizeBytes), barMaxWidth: 14 }],
   }
 })
 
@@ -203,17 +249,17 @@ const artifactBarOption = computed(() => {
   const list = [...artifacts.value].sort((a: any, b: any) => b.sizeBytes - a.sizeBytes).slice(0, 16)
   return {
     tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, valueFormatter: (value: number) => formatBytes(value) },
-    legend: { bottom: 0, textStyle: { fontSize: 11 } },
-    grid: { left: 12, right: 18, top: 16, bottom: 48, containLabel: true },
+    legend: { bottom: 0, left: 'center' },
+    grid: { left: 8, right: 18, top: 16, bottom: 56, containLabel: true },
     xAxis: {
       type: 'category',
       data: list.map((item: any) => `${item.format} · ${item.target} · ${shortHash(item.profileId, 6)}`),
-      axisLabel: { rotate: 28, fontSize: 9 },
+      axisLabel: { rotate: 22, fontSize: 9, interval: 0, width: 74, overflow: 'truncate' },
     },
-    yAxis: { type: 'value', axisLabel: { formatter: (value: number) => formatBytes(value) } },
+    yAxis: { type: 'value', axisLabel: { formatter: (value: number) => formatBytes(value) }, splitNumber: 3 },
     series: [
-      { name: '产物大小', type: 'bar', data: list.map((item: any) => item.sizeBytes), barMaxWidth: 24 },
-      { name: '输入 wasm', type: 'bar', data: list.map(() => wasm.value?.fileSize || 0), barMaxWidth: 24 },
+      { name: '产物大小', type: 'bar', data: list.map((item: any) => item.sizeBytes), barMaxWidth: 22, barGap: '18%' },
+      { name: '输入 wasm', type: 'bar', data: list.map(() => wasm.value?.fileSize || 0), barMaxWidth: 22 },
     ],
   }
 })
@@ -316,9 +362,9 @@ onMounted(async () => {
 
     <div v-else-if="wasm" key="wasm-report" class="wl-stack-lg">
       <div class="wl-kpi-grid wl-kpi-grid-3">
-        <WlKpiCard label="文件大小" :value="formatBytes(wasm.fileSize)" :sub="shortHash(wasm.sha256, 24)" />
-        <WlKpiCard label="模块类型" :value="wasm.kind || '—'" size="sm" :sub="`${wasm.encoding} · version ${wasm.version}`" />
-        <WlKpiCard label="格式校验" :sub="wasm.validationError || 'wasmparser 校验通过'">
+        <WlKpiCard label="文件大小" icon="file" :value="formatBytes(wasm.fileSize)" :sub="shortHash(wasm.sha256, 24)" />
+        <WlKpiCard label="模块类型" icon="wasm" :value="wasm.kind || '—'" size="sm" :sub="`${wasm.encoding} · version ${wasm.version}`" />
+        <WlKpiCard label="格式校验" icon="shield" :sub="wasm.validationError || 'wasmparser 校验通过'">
           <template #value>
             <WlBadge :variant="wasm.valid ? 'success' : 'error'" dot>
               {{ wasm.valid ? '有效' : '无效' }}
@@ -327,16 +373,19 @@ onMounted(async () => {
         </WlKpiCard>
         <WlKpiCard
           label="函数 / 代码段"
+          icon="code"
           :value="wasm.functionCount ?? 0"
           :sub="`code ${formatBytes(wasm.codeBytes)} · data ${formatBytes(wasm.dataBytes)}`"
         />
         <WlKpiCard
           label="Imports / Exports"
+          icon="import"
           :value="`${importsList.length} / ${exportsList.length}`"
           :sub="`types ${wasm.typeCount ?? 0} · memories ${wasm.memoryCount ?? 0}`"
         />
         <WlKpiCard
           label="自定义段 / name"
+          icon="tag"
           :value="formatBytes(size?.customSectionBytes)"
           :sub="`name ${formatBytes(wasm.nameSectionBytes)}`"
         />
@@ -380,19 +429,25 @@ onMounted(async () => {
                   <span class="wl-section-sub">根据操作码与二进制结构推断</span>
                 </div>
               </div>
-              <div class="wl-chip-row">
-                <WlBadge v-for="feature in featureBadges" :key="feature" variant="primary">{{ feature }}</WlBadge>
-                <span v-if="featureBadges.length === 0" class="wl-section-sub">未检测到扩展特性</span>
+              <div class="wl-overview-summary">
+                <div class="wl-overview-features">
+                  <span class="wl-kv-label">模块特性</span>
+                  <div class="wl-chip-row">
+                    <WlBadge v-for="feature in featureBadges" :key="feature" variant="primary">{{ feature }}</WlBadge>
+                    <span v-if="featureBadges.length === 0" class="wl-section-sub">未检测到扩展特性</span>
+                  </div>
+                  <span class="wl-kv-label">字符串片段</span>
+                  <p class="wl-overview-strings">{{ (wasm.strings || []).slice(0, 20).join(', ') || '—' }}</p>
+                </div>
+                <dl class="wl-kv wl-kv-cards">
+                  <dt>Sections</dt><dd>{{ sections.length }} 个</dd>
+                  <dt>Functions</dt><dd>{{ functions.length }} 个</dd>
+                  <dt>Imports</dt><dd>{{ importsList.length }} 个</dd>
+                  <dt>Exports</dt><dd>{{ exportsList.length }} 个</dd>
+                  <dt>Custom Sections</dt><dd>{{ customSections.length }} 个</dd>
+                  <dt>Data Segments</dt><dd>{{ wasm.dataSegmentCount }} · {{ formatBytes(wasm.dataBytes) }}</dd>
+                </dl>
               </div>
-              <dl class="wl-kv">
-                <dt>Sections</dt><dd>{{ sections.length }} 个</dd>
-                <dt>Functions</dt><dd>{{ functions.length }} 个</dd>
-                <dt>Imports</dt><dd>{{ importsList.length }} 个</dd>
-                <dt>Exports</dt><dd>{{ exportsList.length }} 个</dd>
-                <dt>Custom Sections</dt><dd>{{ customSections.length }} 个</dd>
-                <dt>Data Segments</dt><dd>{{ wasm.dataSegmentCount }} · {{ formatBytes(wasm.dataBytes) }}</dd>
-                <dt>字符串片段</dt><dd>{{ (wasm.strings || []).slice(0, 20).join(', ') || '—' }}</dd>
-              </dl>
             </div>
 
             <div class="wl-grid-2">
