@@ -73,7 +73,7 @@ pub struct ServeArgs {
     /// Listen host (defaults to saved server.json or 127.0.0.1)
     #[arg(long, env = "WASMLINE_UI_HOST")]
     pub host: Option<String>,
-    /// Listen port (defaults to saved server.json or 8787)
+    /// Listen port (defaults to saved server.json or 3475)
     #[arg(long, env = "WASMLINE_UI_PORT")]
     pub port: Option<u16>,
     /// Open the browser after the server starts
@@ -85,7 +85,7 @@ pub struct ServeArgs {
 
 #[derive(Args, Debug, Clone)]
 pub struct WebArgs {
-    /// Listen address, e.g. 127.0.0.1:8787 (defaults to saved server.json or 127.0.0.1:8787)
+    /// Listen address, e.g. 127.0.0.1:3475 (defaults to saved server.json or 127.0.0.1:3475)
     #[arg(long, value_name = "HOST:PORT")]
     pub addr: Option<String>,
     /// Bind all interfaces (0.0.0.0) instead of localhost
@@ -125,7 +125,7 @@ pub struct ServiceOptions {
     /// Listen host for the service (defaults to saved server.json or 127.0.0.1)
     #[arg(long)]
     pub host: Option<String>,
-    /// Listen port for the service (defaults to saved server.json or 8787)
+    /// Listen port for the service (defaults to saved server.json or 3475)
     #[arg(long)]
     pub port: Option<u16>,
     /// Default wasmline home passed to the service

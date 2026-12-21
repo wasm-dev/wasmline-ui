@@ -9,7 +9,8 @@ use std::path::{Path, PathBuf};
 use serde::{Deserialize, Serialize};
 
 pub const DEFAULT_HOST: &str = "127.0.0.1";
-pub const DEFAULT_PORT: u16 = 8787;
+pub const DEFAULT_PORT: u16 = 3475;
+pub const FALLBACK_PORTS: &[u16] = &[3476, 3477, 3478, 3479, 3480, 8787];
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
@@ -33,6 +34,8 @@ pub struct RuntimeEndpointInfo {
 pub struct Config {
     pub host: String,
     pub port: u16,
+    pub requested_port: u16,
+    pub port_explicit: bool,
     pub wasmline_home: PathBuf,
     pub data_dir: PathBuf,
     pub cache_dir: PathBuf,
@@ -177,11 +180,12 @@ impl Config {
             .host
             .or_else(|| saved.as_ref().map(|item| item.host.clone()))
             .unwrap_or_else(|| DEFAULT_HOST.to_string());
+        let port_explicit = args.port.is_some();
         let port = args
             .port
             .or_else(|| saved.as_ref().map(|item| item.port))
             .unwrap_or(DEFAULT_PORT);
-        Self::from_parts(&host, port, args.open, args.common)
+        Self::from_parts(&host, port, port_explicit, args.open, args.common)
     }
 
     pub fn from_web(args: WebArgs) -> Result<(Self, bool), String> {
@@ -189,12 +193,14 @@ impl Config {
         let data_dir = args.common.data_dir.clone().unwrap_or_else(|| home.join("ui"));
         let saved = load_persisted_server_config(&data_dir);
 
+        let mut port_explicit = false;
         let (mut host, port) = match args.addr.as_deref().map(str::trim).filter(|v| !v.is_empty()) {
             Some(raw) => match raw.rsplit_once(':') {
                 Some((host, port)) => {
                     let port = port
                         .parse::<u16>()
                         .map_err(|_| format!("invalid --addr port in '{raw}'"))?;
+                    port_explicit = true;
                     (host.trim_matches(['[', ']']).to_string(), port)
                 }
                 None => (
@@ -234,11 +240,11 @@ impl Config {
             common.token = Some(token);
             generated_token = true;
         }
-        let config = Self::from_parts(&host, port, !args.no_open, common);
+        let config = Self::from_parts(&host, port, port_explicit, !args.no_open, common);
         Ok((config, generated_token))
     }
 
-    fn from_parts(host: &str, port: u16, open: bool, common: CommonArgs) -> Self {
+    fn from_parts(host: &str, port: u16, port_explicit: bool, open: bool, common: CommonArgs) -> Self {
         let wasmline_home = common.wasmline_home.unwrap_or_else(default_home);
         let data_dir = common.data_dir.unwrap_or_else(|| wasmline_home.join("ui"));
         let cache_dir = common
@@ -260,6 +266,8 @@ impl Config {
         Self {
             host: host.to_string(),
             port,
+            requested_port: port,
+            port_explicit,
             wasmline_home,
             data_dir,
             cache_dir,

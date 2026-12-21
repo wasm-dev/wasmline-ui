@@ -6,6 +6,7 @@ use serde_json::json;
 
 use crate::config::{
     discover_default_addr, runtime_info_path, Config, RuntimeEndpointInfo, StatusArgs,
+    DEFAULT_PORT, FALLBACK_PORTS,
 };
 use crate::state::AppState;
 
@@ -35,6 +36,48 @@ fn listen_address(host: &str, port: u16) -> Result<SocketAddr> {
     let host = host.trim_matches(['[', ']']);
     let address = if host.contains(':') { format!("[{host}]:{port}") } else { format!("{host}:{port}") };
     address.parse().with_context(|| format!("invalid listen address {address}"))
+}
+
+async fn bind_listener_with_fallback(
+    host: &str,
+    preferred_port: u16,
+    allow_fallback: bool,
+) -> Result<(tokio::net::TcpListener, SocketAddr, bool)> {
+    let primary_addr = listen_address(host, preferred_port)?;
+    match tokio::net::TcpListener::bind(primary_addr).await {
+        Ok(listener) => {
+            let bound = listener.local_addr()?;
+            return Ok((listener, bound, false));
+        }
+        Err(error) if error.kind() == std::io::ErrorKind::AddrInUse && allow_fallback => {
+            tracing::warn!(
+                preferred_port,
+                "preferred listen port is already in use; searching fallback ports"
+            );
+        }
+        Err(error) => {
+            return Err(error).with_context(|| format!("failed to bind {primary_addr}"));
+        }
+    }
+
+    for &candidate in FALLBACK_PORTS {
+        if candidate == preferred_port {
+            continue;
+        }
+        let addr = listen_address(host, candidate)?;
+        if let Ok(listener) = tokio::net::TcpListener::bind(addr).await {
+            let bound = listener.local_addr()?;
+            return Ok((listener, bound, true));
+        }
+    }
+
+    // Final fallback: let the OS pick any available ephemeral port on the requested host.
+    let ephemeral_addr = listen_address(host, 0)?;
+    let listener = tokio::net::TcpListener::bind(ephemeral_addr)
+        .await
+        .with_context(|| format!("failed to bind fallback ephemeral port on {host}"))?;
+    let bound = listener.local_addr()?;
+    Ok((listener, bound, true))
 }
 
 struct RuntimeFiles {
@@ -75,15 +118,20 @@ async fn wait_for_termination_signal() {
     let _ = tokio::signal::ctrl_c().await;
 }
 
-pub(crate) async fn run_server(config: Config) -> Result<()> {
-    let address = listen_address(&config.host, config.port)?;
+pub(crate) async fn run_server(mut config: Config) -> Result<()> {
+    let allow_fallback = !config.port_explicit || config.port == DEFAULT_PORT;
+    let requested_port = config.port;
+    let (listener, address, used_fallback) =
+        bind_listener_with_fallback(&config.host, requested_port, allow_fallback).await?;
+    config.requested_port = requested_port;
+    config.port = address.port();
+
     let open = config.open;
     let host = config.host.clone();
     let port = config.port;
     // AppState is the sole directory/database/catalog initialization path.
     let state = AppState::new(config).await?;
     let app = crate::api::router(state.clone());
-    let listener = tokio::net::TcpListener::bind(address).await?;
     let url = display_url(&host, port);
     let runtime_info = RuntimeEndpointInfo {
         pid: std::process::id(),
@@ -95,6 +143,9 @@ pub(crate) async fn run_server(config: Config) -> Result<()> {
     };
     // Bind before publishing PID & runtime.json, and remove both on all exits, including errors.
     let _runtime_files = RuntimeFiles::create(&state.config.data_dir, &runtime_info)?;
+    if used_fallback {
+        println!("port {requested_port} is already in use; fell back to {url}");
+    }
     println!("wasmline-ui listening on {url}");
     if host == "0.0.0.0" || host == "::" { println!("LAN mode: bind address is {address}"); }
     if open { open_browser(&url); }
@@ -170,10 +221,23 @@ mod tests {
 
     #[test]
     fn ipv6_listen_addresses_and_browser_urls_use_brackets() {
-        assert_eq!(listen_address("::1", 8787).unwrap().to_string(), "[::1]:8787");
-        assert_eq!(listen_address("[::1]", 8787).unwrap().to_string(), "[::1]:8787");
-        assert_eq!(display_url("::", 8787), "http://[::1]:8787/");
-        assert_eq!(display_url("0.0.0.0", 8787), "http://127.0.0.1:8787/");
-        assert_eq!(display_url("::1", 8787), "http://[::1]:8787/");
+        assert_eq!(listen_address("::1", 3475).unwrap().to_string(), "[::1]:3475");
+        assert_eq!(listen_address("[::1]", 3475).unwrap().to_string(), "[::1]:3475");
+        assert_eq!(display_url("::", 3475), "http://[::1]:3475/");
+        assert_eq!(display_url("0.0.0.0", 3475), "http://127.0.0.1:3475/");
+        assert_eq!(display_url("::1", 3475), "http://[::1]:3475/");
+    }
+
+    #[tokio::test]
+    async fn falls_back_to_an_available_port_when_preferred_port_is_occupied() {
+        let blocker = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let occupied_port = blocker.local_addr().unwrap().port();
+        let (_listener, bound, used_fallback) =
+            bind_listener_with_fallback("127.0.0.1", occupied_port, true)
+                .await
+                .unwrap();
+        assert!(used_fallback);
+        assert_ne!(bound.port(), occupied_port);
+        drop(blocker);
     }
 }

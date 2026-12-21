@@ -1,15 +1,16 @@
 import { mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { createMemoryHistory, createRouter } from 'vue-router'
 import AboutDialog from '../components/AboutDialog.vue'
 import CustomPaletteDialog from '../components/CustomPaletteDialog.vue'
 import ServiceControlPanel from '../components/ServiceControlPanel.vue'
 import ThemeControls from '../components/ThemeControls.vue'
 import UpdateDialog from '../components/UpdateDialog.vue'
 import { api } from '../api/services'
-import { WlButton, WlCheckGroup, WlTextTransition } from '../components/ui'
+import { WlButton, WlCheckGroup, WlSidebar, WlTextTransition } from '../components/ui'
 import { useAboutStore } from '../stores/about'
-import { useMotionStore } from '../stores/motion'
+import { resolveTextMotionStyle, useMotionStore } from '../stores/motion'
 import { useThemeStore } from '../stores/theme'
 import { useUpdateStore } from '../stores/update'
 import { recommendHostBuildPreset } from '../utils/build'
@@ -85,14 +86,14 @@ describe('New UI features (motion, update pill/dialog, custom palette studio)', 
     await dialog.vm.$nextTick()
     expect(update.dialogOpen).toBe(true)
     expect(document.body.textContent).toContain('在线迁移更新')
+    expect(document.body.textContent).not.toContain('Online user migration')
     expect(document.body.textContent).toContain('迁移并更新到 v0.1.7')
 
-    // Switch changelog language pill to EN
-    const langButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('.wl-notes-lang-btn'))
-    expect(langButtons).toHaveLength(2)
-    langButtons[1].click()
+    // Switching UI locale to English strictly renders English release notes only
+    setLocale('en')
     await dialog.vm.$nextTick()
     expect(document.body.textContent).toContain('Online user migration')
+    expect(document.body.textContent).not.toContain('在线迁移更新')
 
     controls.unmount()
     dialog.unmount()
@@ -174,9 +175,27 @@ describe('New UI features (motion, update pill/dialog, custom palette studio)', 
     wrapper.unmount()
   })
 
-  it('supports extended text transition styles and dynamic WlTextTransition updates', async () => {
+  it('supports extended text transition styles, global pace presets, and split/override text controls', async () => {
     const motion = useMotionStore()
-    motion.update({ textStyle: 'slide-roll', textApplyToContent: true, textDuration: 300 })
+    motion.applyPace('graceful')
+    expect(motion.settings.pace).toBe('graceful')
+    expect(motion.settings.textDuration).toBe(520)
+    expect(motion.settings.iconDuration).toBe(280)
+    expect(motion.settings.themeDuration).toBe(620)
+
+    motion.update({
+      globalTextStyle: 'custom',
+      localeTextStyle: 'wipe',
+      contentTextStyle: 'slide-roll',
+      numberTextStyle: 'flip-3d',
+      iconStyle: 'bounce',
+      themeStyle: 'diamond-reveal',
+      uiStyle: 'blur-rise',
+      textDuration: 300,
+    })
+    expect(resolveTextMotionStyle('locale')).toBe('wipe')
+    expect(resolveTextMotionStyle('content')).toBe('slide-roll')
+    expect(resolveTextMotionStyle('number')).toBe('flip-3d')
 
     const animateCalls: unknown[][] = []
     const origAnimate = HTMLElement.prototype.animate
@@ -199,11 +218,16 @@ describe('New UI features (motion, update pill/dialog, custom palette studio)', 
     expect(wrapper.text()).toBe('更新后的文案')
     expect(animateCalls.length).toBeGreaterThanOrEqual(2)
 
-    // Verify other new styles persist cleanly in motion store
-    for (const style of ['blur-morph', 'type-decode', 'wave-split'] as const) {
-      motion.update({ textStyle: style })
-      expect(motion.settings.textStyle).toBe(style)
-    }
+    // Global text override locks all three text categories
+    motion.update({ globalTextStyle: 'elastic-pop' })
+    expect(resolveTextMotionStyle('locale')).toBe('elastic-pop')
+    expect(resolveTextMotionStyle('content')).toBe('elastic-pop')
+    expect(resolveTextMotionStyle('number')).toBe('elastic-pop')
+
+    // Icon-only button must not render an empty label span (keeps icon dead-center)
+    const iconBtn = mount(WlButton, { props: { variant: 'icon', icon: 'close', ariaLabel: '关闭' } })
+    expect(iconBtn.find('.wl-btn-label').exists()).toBe(false)
+    iconBtn.unmount()
 
     HTMLElement.prototype.animate = origAnimate
     motion.reset()
@@ -242,12 +266,27 @@ describe('New UI features (motion, update pill/dialog, custom palette studio)', 
     wrapper.unmount()
   })
 
-  it('opens AboutDialog from the topbar About button with project info and links', async () => {
+  it('opens AboutDialog from the left sidebar About button with project info and links', async () => {
     const about = useAboutStore()
-    const controls = mount(ThemeControls, { attachTo: document.body })
+    const router = createRouter({
+      history: createMemoryHistory(),
+      routes: [{ path: '/', component: { template: '<div />' } }],
+    })
+    await router.push('/')
+    await router.isReady()
+
+    const sidebar = mount(WlSidebar, {
+      props: {
+        groups: [{ id: 'main', label: '概览', items: [{ to: '/', label: '总览', icon: 'overview' }] }],
+        collapsed: false,
+        mobileOpen: false,
+      },
+      global: { plugins: [router] },
+      attachTo: document.body,
+    })
     const dialog = mount(AboutDialog, { attachTo: document.body })
 
-    const trigger = controls.find('.wl-about-trigger')
+    const trigger = sidebar.find('.wl-sidebar-about-btn')
     expect(trigger.exists()).toBe(true)
     await trigger.trigger('click')
     await dialog.vm.$nextTick()
@@ -259,7 +298,7 @@ describe('New UI features (motion, update pill/dialog, custom palette studio)', 
     expect(hrefs).toContain('https://github.com/wasm-dev/wasmline-ui')
     expect(hrefs).toContain('https://github.com/wasm-dev/wasmline')
 
-    controls.unmount()
+    sidebar.unmount()
     dialog.unmount()
   })
 
@@ -311,11 +350,11 @@ describe('New UI features (motion, update pill/dialog, custom palette studio)', 
     expect(wrapper.text()).toContain('PID 4242')
     expect(wrapper.text()).toContain('wasmline-ui.service')
 
-    // Switch to LAN mode and pick port 9000
+    // Switch to LAN mode and pick port 9000 (quickPorts = [3475, 8787, 8080, 9000])
     const modeButtons = wrapper.findAll('.wl-batch-toggle-btn')
     await modeButtons[1].trigger('click')
     const portChips = wrapper.findAll('.wl-port-chip')
-    await portChips[2].trigger('click')
+    await portChips[3].trigger('click')
 
     const saveOnlyBtn = wrapper.findAll('button').find((btn) => btn.text().includes('仅保存配置'))
     expect(saveOnlyBtn).toBeDefined()

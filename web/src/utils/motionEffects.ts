@@ -1,4 +1,4 @@
-import type { TextMotionStyle } from '../stores/motion'
+import { getLayoutEasing, type TextMotionStyle } from '../stores/motion'
 
 export interface TextTransitionItem {
   el: HTMLElement
@@ -234,7 +234,7 @@ export function animateLayoutFlip(
 
     const anim = el.animate([fromFrame, toFrame], {
       duration,
-      easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+      easing: getLayoutEasing(),
       composite: !useTranslateProp && hasPosShift ? 'add' : 'replace',
     })
     animations.push(anim)
@@ -1088,6 +1088,117 @@ export function playTextTransitionBatch(
           ))
         }
         maxEnd = Math.max(maxEnd, delay + duration + 100)
+      }
+    }
+  } else if (style === 'flip-3d') {
+    const layer = ensureGhostLayer()
+    const outDur = Math.max(110, Math.round(duration * 0.5))
+    const inDur = Math.max(140, Math.round(duration * 0.68))
+    const inDelay = Math.round(duration * 0.24)
+
+    for (const item of items) {
+      const delay = item.delay ?? 0
+      const ghost = createStyledGhost(item.oldText, item.oldRect, item.style, { containerRect, local: !fixed })
+      layer.appendChild(ghost)
+      if (!fixed) localGhosts.push(ghost)
+
+      if (typeof ghost.animate === 'function') {
+        animations.push(ghost.animate(
+          [
+            { opacity: 1, transform: 'perspective(420px) rotateX(0deg)' },
+            { opacity: 0, transform: 'perspective(420px) rotateX(82deg)' },
+          ],
+          { duration: outDur, delay, easing: 'cubic-bezier(0.4, 0, 0.2, 1)', fill: 'forwards' },
+        ))
+      }
+
+      if (item.el.isConnected && !animatedEls.has(item.el)) {
+        animatedEls.add(item.el)
+        animations.push(item.el.animate(
+          [
+            { opacity: 0, transform: 'perspective(420px) rotateX(-82deg)' },
+            { opacity: 1, transform: 'perspective(420px) rotateX(0deg)' },
+          ],
+          { duration: inDur, delay: delay + inDelay, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'backwards' },
+        ))
+        maxEnd = Math.max(maxEnd, delay + inDelay + inDur)
+      } else {
+        maxEnd = Math.max(maxEnd, delay + outDur)
+      }
+    }
+  } else if (style === 'elastic-pop') {
+    const layer = ensureGhostLayer()
+    const outDur = Math.max(100, Math.round(duration * 0.45))
+    const inDur = Math.max(160, Math.round(duration * 0.85))
+    const inDelay = Math.round(duration * 0.14)
+
+    for (const item of items) {
+      const delay = item.delay ?? 0
+      const ghost = createStyledGhost(item.oldText, item.oldRect, item.style, { containerRect, local: !fixed })
+      layer.appendChild(ghost)
+      if (!fixed) localGhosts.push(ghost)
+
+      if (typeof ghost.animate === 'function') {
+        animations.push(ghost.animate(
+          [
+            { opacity: 1, transform: 'scale(1)' },
+            { opacity: 0, transform: 'scale(0.84)' },
+          ],
+          { duration: outDur, delay, easing: 'cubic-bezier(0.4, 0, 1, 1)', fill: 'forwards' },
+        ))
+      }
+
+      if (item.el.isConnected && !animatedEls.has(item.el)) {
+        animatedEls.add(item.el)
+        animations.push(item.el.animate(
+          [
+            { opacity: 0, transform: 'scale(0.82)' },
+            { opacity: 1, transform: 'scale(1.045)', offset: 0.68 },
+            { opacity: 1, transform: 'scale(1)' },
+          ],
+          { duration: inDur, delay: delay + inDelay, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'backwards' },
+        ))
+        maxEnd = Math.max(maxEnd, delay + inDelay + inDur)
+      } else {
+        maxEnd = Math.max(maxEnd, delay + outDur)
+      }
+    }
+  } else if (style === 'glitch-shift') {
+    const layer = ensureGhostLayer()
+    const outDur = Math.max(100, Math.round(duration * 0.46))
+    const inDur = Math.max(140, Math.round(duration * 0.72))
+    const inDelay = Math.round(duration * 0.18)
+
+    for (const item of items) {
+      const delay = item.delay ?? 0
+      const ghost = createStyledGhost(item.oldText, item.oldRect, item.style, { containerRect, local: !fixed })
+      layer.appendChild(ghost)
+      if (!fixed) localGhosts.push(ghost)
+
+      if (typeof ghost.animate === 'function') {
+        animations.push(ghost.animate(
+          [
+            { opacity: 1, transform: 'translateX(0px) skewX(0deg)', clipPath: 'inset(0% 0% 0% 0%)' },
+            { opacity: 0.72, transform: 'translateX(6px) skewX(-6deg)', clipPath: 'inset(10% 0% 42% 0%)', offset: 0.45 },
+            { opacity: 0, transform: 'translateX(-8px) skewX(8deg)', clipPath: 'inset(48% 0% 10% 0%)' },
+          ],
+          { duration: outDur, delay, easing: 'cubic-bezier(0.4, 0, 0.2, 1)', fill: 'forwards' },
+        ))
+      }
+
+      if (item.el.isConnected && !animatedEls.has(item.el)) {
+        animatedEls.add(item.el)
+        animations.push(item.el.animate(
+          [
+            { opacity: 0, transform: 'translateX(-7px) skewX(6deg)', filter: 'blur(1.6px)' },
+            { opacity: 0.85, transform: 'translateX(3px) skewX(-2deg)', filter: 'blur(0.4px)', offset: 0.58 },
+            { opacity: 1, transform: 'translateX(0px) skewX(0deg)', filter: 'blur(0px)' },
+          ],
+          { duration: inDur, delay: delay + inDelay, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'backwards' },
+        ))
+        maxEnd = Math.max(maxEnd, delay + inDelay + inDur)
+      } else {
+        maxEnd = Math.max(maxEnd, delay + outDur)
       }
     }
   } else if (style === 'fade') {

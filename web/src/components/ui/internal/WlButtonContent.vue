@@ -1,10 +1,28 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onBeforeUpdate, onMounted, onUpdated, ref } from 'vue'
+import { Comment, computed, Fragment, onBeforeUnmount, onBeforeUpdate, onMounted, onUpdated, ref, Text, useSlots, type VNode } from 'vue'
 import WlIcon from '../WlIcon.vue'
 import { prefersReducedMotion } from '../../../utils/motionEffects'
 
 defineProps<{ loading: boolean; icon?: string; iconRight?: string; iconSize: number }>()
 
+const slots = useSlots()
+function hasVisibleVNodes(nodes: VNode[] | undefined): boolean {
+  if (!nodes || !nodes.length) return false
+  for (const node of nodes) {
+    if (node.type === Comment) continue
+    if (node.type === Text) {
+      if (String(node.children || '').trim().length > 0) return true
+      continue
+    }
+    if (node.type === Fragment) {
+      if (Array.isArray(node.children) && hasVisibleVNodes(node.children as VNode[])) return true
+      continue
+    }
+    return true
+  }
+  return false
+}
+const hasLabel = computed(() => hasVisibleVNodes(slots.default?.()))
 const labelRef = ref<HTMLSpanElement | null>(null)
 let prevLabelText = ''
 let prevBtnWidth = 0
@@ -76,19 +94,22 @@ onBeforeUnmount(() => {
     :style="{ width: `${iconSize}px`, height: `${iconSize}px` }"
     aria-hidden="true"
   >
-    <Transition name="wl-btn-icon-swap" mode="out-in">
-      <span v-if="loading" key="__loading__" class="wl-spinner" :style="{ width: `${iconSize}px`, height: `${iconSize}px` }"></span>
+    <!-- Wrap spinner in a non-animated shell + type="transition" so Vue never waits on infinite spin animation -->
+    <Transition name="wl-btn-icon-swap" mode="out-in" type="transition">
+      <span v-if="loading" key="__loading__" class="wl-btn-spinner-wrap">
+        <span class="wl-spinner" :style="{ width: `${iconSize}px`, height: `${iconSize}px` }"></span>
+      </span>
       <WlIcon v-else-if="icon" :key="icon" :name="icon" :size="iconSize" />
     </Transition>
   </span>
-  <span ref="labelRef" class="wl-btn-label"><slot /></span>
+  <span v-if="hasLabel" ref="labelRef" class="wl-btn-label"><slot /></span>
   <span
     v-if="iconRight && !loading"
     class="wl-btn-icon-slot"
     :style="{ width: `${iconSize}px`, height: `${iconSize}px` }"
     aria-hidden="true"
   >
-    <Transition name="wl-btn-icon-swap" mode="out-in">
+    <Transition name="wl-btn-icon-swap" mode="out-in" type="transition">
       <WlIcon :key="iconRight" :name="iconRight" :size="iconSize" />
     </Transition>
   </span>

@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import { computed, ref, watch } from 'vue'
 import { CSS_VARS, PRESETS, schemeFor } from '../design/palettes'
+import { getMotionSettings } from './motion'
 import { readStored, STORAGE_KEYS, writeStored } from '../utils/storage'
 
 export { PRESETS, schemeFor } from '../design/palettes'
@@ -34,20 +35,22 @@ export const useThemeStore = defineStore('theme', () => {
 
   function revealTransition(commit: () => void, origin?: Origin, direction: 'expand' | 'contract' = 'expand') {
     const reduced = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const motion = getMotionSettings()
+    const style = motion.themeStyle
     const doc = document as TransitionDocument
-    if (reduced) { commit(); return }
+    if (reduced || style === 'none') { commit(); return }
     const point = origin || { x: window.innerWidth - 40, y: 28 }
     const radius = Math.hypot(Math.max(point.x, window.innerWidth - point.x), Math.max(point.y, window.innerHeight - point.y))
     if (!doc.startViewTransition) {
       commit()
       document.querySelectorAll('.wl-theme-disc').forEach((disc) => disc.remove())
       const disc = document.createElement('div')
-      disc.className = 'wl-theme-disc'
+      disc.className = `wl-theme-disc is-${style}`
       disc.setAttribute('aria-hidden', 'true')
       disc.style.setProperty('--disc-x', `${point.x}px`)
       disc.style.setProperty('--disc-y', `${point.y}px`)
       disc.style.setProperty('--disc-r', `${radius}px`)
-      const timer = window.setTimeout(() => disc.remove(), 1200)
+      const timer = window.setTimeout(() => disc.remove(), Math.max(800, motion.themeDuration + 400))
       disc.addEventListener('animationend', () => { clearTimeout(timer); disc.remove() }, { once: true })
       document.body.appendChild(disc)
       return
@@ -57,7 +60,7 @@ export const useThemeStore = defineStore('theme', () => {
     root.style.setProperty('--wl-vt-x', `${point.x}px`)
     root.style.setProperty('--wl-vt-y', `${point.y}px`)
     root.style.setProperty('--wl-vt-cover', `${radius / 0.6}px`)
-    root.dataset.vt = direction
+    root.dataset.vt = style === 'circle-reveal' ? direction : style
     function cleanup() {
       if (current !== transitionRevision) return
       delete root.dataset.vt

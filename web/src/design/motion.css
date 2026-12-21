@@ -1,5 +1,5 @@
 /* ============================================================================
-   Theme reveal View Transition & disc fallback
+   Theme reveal View Transition (circle, diamond, curtain, diagonal, blur, crossfade)
    ============================================================================ */
 :root[data-vt] *, :root[data-vt] *::before, :root[data-vt] *::after {
   transition-duration: 0s !important;
@@ -31,7 +31,86 @@
   animation: wl-vt-contract var(--wl-dur-theme-reveal) var(--wl-ease-theme-reveal) both;
 }
 
-/* Per-text erase-out / wipe-in locale transition overlay */
+:root[data-vt="diamond-reveal"]::view-transition-new(root) {
+  animation: wl-vt-diamond var(--wl-dur-theme-reveal) var(--wl-ease-decelerate) both;
+}
+
+:root[data-vt="curtain-wipe"]::view-transition-new(root) {
+  animation: wl-vt-curtain var(--wl-dur-theme-reveal) var(--wl-ease-product) both;
+}
+
+:root[data-vt="diagonal-sweep"]::view-transition-new(root) {
+  animation: wl-vt-diagonal var(--wl-dur-theme-reveal) var(--wl-ease-decelerate) both;
+}
+
+:root[data-vt="blur-dissolve"]::view-transition-old(root) {
+  animation: wl-vt-blur-out var(--wl-dur-theme-reveal) var(--wl-ease-product) both;
+}
+
+:root[data-vt="blur-dissolve"]::view-transition-new(root) {
+  animation: wl-vt-blur-in var(--wl-dur-theme-reveal) var(--wl-ease-decelerate) both;
+}
+
+:root[data-vt="crossfade"]::view-transition-new(root) {
+  animation: wl-vt-fade-in var(--wl-dur-theme-reveal) var(--wl-ease-product) both;
+}
+
+@keyframes wl-vt-expand {
+  from { --wl-vt-r: 0px; }
+  to { --wl-vt-r: var(--wl-vt-cover); }
+}
+
+@keyframes wl-vt-contract {
+  from { --wl-vt-r: var(--wl-vt-cover); }
+  to { --wl-vt-r: 0.01px; }
+}
+
+@keyframes wl-vt-diamond {
+  from { clip-path: polygon(50% 50%, 50% 50%, 50% 50%, 50% 50%); }
+  to { clip-path: polygon(50% -60%, 160% 50%, 50% 160%, -60% 50%); }
+}
+
+@keyframes wl-vt-curtain {
+  from { clip-path: inset(0 100% 0 0); }
+  to { clip-path: inset(0 0 0 0); }
+}
+
+@keyframes wl-vt-diagonal {
+  from { clip-path: polygon(0 0, 0 0, 0 0); }
+  to { clip-path: polygon(0 0, 220% 0, 0 220%); }
+}
+
+@keyframes wl-vt-blur-out {
+  from { opacity: 1; filter: blur(0px); }
+  to { opacity: 0; filter: blur(10px); }
+}
+
+@keyframes wl-vt-blur-in {
+  from { opacity: 0; filter: blur(10px); }
+  to { opacity: 1; filter: blur(0px); }
+}
+
+@keyframes wl-vt-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes wl-theme-disc {
+  from { clip-path: circle(0px at var(--disc-x, 50%) var(--disc-y, 50%)); opacity: 0.55; }
+  70% { opacity: 0.22; }
+  to { clip-path: circle(var(--disc-r, 150vmax) at var(--disc-x, 50%) var(--disc-y, 50%)); opacity: 0; }
+}
+
+.wl-theme-disc {
+  position: fixed;
+  inset: 0;
+  z-index: 300;
+  pointer-events: none;
+  background: color-mix(in srgb, var(--wl-on-background) 12%, var(--wl-background));
+  animation: wl-theme-disc var(--wl-dur-theme-disc) var(--wl-ease-standard) forwards;
+}
+
+/* Per-text transition overlay */
 .wl-locale-ghost-layer {
   position: fixed;
   inset: 0;
@@ -83,38 +162,13 @@
 /* Compact badge / pill scale-fade transition */
 .wl-pill-pop-enter-active,
 .wl-pill-pop-leave-active {
-  transition: opacity var(--wl-dur-exit) var(--wl-ease-product), transform var(--wl-dur-component) var(--wl-ease-product);
+  transition: opacity var(--wl-dur-ui, 240ms) var(--wl-ease-product), transform var(--wl-dur-ui, 240ms) var(--wl-ease-product);
 }
 
 .wl-pill-pop-enter-from,
 .wl-pill-pop-leave-to {
   opacity: 0;
-  transform: scale(0.86);
-}
-
-@keyframes wl-vt-expand {
-  from { --wl-vt-r: 0px; }
-  to { --wl-vt-r: var(--wl-vt-cover); }
-}
-
-@keyframes wl-vt-contract {
-  from { --wl-vt-r: var(--wl-vt-cover); }
-  to { --wl-vt-r: 0.01px; }
-}
-
-@keyframes wl-theme-disc {
-  from { clip-path: circle(0px at var(--disc-x, 50%) var(--disc-y, 50%)); opacity: 0.55; }
-  70% { opacity: 0.22; }
-  to { clip-path: circle(var(--disc-r, 150vmax) at var(--disc-x, 50%) var(--disc-y, 50%)); opacity: 0; }
-}
-
-.wl-theme-disc {
-  position: fixed;
-  inset: 0;
-  z-index: 300;
-  pointer-events: none;
-  background: color-mix(in srgb, var(--wl-on-background) 12%, var(--wl-background));
-  animation: wl-theme-disc var(--wl-dur-theme-disc) var(--wl-ease-standard) forwards;
+  transform: scale(0.84);
 }
 
 @keyframes wl-spin {
@@ -127,32 +181,199 @@
 }
 
 @keyframes wl-list-in {
-  from { opacity: 0; transform: translateY(4px); }
+  from { opacity: 0; transform: translateY(6px); }
   to { opacity: 1; transform: translateY(0); }
 }
 
 .wl-list-in {
-  animation: wl-list-in var(--wl-dur-component) var(--wl-ease-decelerate) both;
-  animation-delay: min(calc(var(--list-index, 0) * 14ms), 160ms);
+  animation: wl-list-in var(--wl-dur-ui, 240ms) var(--wl-ease-decelerate) both;
+  animation-delay: min(calc(var(--list-index, 0) * 18ms), 220ms);
+}
+
+:root[data-ui-motion="none"] .wl-list-in {
+  animation: none;
 }
 
 
 /* ============================================================================
-   Vue Transitions
+   UI / Result Panel & Card Transitions (configurable via data-ui-motion)
    ============================================================================ */
-/* Page route transition (default: slide-up, configurable via data-page-motion) */
+.wl-panel-enter-active,
+.wl-panel-leave-active {
+  transition:
+    opacity var(--wl-dur-ui, 240ms) var(--wl-ease-decelerate),
+    transform var(--wl-dur-ui, 240ms) var(--wl-ease-layout, var(--wl-ease-product)),
+    filter var(--wl-dur-ui, 240ms) var(--wl-ease-product);
+}
+
+.wl-panel-enter-from {
+  opacity: 0;
+  transform: translateY(10px) scale(0.992);
+}
+
+.wl-panel-leave-to {
+  opacity: 0;
+  transform: translateY(-6px) scale(0.994);
+}
+
+:root[data-ui-motion="scale-pop"] .wl-panel-enter-from {
+  opacity: 0;
+  transform: scale(0.94);
+}
+
+:root[data-ui-motion="scale-pop"] .wl-panel-leave-to {
+  opacity: 0;
+  transform: scale(0.96);
+}
+
+:root[data-ui-motion="blur-rise"] .wl-panel-enter-from {
+  opacity: 0;
+  transform: translateY(12px);
+  filter: blur(6px);
+}
+
+:root[data-ui-motion="blur-rise"] .wl-panel-leave-to {
+  opacity: 0;
+  transform: translateY(-6px);
+  filter: blur(4px);
+}
+
+:root[data-ui-motion="fade"] .wl-panel-enter-from,
+:root[data-ui-motion="fade"] .wl-panel-leave-to {
+  transform: none;
+  filter: none;
+}
+
+:root[data-ui-motion="none"] .wl-panel-enter-active,
+:root[data-ui-motion="none"] .wl-panel-leave-active {
+  transition-duration: 1ms;
+}
+
+:root[data-ui-motion="none"] .wl-panel-enter-from,
+:root[data-ui-motion="none"] .wl-panel-leave-to {
+  opacity: 1;
+  transform: none;
+  filter: none;
+}
+
+
+/* ============================================================================
+   Icon Swap Transitions (buttons, breadcrumbs, theme & status icons)
+   ============================================================================ */
+.wl-icon-swap-enter-active,
+.wl-icon-swap-leave-active,
+.wl-btn-icon-swap-enter-active,
+.wl-btn-icon-swap-leave-active {
+  transition:
+    opacity var(--wl-dur-icon, 200ms) var(--wl-ease-product),
+    transform var(--wl-dur-icon, 200ms) var(--wl-ease-product),
+    filter var(--wl-dur-icon, 200ms) var(--wl-ease-product);
+}
+
+/* Default: rotate-scale */
+.wl-icon-swap-enter-from,
+.wl-btn-icon-swap-enter-from {
+  opacity: 0;
+  transform: scale(0.56) rotate(-26deg);
+}
+
+.wl-icon-swap-leave-to,
+.wl-btn-icon-swap-leave-to {
+  opacity: 0;
+  transform: scale(0.56) rotate(26deg);
+}
+
+:root[data-icon-motion="bounce"] .wl-icon-swap-enter-active,
+:root[data-icon-motion="bounce"] .wl-btn-icon-swap-enter-active {
+  transition:
+    opacity var(--wl-dur-icon, 200ms) var(--wl-ease-product),
+    transform var(--wl-dur-icon, 200ms) cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+:root[data-icon-motion="bounce"] .wl-icon-swap-enter-from,
+:root[data-icon-motion="bounce"] .wl-btn-icon-swap-enter-from,
+:root[data-icon-motion="bounce"] .wl-icon-swap-leave-to,
+:root[data-icon-motion="bounce"] .wl-btn-icon-swap-leave-to {
+  opacity: 0;
+  transform: scale(0.38);
+}
+
+:root[data-icon-motion="flip"] .wl-icon-swap-enter-from,
+:root[data-icon-motion="flip"] .wl-btn-icon-swap-enter-from {
+  opacity: 0;
+  transform: perspective(160px) rotateY(-90deg) scale(0.85);
+}
+
+:root[data-icon-motion="flip"] .wl-icon-swap-leave-to,
+:root[data-icon-motion="flip"] .wl-btn-icon-swap-leave-to {
+  opacity: 0;
+  transform: perspective(160px) rotateY(90deg) scale(0.85);
+}
+
+:root[data-icon-motion="blur"] .wl-icon-swap-enter-from,
+:root[data-icon-motion="blur"] .wl-btn-icon-swap-enter-from,
+:root[data-icon-motion="blur"] .wl-icon-swap-leave-to,
+:root[data-icon-motion="blur"] .wl-btn-icon-swap-leave-to {
+  opacity: 0;
+  filter: blur(4px);
+  transform: scale(0.86);
+}
+
+:root[data-icon-motion="slide-up"] .wl-icon-swap-enter-from,
+:root[data-icon-motion="slide-up"] .wl-btn-icon-swap-enter-from {
+  opacity: 0;
+  transform: translateY(6px);
+}
+
+:root[data-icon-motion="slide-up"] .wl-icon-swap-leave-to,
+:root[data-icon-motion="slide-up"] .wl-btn-icon-swap-leave-to {
+  opacity: 0;
+  transform: translateY(-6px);
+}
+
+:root[data-icon-motion="fade"] .wl-icon-swap-enter-from,
+:root[data-icon-motion="fade"] .wl-btn-icon-swap-enter-from,
+:root[data-icon-motion="fade"] .wl-icon-swap-leave-to,
+:root[data-icon-motion="fade"] .wl-btn-icon-swap-leave-to {
+  opacity: 0;
+  transform: none;
+  filter: none;
+}
+
+:root[data-icon-motion="none"] .wl-icon-swap-enter-active,
+:root[data-icon-motion="none"] .wl-icon-swap-leave-active,
+:root[data-icon-motion="none"] .wl-btn-icon-swap-enter-active,
+:root[data-icon-motion="none"] .wl-btn-icon-swap-leave-active {
+  transition-duration: 1ms;
+}
+
+:root[data-icon-motion="none"] .wl-icon-swap-enter-from,
+:root[data-icon-motion="none"] .wl-icon-swap-leave-to,
+:root[data-icon-motion="none"] .wl-btn-icon-swap-enter-from,
+:root[data-icon-motion="none"] .wl-btn-icon-swap-leave-to {
+  opacity: 1;
+  transform: none;
+  filter: none;
+}
+
+
+/* ============================================================================
+   Page Route Transitions (configurable via data-page-motion)
+   ============================================================================ */
 .wl-page-enter-active {
   transition:
     opacity var(--wl-dur-page-enter) var(--wl-ease-decelerate),
     transform var(--wl-dur-page-enter) var(--wl-ease-product),
-    filter var(--wl-dur-page-enter) var(--wl-ease-product);
+    filter var(--wl-dur-page-enter) var(--wl-ease-product),
+    clip-path var(--wl-dur-page-enter) var(--wl-ease-decelerate);
 }
 
 .wl-page-leave-active {
   transition:
     opacity var(--wl-dur-page-leave) var(--wl-ease-product),
     transform var(--wl-dur-page-leave) var(--wl-ease-product),
-    filter var(--wl-dur-page-leave) var(--wl-ease-product);
+    filter var(--wl-dur-page-leave) var(--wl-ease-product),
+    clip-path var(--wl-dur-page-leave) var(--wl-ease-product);
 }
 
 .wl-page-enter-from {
@@ -163,6 +384,16 @@
 .wl-page-leave-to {
   opacity: 0;
   transform: translateY(-8px) scale(0.996);
+}
+
+:root[data-page-motion="slide-left"] .wl-page-enter-from {
+  opacity: 0;
+  transform: translateX(22px);
+}
+
+:root[data-page-motion="slide-left"] .wl-page-leave-to {
+  opacity: 0;
+  transform: translateX(-16px);
 }
 
 :root[data-page-motion="fade"] .wl-page-enter-from,
@@ -192,6 +423,28 @@
   transform: translateY(-4px);
 }
 
+:root[data-page-motion="flip"] .wl-page-enter-from {
+  opacity: 0;
+  transform: perspective(900px) rotateX(4deg) translateY(10px);
+}
+
+:root[data-page-motion="flip"] .wl-page-leave-to {
+  opacity: 0;
+  transform: perspective(900px) rotateX(-3deg) translateY(-6px);
+}
+
+:root[data-page-motion="clip-wipe"] .wl-page-enter-from {
+  opacity: 0.4;
+  clip-path: inset(0 0 18% 0 round 18px);
+  transform: translateY(8px);
+}
+
+:root[data-page-motion="clip-wipe"] .wl-page-leave-to {
+  opacity: 0;
+  clip-path: inset(10% 0 0 0 round 18px);
+  transform: translateY(-6px);
+}
+
 :root[data-page-motion="none"] .wl-page-enter-active,
 :root[data-page-motion="none"] .wl-page-leave-active {
   transition-duration: 1ms;
@@ -202,6 +455,7 @@
   opacity: 1;
   transform: none;
   filter: none;
+  clip-path: none;
 }
 
 /* Custom design-h5 tooltip transition */
@@ -291,7 +545,7 @@
   display: grid;
   grid-template-rows: 0fr;
   opacity: 0;
-  transition: grid-template-rows var(--wl-dur-sidebar) var(--wl-ease-product), opacity var(--wl-dur-exit) var(--wl-ease-product);
+  transition: grid-template-rows var(--wl-dur-sidebar) var(--wl-ease-layout, var(--wl-ease-product)), opacity var(--wl-dur-exit) var(--wl-ease-product);
 }
 
 .wl-reveal.is-open {
@@ -325,6 +579,12 @@
 
   .wl-page-enter-from,
   .wl-page-leave-to,
+  .wl-panel-enter-from,
+  .wl-panel-leave-to,
+  .wl-icon-swap-enter-from,
+  .wl-icon-swap-leave-to,
+  .wl-btn-icon-swap-enter-from,
+  .wl-btn-icon-swap-leave-to,
   .wl-popover-enter-from,
   .wl-popover-leave-to,
   .wl-dialog-enter-from .wl-dialog-panel,
@@ -336,6 +596,8 @@
   .wl-toast-enter-from,
   .wl-toast-leave-to {
     transform: none !important;
+    filter: none !important;
+    clip-path: none !important;
   }
 
   .wl-btn:hover:not(:disabled),

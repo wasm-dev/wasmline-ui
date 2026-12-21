@@ -96,7 +96,11 @@ onBeforeUnmount(() => {
             <button class="wl-mobile-menu-btn" type="button" aria-controls="wl-sidebar-nav" :aria-expanded="navigation.mobileOpen"
               :aria-label="t('打开导航菜单', 'Open navigation menu')" @click="openMobile"><WlIcon name="menu" :size="18" /></button>
             <nav class="wl-breadcrumb" :aria-label="t('当前位置', 'Breadcrumb')">
-              <span class="wl-breadcrumb-icon" aria-hidden="true"><WlIcon :name="breadcrumb.icon" :size="16" /></span>
+              <span class="wl-breadcrumb-icon" aria-hidden="true">
+                <Transition name="wl-icon-swap" mode="out-in">
+                  <WlIcon :key="breadcrumb.icon" :name="breadcrumb.icon" :size="16" />
+                </Transition>
+              </span>
               <template v-if="breadcrumb.parentTitle && breadcrumb.parentPath">
                 <RouterLink :to="breadcrumb.parentPath" class="wl-breadcrumb-parent"><WlTextTransition :text="breadcrumb.parentTitle" /></RouterLink>
                 <span class="wl-breadcrumb-sep" aria-hidden="true">/</span>

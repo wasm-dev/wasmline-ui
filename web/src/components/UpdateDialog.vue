@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed } from 'vue'
 import { WlBadge, WlButton, WlDialog, WlIcon } from './ui'
 import { useClipboard } from '../composables/useClipboard'
 import { useUpdateStore } from '../stores/update'
@@ -19,11 +19,6 @@ interface NotesBlock {
 
 const update = useUpdateStore()
 const copy = useClipboard()
-const selectedNotesLang = ref<string>('auto')
-
-watch(() => update.info?.tagName, () => {
-  selectedNotesLang.value = 'auto'
-})
 
 function parseLocaleSections(raw: string): Record<string, string> {
   const markerPattern = /<!--\s*lang:([a-zA-Z0-9_-]+)\s*-->/g
@@ -50,34 +45,20 @@ function parseLocaleSections(raw: string): Record<string, string> {
 }
 
 const notesSections = computed(() => parseLocaleSections(update.info?.releaseNotes || ''))
-const availableNotesLangs = computed(() => Object.keys(notesSections.value))
-
-const activeNotesLang = computed(() => {
-  const langs = availableNotesLangs.value
-  if (!langs.length) return ''
-  if (selectedNotesLang.value !== 'auto' && langs.includes(selectedNotesLang.value)) {
-    return selectedNotesLang.value
-  }
-  const preferred = locale.value === 'zh' ? ['zh', 'zh-cn', 'en'] : ['en', 'zh', 'zh-cn']
-  for (const candidate of preferred) {
-    if (langs.includes(candidate)) return candidate
-  }
-  return langs[0]
-})
 
 const effectiveReleaseNotes = computed(() => {
   const raw = update.info?.releaseNotes?.trim() || ''
   if (!raw) return ''
-  const lang = activeNotesLang.value
-  if (lang && notesSections.value[lang]) return notesSections.value[lang]
-  return raw
+  const sections = notesSections.value
+  const langs = Object.keys(sections)
+  if (!langs.length) return raw
+  // Strictly show only the current UI language (falling back to English for international locales).
+  const preferred = locale.value === 'zh' ? ['zh', 'zh-cn', 'en'] : ['en', 'zh', 'zh-cn']
+  for (const candidate of preferred) {
+    if (sections[candidate]) return sections[candidate]
+  }
+  return sections[langs[0]] || raw
 })
-
-function langLabel(code: string): string {
-  if (code === 'zh' || code === 'zh-cn') return '中文'
-  if (code === 'en') return 'EN'
-  return code.toUpperCase()
-}
 
 function parseInline(text: string): InlineSegment[] {
   const segments: InlineSegment[] = []
@@ -157,22 +138,8 @@ const primaryActionLabel = computed(() => {
 
       <div class="wl-update-notes-card">
         <div class="wl-update-notes-head">
-          <span class="wl-form-section-title">{{ t('本次更新内容（Changelog）', 'What changed (Changelog)') }}</span>
-          <div class="wl-row">
-            <div v-if="availableNotesLangs.length > 1" class="wl-notes-lang-switch" role="group" :aria-label="t('更新说明语言', 'Release notes language')">
-              <button
-                v-for="code in availableNotesLangs"
-                :key="code"
-                type="button"
-                class="wl-notes-lang-btn"
-                :class="{ 'is-active': activeNotesLang === code }"
-                @click="selectedNotesLang = code"
-              >
-                {{ langLabel(code) }}
-              </button>
-            </div>
-            <span class="wl-section-sub wl-mono">{{ update.info.tagName }}</span>
-          </div>
+          <span class="wl-form-section-title">{{ t('本次更新内容', 'Release notes') }}</span>
+          <span class="wl-section-sub wl-mono">{{ update.info.tagName }}</span>
         </div>
         <div v-if="parsedNotes.length" class="wl-update-notes-body">
           <template v-for="(block, index) in parsedNotes" :key="index">

@@ -153,7 +153,7 @@ async function checkUpdatesFromAbout() {
           <WlButton
             variant="text"
             size="sm"
-            icon="github"
+            icon="bug"
             href="https://github.com/wasm-dev/wasmline-ui/issues"
             target="_blank"
           >

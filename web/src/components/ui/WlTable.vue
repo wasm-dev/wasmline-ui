@@ -95,7 +95,7 @@ function onRowKeydown(event: KeyboardEvent, row: Record<string, any>) {
               <template #action><WlButton v-if="isSearchEmpty" variant="outlined" size="sm" @click="search = ''">{{ t('清除搜索', 'Clear search') }}</WlButton><slot v-else name="empty-action" /></template>
             </WlEmptyState>
           </td></tr>
-          <tr v-for="(row, index) in paged" :key="keyFor(row, index)" :class="{ 'is-clickable': clickableRows }"
+          <tr v-for="(row, index) in paged" :key="keyFor(row, index)" class="wl-list-in" :style="{ '--list-index': index }" :class="{ 'is-clickable': clickableRows }"
             :tabindex="clickableRows ? 0 : undefined" @click="clickableRows && emit('rowClick', row)" @keydown="onRowKeydown($event, row)">
             <td v-for="column in columns" :key="column.key" :data-wl-tooltip="column.mono ? String(cellValue(row, column) ?? '') : undefined"
               :data-wl-tooltip-mono="column.mono ? 'true' : undefined"

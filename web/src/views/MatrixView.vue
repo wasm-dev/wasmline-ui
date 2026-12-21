@@ -30,6 +30,7 @@ const lookupBackend = ref('')
 const lookupProfileId = ref('')
 const lookupTarget = ref('')
 const lastQuery = ref('')
+const queryRevision = ref(0)
 const lookupResults = computed(() => queryTask.data.value?.matrix ?? null)
 const tabItems = computed(() => [
   { id: 'query', label: t('兼容查询', 'Compatibility lookup'), icon: 'search' },
@@ -71,7 +72,10 @@ async function load() { await Promise.all([catalogTask.run(), artifactsTask.run(
 async function lookup() {
   const filters = { wasmlineVersion: lookupVersion.value.trim(), backend: lookupBackend.value, profileId: lookupProfileId.value.trim(), target: lookupTarget.value }
   const result = await queryTask.run(filters)
-  if (result.ok) lastQuery.value = Object.values(filters).filter(Boolean).join(' · ') || t('全部 Profile', 'All Profiles')
+  if (result.ok) {
+    queryRevision.value++
+    lastQuery.value = Object.values(filters).filter(Boolean).join(' · ') || t('全部 Profile', 'All Profiles')
+  }
 }
 function clearLookup() { queryTask.reset(); lookupVersion.value = ''; lookupBackend.value = ''; lookupProfileId.value = ''; lookupTarget.value = ''; lastQuery.value = '' }
 onMounted(load)
@@ -79,16 +83,22 @@ onMounted(load)
 
 <template>
   <WlPageHeader eyebrow="Compatibility Matrix" :title="t('兼容矩阵', 'Compatibility Matrix')" :description="t('按 Wasmline 版本、完整 Profile ID、Backend 和目标查询兼容性。已发布的 Catalog 历史不可修改。', 'Query compatibility by Wasmline version, full Profile ID, Backend, and target. Published Catalog history is immutable.')"><template #actions><WlButton variant="outlined" icon="refresh" :loading="loading" @click="load">{{ t('刷新', 'Refresh') }}</WlButton></template></WlPageHeader>
-  <WlErrorState v-if="error" :title="t('兼容数据请求失败', 'Compatibility data request failed')" :message="error" @retry="load" />
-  <WlSkeleton v-if="loading && !catalog" variant="kpi" :count="4" />
-  <div v-else class="wl-kpi-grid"><WlKpiCard :label="t('当前 Wasmline', 'Current Wasmline')" icon="catalog" :value="info?.currentWasmlineVersion || '—'" :sub="t(`最小支持 ${info?.minimumSupportedWasmlineVersion || '—'}`, `Minimum supported ${info?.minimumSupportedWasmlineVersion || '—'}`)" /><WlKpiCard label="Generation" icon="layers" :value="catalog ? ranges.length : '—'" :sub="t('保持 append-only', 'Append-only')" /><WlKpiCard label="AOT Profile" icon="shield" :value="catalog ? profiles.length : '—'" :sub="t('完整 SHA-256 ID 精确匹配', 'Exact match on full SHA-256 ID')" /><WlKpiCard :label="t('Catalog 校验', 'Catalog validation')" icon="check" :sub="catalog?.validation.error || t('Profile ID 与历史规则检查', 'Profile ID and history rule checks')"><template #value><WlBadge v-if="catalog" :variant="catalog.validation.ok ? 'success' : 'error'" dot>{{ catalog.validation.ok ? t('通过', 'Pass') : t('失败', 'Fail') }}</WlBadge><span v-else>{{ t('未加载', 'Not loaded') }}</span></template></WlKpiCard></div>
+  <Transition name="wl-panel">
+    <WlErrorState v-if="error" :title="t('兼容数据请求失败', 'Compatibility data request failed')" :message="error" @retry="load" />
+  </Transition>
+  <Transition name="wl-panel" mode="out-in">
+    <WlSkeleton v-if="loading && !catalog" key="matrix-skel" variant="kpi" :count="4" />
+    <div v-else key="matrix-kpi" class="wl-kpi-grid"><WlKpiCard :label="t('当前 Wasmline', 'Current Wasmline')" icon="catalog" :value="info?.currentWasmlineVersion || '—'" :sub="t(`最小支持 ${info?.minimumSupportedWasmlineVersion || '—'}`, `Minimum supported ${info?.minimumSupportedWasmlineVersion || '—'}`)" /><WlKpiCard label="Generation" icon="layers" :value="catalog ? ranges.length : '—'" :sub="t('保持 append-only', 'Append-only')" /><WlKpiCard label="AOT Profile" icon="shield" :value="catalog ? profiles.length : '—'" :sub="t('完整 SHA-256 ID 精确匹配', 'Exact match on full SHA-256 ID')" /><WlKpiCard :label="t('Catalog 校验', 'Catalog validation')" icon="check" :sub="catalog?.validation.error || t('Profile ID 与历史规则检查', 'Profile ID and history rule checks')"><template #value><WlBadge v-if="catalog" :variant="catalog.validation.ok ? 'success' : 'error'" dot>{{ catalog.validation.ok ? t('通过', 'Pass') : t('失败', 'Fail') }}</WlBadge><span v-else>{{ t('未加载', 'Not loaded') }}</span></template></WlKpiCard></div>
+  </Transition>
   <WlVerticalTabs v-model="activeTab" :items="tabItems" storage-key="wl-matrix-tabs-collapsed" :aria-label="t('兼容矩阵视图', 'Compatibility Matrix views')">
     <template v-if="activeTab === 'query'">
       <section class="wl-card wl-card-spaced"><div class="wl-section-head-main"><h2 class="wl-section-title">{{ t('兼容查询', 'Compatibility lookup') }}</h2><span class="wl-section-sub">{{ t('空条件表示查询全部，不会修改 Profile 或兼容规则。', 'Empty filters query everything and never modify Profiles or compatibility rules.') }}</span></div>
         <div class="wl-form-grid"><div class="wl-field"><label class="wl-field-label">{{ t('Wasmline 版本', 'Wasmline version') }}</label><WlInput v-model="lookupVersion" :aria-label="t('Wasmline 版本', 'Wasmline version')" :placeholder="t('例如 1.0.0-beta3', 'e.g. 1.0.0-beta3')" clearable @enter="lookup" /></div><div class="wl-field"><label class="wl-field-label">Backend</label><WlSelect v-model="lookupBackend" :options="backendOptions" :aria-label="t('Backend 筛选', 'Backend filter')" /></div><div class="wl-field"><label class="wl-field-label">{{ t('完整 Profile ID', 'Full Profile ID') }}</label><WlInput v-model="lookupProfileId" :aria-label="t('完整 Profile ID', 'Full Profile ID')" placeholder="sha256:…" clearable @enter="lookup" /></div><div class="wl-field"><label class="wl-field-label">{{ t('目标平台', 'Target') }}</label><WlSelect v-model="lookupTarget" :options="targetOptions" :aria-label="t('目标平台筛选', 'Target filter')" /></div></div>
-        <div class="wl-form-actions"><WlButton variant="text" icon="close" @click="clearLookup">{{ t('清除条件与结果', 'Clear filters and results') }}</WlButton><WlButton variant="primary" icon="search" :loading="queryTask.pending.value" @click="lookup">{{ t('查询矩阵', 'Query matrix') }}</WlButton></div>
+        <div class="wl-form-actions"><WlButton variant="text" icon="close" @click="clearLookup">{{ t('清除条件与结果', 'Clear filters and results') }}</WlButton><WlButton variant="primary" icon="search" :loading="queryTask.pending.value" @click="lookup">{{ queryTask.pending.value ? t('查询中…', 'Querying…') : t('查询矩阵', 'Query matrix') }}</WlButton></div>
       </section>
-      <section v-if="lookupResults !== null" class="wl-card wl-card-spaced"><div class="wl-section-head-main"><h2 class="wl-section-title">{{ t(`上次查询结果 · ${lookupResults.length} 条`, `Last query result · ${lookupResults.length}`) }}</h2><span class="wl-section-sub">{{ lastQuery }}</span></div><WlTable :columns="lookupColumns" :rows="lookupResults" :row-key="(row) => `${row.generation}-${row.profile.id}`" :page-size="15" :aria-label="t('兼容查询结果', 'Compatibility query results')" empty-icon="search" :empty-text="t('没有匹配的 Profile', 'No matching Profiles')" :empty-description="t('调整版本、Backend、Profile ID 或目标后重新查询。', 'Adjust version, Backend, Profile ID, or target and query again.')"><template #empty-action><WlButton variant="outlined" size="sm" @click="clearLookup">{{ t('清除条件', 'Clear filters') }}</WlButton></template></WlTable></section>
+      <Transition name="wl-panel" mode="out-in">
+        <section v-if="lookupResults !== null" :key="queryRevision" class="wl-card wl-card-spaced"><div class="wl-section-head-main"><h2 class="wl-section-title">{{ t(`上次查询结果 · ${lookupResults.length} 条`, `Last query result · ${lookupResults.length}`) }}</h2><span class="wl-section-sub">{{ lastQuery }}</span></div><WlTable :columns="lookupColumns" :rows="lookupResults" :row-key="(row) => `${row.generation}-${row.profile.id}`" :page-size="15" :aria-label="t('兼容查询结果', 'Compatibility query results')" empty-icon="search" :empty-text="t('没有匹配的 Profile', 'No matching Profiles')" :empty-description="t('调整版本、Backend、Profile ID 或目标后重新查询。', 'Adjust version, Backend, Profile ID, or target and query again.')"><template #empty-action><WlButton variant="outlined" size="sm" @click="clearLookup">{{ t('清除条件', 'Clear filters') }}</WlButton></template></WlTable></section>
+      </Transition>
     </template>
     <template v-else-if="activeTab === 'coverage'">
       <WlChartCard :title="t('产物覆盖', 'Artifact coverage')" :subtitle="t('1 = 已有产物 · 0 = 没有产物；完整 Profile × Target 匹配', '1 = artifact available · 0 = no artifact; exact Profile × Target match')" :option="artifactsTask.data.value && catalog ? heatmapOption : undefined" :loading="loading" :empty="!matrix.length || !artifactsTask.data.value" :empty-title="t('覆盖数据尚不可用', 'Coverage data is not available yet')" :empty-description="t('需要同时读取 Catalog 与产物列表，不能将读取失败当作缺少产物。', 'Both Catalog and artifact list must load; a failed request is not treated as missing artifacts.')" height="340px" />

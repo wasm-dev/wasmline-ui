@@ -402,6 +402,9 @@ export interface ServiceOverview {
   pid: number
   host: string
   port: number
+  defaultPort?: number
+  requestedPort?: number
+  portFallback?: boolean
   url: string
   lanEnabled: boolean
   configuredHost: string

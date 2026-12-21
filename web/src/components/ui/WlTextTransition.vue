@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { nextTick, onBeforeUnmount, ref, watch } from 'vue'
-import { getMotionSettings } from '../../stores/motion'
+import { getMotionSettings, resolveTextMotionStyle } from '../../stores/motion'
 import {
   animateLayoutFlip,
   captureLayoutSnapshot,
@@ -9,14 +9,15 @@ import {
 } from '../../utils/motionEffects'
 
 const props = withDefaults(defineProps<{
-  text: string
+  text: string | number
   tag?: string
+  kind?: 'content' | 'number'
   flipContainer?: HTMLElement | null
   disabled?: boolean
-}>(), { tag: 'span', disabled: false })
+}>(), { tag: 'span', kind: 'content', disabled: false })
 
 const rootRef = ref<HTMLElement | null>(null)
-const displayText = ref(props.text)
+const displayText = ref(String(props.text))
 let cancelActive: (() => void) | null = null
 let cleanupTimer: number | undefined
 let revision = 0
@@ -30,18 +31,18 @@ function clearActive() {
   cancelActive = null
 }
 
-watch(() => props.text, async (nextText, prevText) => {
+watch(() => String(props.text), async (nextText, prevText) => {
   if (nextText === prevText) return
   const currentRev = ++revision
   clearActive()
 
   const el = rootRef.value
   const motion = getMotionSettings()
+  const activeStyle = resolveTextMotionStyle(props.kind, motion)
   const localeBusy = typeof document !== 'undefined' && document.documentElement.dataset.localeTransitioning === 'true'
   const shouldAnimate = !props.disabled
     && !localeBusy
-    && motion.textApplyToContent
-    && motion.textStyle !== 'none'
+    && activeStyle !== 'none'
     && !prefersReducedMotion()
     && Boolean(el)
     && typeof HTMLElement !== 'undefined'
@@ -55,7 +56,8 @@ watch(() => props.text, async (nextText, prevText) => {
   const oldRect = el.getBoundingClientRect()
   const computed = window.getComputedStyle(el)
   const flipScope = props.flipContainer || el.parentElement
-  const layoutBefore = motion.layoutEnabled && flipScope ? captureLayoutSnapshot(flipScope) : new Map<HTMLElement, DOMRect>()
+  const layoutActive = motion.layoutEnabled && motion.layoutStyle !== 'none'
+  const layoutBefore = layoutActive && flipScope ? captureLayoutSnapshot(flipScope) : new Map<HTMLElement, DOMRect>()
 
   displayText.value = nextText
   await nextTick()
@@ -63,7 +65,7 @@ watch(() => props.text, async (nextText, prevText) => {
 
   const newRect = el.getBoundingClientRect()
 
-  const flipAnims = motion.layoutEnabled && layoutBefore.size
+  const flipAnims = layoutActive && layoutBefore.size
     ? animateLayoutFlip(layoutBefore, motion.layoutDuration, { root: flipScope })
     : []
 
@@ -78,7 +80,7 @@ watch(() => props.text, async (nextText, prevText) => {
       delay: 0,
       hasBox: false,
     }],
-    motion.textStyle,
+    activeStyle,
     motion.textDuration,
     { fixed: true },
   )

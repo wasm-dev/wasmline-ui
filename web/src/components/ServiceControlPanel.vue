@@ -26,12 +26,12 @@ const daemonTask = useAsyncTask((signal, action: DaemonAction, host?: string, po
 
 const service = computed<ServiceOverview | null>(() => serviceTask.data.value)
 const hostInput = ref('127.0.0.1')
-const portInput = ref(8787)
+const portInput = ref(3475)
 const restarting = ref(false)
 const restartMessage = ref('')
 let alive = true
 
-const quickPorts = [8787, 8080, 9000]
+const quickPorts = [3475, 8787, 8080, 9000]
 
 const isLanMode = computed(() => {
   const value = hostInput.value.trim()
@@ -234,7 +234,7 @@ async function restartServerNow() {
   if (busy.value) return
   const prev = service.value
   const targetHost = prev?.configuredHost || hostInput.value.trim() || '127.0.0.1'
-  const targetPort = prev?.configuredPort || portInput.value || 8787
+  const targetPort = prev?.configuredPort || portInput.value || 3475
   const activeJobNote = prev && prev.activeJobs > 0
     ? t(`当前有 ${prev.activeJobs} 个活跃构建任务，重启将取消这些任务。`, `${prev.activeJobs} active build job(s) will be cancelled.`)
     : t('连接将短暂中断几秒，就绪后界面自动恢复。', 'Connection will pause briefly and reconnect automatically.')
@@ -263,7 +263,7 @@ async function restartServerNow() {
 async function runDaemonAction(action: DaemonAction) {
   if (busy.value) return
   const host = hostInput.value.trim() || service.value?.configuredHost || '127.0.0.1'
-  const port = Number(portInput.value) || service.value?.configuredPort || 8787
+  const port = Number(portInput.value) || service.value?.configuredPort || 3475
   const prev = service.value
 
   const meta: Record<DaemonAction, { title: string; message: string; confirmText: string; danger?: boolean }> = {
@@ -348,10 +348,23 @@ onBeforeUnmount(() => {
 
     <WlErrorState v-if="error" :title="t('服务控制请求失败', 'Service control request failed')" :message="error" @retry="load" />
 
-    <div v-if="restarting && restartMessage" class="wl-info-box wl-row" role="status">
-      <span class="wl-spinner" aria-hidden="true"></span>
-      <span>{{ restartMessage }}</span>
-    </div>
+    <Transition name="wl-panel">
+      <div v-if="service?.portFallback" class="wl-info-box" role="status">
+        {{
+          t(
+            `首选端口 ${service.requestedPort} 已被占用，服务端已自动回退到可用端口 ${service.port} 运行。`,
+            `Preferred port ${service.requestedPort} was already in use; the server automatically fell back to port ${service.port}.`,
+          )
+        }}
+      </div>
+    </Transition>
+
+    <Transition name="wl-panel">
+      <div v-if="restarting && restartMessage" class="wl-info-box wl-row" role="status">
+        <span class="wl-spinner" aria-hidden="true"></span>
+        <span>{{ restartMessage }}</span>
+      </div>
+    </Transition>
 
     <WlSkeleton v-if="serviceTask.pending.value && !service" variant="kpi" :count="3" />
 
@@ -464,7 +477,7 @@ onBeforeUnmount(() => {
                 :disabled="busy"
                 @click="portInput = p"
               >
-                {{ p }}{{ p === 8787 ? t(' (默认)', ' (default)') : '' }}
+                {{ p }}{{ p === 3475 ? t(' (默认)', ' (default)') : '' }}
               </button>
             </div>
           </div>

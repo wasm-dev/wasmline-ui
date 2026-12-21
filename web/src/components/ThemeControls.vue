@@ -1,12 +1,10 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId } from 'vue'
 import { WlIcon } from './ui'
-import { useAboutStore } from '../stores/about'
 import { PRESETS, schemeFor, useThemeStore } from '../stores/theme'
 import { useUpdateStore } from '../stores/update'
 import { locale, setLocale, t, type Locale } from '../i18n'
 
-const about = useAboutStore()
 const theme = useThemeStore()
 const update = useUpdateStore()
 const uid = useId()
@@ -140,11 +138,11 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', outside))
       <button ref="localeTrigger" class="wl-locale-trigger" type="button" aria-haspopup="menu" :aria-expanded="localeOpen"
         :aria-controls="`${uid}-locale`" :aria-label="t('切换语言', 'Switch language')" :data-wl-tooltip="t('切换语言', 'Switch language')"
         @click="localeOpen ? closeLocale() : showLocale()" @keydown="localeKeydown">
-        <WlIcon name="languages" :size="17" />
+        <WlIcon name="globe" :size="17" />
       </button>
       <Transition name="wl-popover">
         <div v-if="localeOpen" :id="`${uid}-locale`" class="wl-locale-popover wl-glass-strong" role="menu" :aria-label="t('界面语言', 'Language')" @keydown="localeKeydown">
-          <div class="wl-palette-menu-header">{{ t('语言 / Language', 'Language') }}</div>
+          <div class="wl-palette-menu-header">{{ t('界面语言', 'Language') }}</div>
           <button v-for="(item, index) in localeItems" :id="`${uid}-locale-${index}`" :key="item.id" type="button"
             class="wl-palette-menu-item" :class="{ active: locale === item.id }" role="menuitemradio"
             :aria-checked="locale === item.id" :tabindex="index === localeActive ? 0 : -1" @focus="localeActive = index" @click="pickLocale(item.id)">
@@ -159,15 +157,6 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', outside))
       :aria-pressed="theme.tone === 'dark'" @click="toggleTone">
       <span class="icon-sun" aria-hidden="true"><WlIcon name="sun" :size="18" /></span>
       <span class="icon-moon" aria-hidden="true"><WlIcon name="moon" :size="18" /></span>
-    </button>
-    <button
-      class="wl-about-trigger"
-      type="button"
-      :aria-label="t('关于 wasmline-ui', 'About wasmline-ui')"
-      :data-wl-tooltip="t('关于 wasmline-ui', 'About wasmline-ui')"
-      @click="about.show"
-    >
-      <WlIcon name="info" :size="17" />
     </button>
   </div>
 </template>

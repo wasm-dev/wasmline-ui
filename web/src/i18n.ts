@@ -1,5 +1,5 @@
 import { nextTick, ref } from 'vue'
-import { getMotionSettings } from './stores/motion'
+import { getMotionSettings, resolveTextMotionStyle } from './stores/motion'
 import {
   animateLayoutFlip,
   captureLayoutSnapshot,
@@ -120,9 +120,10 @@ async function animateLocaleTextTransition(next: Locale) {
   const revision = ++localeTransitionRevision
   clearLocaleTransition()
   const motion = getMotionSettings()
-  const runText = motion.textApplyToLocale && motion.textStyle !== 'none'
+  const localeStyle = resolveTextMotionStyle('locale', motion)
+  const runText = localeStyle !== 'none'
   const snapshots = runText ? snapshotVisibleTextNodes() : []
-  const layoutBefore = motion.layoutEnabled ? captureLayoutSnapshot() : new Map<HTMLElement, DOMRect>()
+  const layoutBefore = motion.layoutEnabled && motion.layoutStyle !== 'none' ? captureLayoutSnapshot() : new Map<HTMLElement, DOMRect>()
 
   if (typeof document !== 'undefined') {
     document.documentElement.dataset.localeTransitioning = 'true'
@@ -170,7 +171,7 @@ async function animateLocaleTextTransition(next: Locale) {
 
   // 2) Per-text transition according to configured text motion style.
   if (textItems.length && runText) {
-    const runner = playTextTransitionBatch(textItems, motion.textStyle, motion.textDuration, { fixed: true })
+    const runner = playTextTransitionBatch(textItems, localeStyle, motion.textDuration, { fixed: true })
     activeCancelBatch = runner.cancel
     maxEnd = Math.max(maxEnd, runner.maxEnd)
   }
@@ -190,7 +191,7 @@ export function setLocale(next: Locale, options?: { animate?: boolean }) {
   if (next === locale.value) return
   const shouldAnimate = options?.animate ?? false
   const motion = getMotionSettings()
-  const hasAnyAnimation = (motion.textApplyToLocale && motion.textStyle !== 'none') || motion.layoutEnabled
+  const hasAnyAnimation = resolveTextMotionStyle('locale', motion) !== 'none' || (motion.layoutEnabled && motion.layoutStyle !== 'none')
   if (!shouldAnimate || !hasAnyAnimation || prefersReducedMotion() || typeof document === 'undefined' || typeof HTMLElement === 'undefined' || typeof HTMLElement.prototype.animate !== 'function') {
     clearLocaleTransition()
     commitLocale(next)

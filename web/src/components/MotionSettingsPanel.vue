@@ -1,7 +1,20 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, ref } from 'vue'
-import { WlBadge, WlButton, WlIcon, WlSelect, WlSwitch } from './ui'
-import { useMotionStore, type PageMotionStyle, type TextMotionStyle } from '../stores/motion'
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
+import { WlBadge, WlButton, WlIcon, WlSelect, WlSwitch, WlTextTransition } from './ui'
+import {
+  useMotionStore,
+  type GlobalTextMotionStyle,
+  type IconMotionStyle,
+  type LayoutMotionStyle,
+  type MotionPace,
+  type PageMotionStyle,
+  type TextMotionKind,
+  type TextMotionStyle,
+  type ThemeMotionStyle,
+  type UiMotionStyle,
+  resolveTextMotionStyle,
+} from '../stores/motion'
+import { PRESETS, useThemeStore } from '../stores/theme'
 import { useToastStore } from '../stores/toast'
 import {
   animateLayoutFlip,
@@ -13,6 +26,7 @@ import {
 import { locale, t } from '../i18n'
 
 const motion = useMotionStore()
+const theme = useThemeStore()
 const toast = useToastStore()
 
 const textStageRef = ref<HTMLElement | null>(null)
@@ -20,30 +34,99 @@ const textSampleRef = ref<HTMLElement | null>(null)
 const textSubSampleRef = ref<HTMLElement | null>(null)
 const previewLang = ref<'zh' | 'en'>(locale.value === 'en' ? 'en' : 'zh')
 const previewSampleIndex = ref(0)
+const previewMetric = ref(184)
 let cancelTextPreview: (() => void) | null = null
 let previewCleanupTimer: number | undefined
 
+const iconPreviewList = ['sparkles', 'shield', 'build', 'wasm', 'check', 'sun', 'moon'] as const
+const iconPreviewIdx = ref(0)
+const iconPreviewLoading = ref(false)
+let iconLoadingTimer: number | undefined
+
 const layoutStageRef = ref<HTMLElement | null>(null)
 const layoutExpanded = ref(false)
+const uiPreviewVisible = ref(true)
+const uiPreviewTick = ref(1)
 
 const pagePreviewIndex = ref(0)
 
+watch(locale, (next) => {
+  previewLang.value = next === 'en' ? 'en' : 'zh'
+})
+
+const globalTextLocked = computed(() => motion.settings.globalTextStyle !== 'custom')
+
+const pacePresets = computed<Array<{ id: Exclude<MotionPace, 'custom'>; label: string; desc: string }>>(() => [
+  { id: 'minimal', label: t('极速克制', 'Minimal'), desc: t('~140ms · 轻微提示', '~140ms · Subtle') },
+  { id: 'crisp', label: t('干脆利落', 'Crisp'), desc: t('~200ms · 高效响应', '~200ms · Snappy') },
+  { id: 'smooth', label: t('平滑流畅', 'Smooth'), desc: t('~300ms · 推荐默认', '~300ms · Default') },
+  { id: 'graceful', label: t('舒展优雅', 'Graceful'), desc: t('~450ms · 丝滑从容', '~450ms · Silky') },
+  { id: 'cinematic', label: t('电影慢镜', 'Cinematic'), desc: t('~620ms · 层次丰富', '~620ms · Expressive') },
+])
+
 const textStyleOptions = computed(() => [
-  { label: t('擦除渐显（默认）', 'Erase & wipe (Default)'), value: 'wipe' },
-  { label: t('粒子拆散重组（笔画点阵扩散模糊）', 'Glyph particle dissolve (Stroke scatter & blur)'), value: 'dot-matrix' },
-  { label: t('柔焦溶变（景深模糊切换）', 'Blur depth morph'), value: 'blur-morph' },
+  { label: t('擦除渐显', 'Erase & wipe'), value: 'wipe' },
+  { label: t('粒子拆散重组（笔画点阵模糊）', 'Glyph particle dissolve (Stroke blur)'), value: 'dot-matrix' },
+  { label: t('柔焦溶变（景深模糊）', 'Blur depth morph'), value: 'blur-morph' },
   { label: t('滚动翻页（纵向卷动）', 'Vertical slot roll'), value: 'slide-roll' },
   { label: t('字符解码（逐字扫描还原）', 'Character decode scramble'), value: 'type-decode' },
   { label: t('逐字波浪浮现', 'Character wave rise'), value: 'wave-split' },
+  { label: t('3D 翻转切换', '3D perspective flip'), value: 'flip-3d' },
+  { label: t('弹性缩放弹出', 'Elastic pop'), value: 'elastic-pop' },
+  { label: t('故障切片微移', 'Glitch slice shift'), value: 'glitch-shift' },
   { label: t('柔和淡入淡出', 'Soft crossfade'), value: 'fade' },
-  { label: t('关闭文本动效', 'Disabled'), value: 'none' },
+  { label: t('关闭', 'Disabled'), value: 'none' },
+])
+
+const globalTextStyleOptions = computed(() => [
+  { label: t('按下方独立配置（自定义）', 'Configure per scenario below (Custom)'), value: 'custom' },
+  ...textStyleOptions.value,
+])
+
+const iconStyleOptions = computed(() => [
+  { label: t('旋缩放切换（默认）', 'Rotate & scale (Default)'), value: 'rotate-scale' },
+  { label: t('弹性跃动', 'Spring bounce'), value: 'bounce' },
+  { label: t('立体 Y 轴翻转', '3D flip'), value: 'flip' },
+  { label: t('柔焦模糊切换', 'Blur dissolve'), value: 'blur' },
+  { label: t('上下滑入滑出', 'Slide up'), value: 'slide-up' },
+  { label: t('柔和淡入', 'Soft fade'), value: 'fade' },
+  { label: t('关闭图标动效', 'Disabled'), value: 'none' },
+])
+
+const themeStyleOptions = computed(() => [
+  { label: t('圆形光波扩散/收缩（默认）', 'Circle ripple reveal (Default)'), value: 'circle-reveal' },
+  { label: t('菱形波纹展开', 'Diamond reveal'), value: 'diamond-reveal' },
+  { label: t('水平帘幕扫过', 'Horizontal curtain wipe'), value: 'curtain-wipe' },
+  { label: t('对角线光幕扫过', 'Diagonal light sweep'), value: 'diagonal-sweep' },
+  { label: t('全局柔焦溶变', 'Global blur dissolve'), value: 'blur-dissolve' },
+  { label: t('平滑交叉淡入', 'Smooth crossfade'), value: 'crossfade' },
+  { label: t('立即切换（无动画）', 'Instant (Disabled)'), value: 'none' },
+])
+
+const layoutStyleOptions = computed(() => [
+  { label: t('平滑缓出（默认）', 'Smooth ease-out (Default)'), value: 'smooth' },
+  { label: t('弹簧微回弹', 'Spring overshoot'), value: 'spring' },
+  { label: t('丝滑长尾滑移', 'Silky glide'), value: 'glide' },
+  { label: t('干脆直达', 'Snappy direct'), value: 'snappy' },
+  { label: t('关闭布局动效', 'Disabled'), value: 'none' },
+])
+
+const uiStyleOptions = computed(() => [
+  { label: t('上浮淡入（默认）', 'Slide & fade (Default)'), value: 'slide-fade' },
+  { label: t('缩放弹出', 'Scale pop'), value: 'scale-pop' },
+  { label: t('柔焦上浮', 'Blur rise'), value: 'blur-rise' },
+  { label: t('柔和淡入', 'Soft fade'), value: 'fade' },
+  { label: t('关闭组件动效', 'Disabled'), value: 'none' },
 ])
 
 const pageStyleOptions = computed(() => [
   { label: t('上浮切入（默认）', 'Slide up (Default)'), value: 'slide-up' },
-  { label: t('柔和淡入', 'Fade'), value: 'fade' },
+  { label: t('横向滑动切页', 'Horizontal slide'), value: 'slide-left' },
   { label: t('缩放聚焦', 'Scale zoom'), value: 'scale' },
   { label: t('模糊景深', 'Blur depth'), value: 'blur' },
+  { label: t('立体微倾翻转', '3D tilt flip'), value: 'flip' },
+  { label: t('帘幕展开', 'Curtain clip reveal'), value: 'clip-wipe' },
+  { label: t('柔和淡入', 'Fade'), value: 'fade' },
   { label: t('关闭页面动效', 'Disabled'), value: 'none' },
 ])
 
@@ -91,14 +174,14 @@ const previewCopy = computed(() => previewSamples[previewSampleIndex.value][prev
 const layoutDemoItems = computed(() =>
   layoutExpanded.value
     ? [
-        { id: 'a', label: 'Compatibility Matrix' },
-        { id: 'b', label: 'Build Center' },
-        { id: 'c', label: 'Artifact Store' },
+        { id: 'a', label: t('兼容矩阵 · 全量视图', 'Compatibility Matrix · Full') },
+        { id: 'b', label: t('构建中心 · 队列中', 'Build Center · Queued') },
+        { id: 'c', label: t('产物仓库 · 已签名', 'Artifact Store · Signed') },
       ]
     : [
-        { id: 'a', label: '兼容矩阵' },
-        { id: 'b', label: '构建中心' },
-        { id: 'c', label: '产物仓库' },
+        { id: 'a', label: t('兼容矩阵', 'Matrix') },
+        { id: 'b', label: t('构建中心', 'Builds') },
+        { id: 'c', label: t('产物仓库', 'Artifacts') },
       ],
 )
 
@@ -117,7 +200,7 @@ function clearTextPreview() {
   cancelTextPreview = null
 }
 
-async function runTextPreview(mutate: () => void) {
+async function runTextPreview(kind: TextMotionKind, mutate: () => void) {
   clearTextPreview()
   const stage = textStageRef.value
   const mainEl = textSampleRef.value
@@ -134,7 +217,8 @@ async function runTextPreview(mutate: () => void) {
     oldRect: el.getBoundingClientRect(),
     style: window.getComputedStyle(el),
   }))
-  const beforeLayout = motion.settings.layoutEnabled ? captureLayoutSnapshot(stage) : new Map<HTMLElement, DOMRect>()
+  const layoutActive = motion.settings.layoutEnabled && motion.settings.layoutStyle !== 'none'
+  const beforeLayout = layoutActive ? captureLayoutSnapshot(stage) : new Map<HTMLElement, DOMRect>()
 
   mutate()
   await nextTick()
@@ -150,17 +234,18 @@ async function runTextPreview(mutate: () => void) {
     hasBox: false,
   }))
 
-  const flipAnims = motion.settings.layoutEnabled && beforeLayout.size
+  const flipAnims = layoutActive && beforeLayout.size
     ? animateLayoutFlip(beforeLayout, motion.settings.layoutDuration, { root: stage })
     : []
 
+  const activeStyle = resolveTextMotionStyle(kind, motion.settings)
   let cancelBatch: (() => void) | null = null
   let maxEnd = flipAnims.length ? motion.settings.layoutDuration : 0
 
-  if (motion.settings.textStyle !== 'none' && !prefersReducedMotion()) {
+  if (activeStyle !== 'none' && !prefersReducedMotion()) {
     const runner = playTextTransitionBatch(
       textItems,
-      motion.settings.textStyle,
+      activeStyle,
       motion.settings.textDuration,
       { container: stage, fixed: false },
     )
@@ -181,29 +266,71 @@ async function runTextPreview(mutate: () => void) {
 }
 
 function previewLocaleTextMotion() {
-  void runTextPreview(() => {
+  void runTextPreview('locale', () => {
     previewLang.value = previewLang.value === 'zh' ? 'en' : 'zh'
   })
 }
 
 function previewContentTextMotion() {
-  void runTextPreview(() => {
+  void runTextPreview('content', () => {
     previewSampleIndex.value = (previewSampleIndex.value + 1) % previewSamples.length
   })
 }
 
+function previewNumberMotion() {
+  previewMetric.value += Math.floor(Math.random() * 47) + 13
+}
+
+function previewIconSwap() {
+  iconPreviewIdx.value = (iconPreviewIdx.value + 1) % iconPreviewList.length
+}
+
+function previewIconLoading() {
+  if (iconPreviewLoading.value) return
+  iconPreviewLoading.value = true
+  window.clearTimeout(iconLoadingTimer)
+  iconLoadingTimer = window.setTimeout(() => {
+    iconPreviewLoading.value = false
+    iconPreviewIdx.value = (iconPreviewIdx.value + 1) % iconPreviewList.length
+  }, 620)
+}
+
+function previewThemeTone(event: MouseEvent) {
+  const rect = (event.currentTarget as HTMLElement).getBoundingClientRect()
+  theme.toggleTone({ x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 })
+}
+
+function previewThemePalette(event: MouseEvent) {
+  const rect = (event.currentTarget as HTMLElement).getBoundingClientRect()
+  const idx = PRESETS.findIndex((item) => item.id === theme.palette)
+  const next = PRESETS[(idx + 1) % PRESETS.length]
+  theme.setAppearance(next.id, theme.tone, { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 })
+}
+
 async function previewLayoutMotion() {
   const stage = layoutStageRef.value
-  const before = stage && motion.settings.layoutEnabled ? captureLayoutSnapshot(stage) : new Map<HTMLElement, DOMRect>()
+  const layoutActive = motion.settings.layoutEnabled && motion.settings.layoutStyle !== 'none'
+  const before = stage && layoutActive ? captureLayoutSnapshot(stage) : new Map<HTMLElement, DOMRect>()
   layoutExpanded.value = !layoutExpanded.value
   await nextTick()
-  if (stage && motion.settings.layoutEnabled && before.size) {
+  if (stage && layoutActive && before.size) {
     animateLayoutFlip(before, motion.settings.layoutDuration, { root: stage })
   }
 }
 
+function previewUiPanelMotion() {
+  uiPreviewVisible.value = !uiPreviewVisible.value
+  if (uiPreviewVisible.value) uiPreviewTick.value++
+}
+
 function previewPageMotion() {
   pagePreviewIndex.value = (pagePreviewIndex.value + 1) % pageDemoCards.value.length
+}
+
+function pickPace(pace: Exclude<MotionPace, 'custom'>) {
+  motion.applyPace(pace)
+  const meta = pacePresets.value.find((item) => item.id === pace)
+  toast.show(t(`已全局应用动效节奏：${meta?.label || pace}`, `Applied global motion pace: ${meta?.label || pace}`))
 }
 
 function resetDefaults() {
@@ -213,6 +340,7 @@ function resetDefaults() {
 
 onBeforeUnmount(() => {
   clearTextPreview()
+  window.clearTimeout(iconLoadingTimer)
 })
 </script>
 
@@ -220,74 +348,144 @@ onBeforeUnmount(() => {
   <section class="wl-card wl-card-spaced">
     <div class="wl-section-head">
       <div class="wl-section-head-main">
-        <h2 class="wl-section-title">{{ t('动效配置', 'Motion settings') }}</h2>
-        <span class="wl-section-sub">{{ t('分别配置文本过渡、布局位移与页面切换效果，调整时长并即时预览。', 'Configure text transitions, layout shifts, and page transitions with live previews.') }}</span>
+        <h2 class="wl-section-title">{{ t('动效配置中心', 'Motion studio') }}</h2>
+        <span class="wl-section-sub">{{ t('一键选择全局动效节奏，或按文本、图标、主题配色、布局与页面细粒度定制过渡效果。', 'Pick a global motion pace or customize text, icon, theme, layout, UI panel, and page transitions.') }}</span>
       </div>
       <WlButton variant="text" size="sm" icon="reset" @click="resetDefaults">{{ t('恢复默认', 'Reset defaults') }}</WlButton>
     </div>
 
-    <!-- 1. Text transition -->
+    <!-- 0. Global Motion Pace Preset -->
     <div class="wl-motion-panel">
       <div class="wl-section-head">
         <div class="wl-section-head-main">
-          <h3 class="wl-form-section-title">{{ t('1. 文本动效（内容变化与语言切换）', '1. Text motion (Content & locale transitions)') }}</h3>
-          <span class="wl-section-sub">{{ t('支持笔画粒子拆散重组、柔焦溶变、滚动翻页、字符解码、逐字波浪等 7 种过渡效果，同时作用于文本变化与语言切换。', '7 transition styles including glyph-stroke particle dissolve, blur morph, slot roll, decode scramble, and character wave for both content updates and locale switches.') }}</span>
+          <h3 class="wl-form-section-title">{{ t('全局动效时长节奏（一键应用）', 'Global motion pace (applies everywhere)') }}</h3>
+          <span class="wl-section-sub">{{ t('无需逐项微调滑条，选择喜欢的全局节奏即可同步调整所有文本、图标、布局、配色与页面动效时长。', 'Set one unified timing preset for every text, icon, layout, theme, UI panel, and page transition at once.') }}</span>
+        </div>
+        <Transition name="wl-pill-pop">
+          <WlBadge v-if="motion.settings.pace === 'custom'" variant="info">{{ t('自定义时长中', 'Custom durations') }}</WlBadge>
+        </Transition>
+      </div>
+
+      <div class="wl-pace-grid" role="group" :aria-label="t('全局动效节奏', 'Global motion pace')">
+        <button
+          v-for="preset in pacePresets"
+          :key="preset.id"
+          type="button"
+          class="wl-pace-card"
+          :class="{ 'is-active': motion.settings.pace === preset.id }"
+          :aria-pressed="motion.settings.pace === preset.id"
+          @click="pickPace(preset.id)"
+        >
+          <span class="wl-pace-name">{{ preset.label }}</span>
+          <span class="wl-pace-desc">{{ preset.desc }}</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- 1. Text transition (Global override + Split Locale / Content / Number) -->
+    <div class="wl-motion-panel">
+      <div class="wl-section-head">
+        <div class="wl-section-head-main">
+          <h3 class="wl-form-section-title">{{ t('1. 文本动效（语言切换 · 动态文案 · 数值变化）', '1. Text motion (Locale · Content · Numbers)') }}</h3>
+          <span class="wl-section-sub">{{ t('支持 10 种过渡效果；可分别设置语言、文案、数值动效，或通过「全局文本动效」统一接管。', '10 styles available; configure locale, content, and number transitions separately or lock all three with Global text motion.') }}</span>
         </div>
         <div class="wl-btn-row-tight">
-          <WlButton variant="outlined" size="sm" icon="sparkles" @click="previewContentTextMotion">{{ t('文本切换预览', 'Preview text') }}</WlButton>
-          <WlButton variant="tonal" size="sm" icon="languages" @click="previewLocaleTextMotion">{{ t('中英切换预览', 'Preview locale') }}</WlButton>
+          <WlButton variant="outlined" size="sm" icon="sparkles" @click="previewContentTextMotion">{{ t('预览文案', 'Preview copy') }}</WlButton>
+          <WlButton variant="outlined" size="sm" icon="gauge" @click="previewNumberMotion">{{ t('预览数值', 'Preview number') }}</WlButton>
+          <WlButton variant="tonal" size="sm" icon="globe" @click="previewLocaleTextMotion">{{ t('预览语言', 'Preview locale') }}</WlButton>
         </div>
       </div>
 
       <div class="wl-form-grid">
         <div class="wl-field">
-          <label class="wl-field-label">{{ t('过渡样式', 'Transition style') }}</label>
+          <label class="wl-field-label">{{ t('全局文本动效（设置后将统一接管以下三项）', 'Global text override (locks all three below)') }}</label>
           <WlSelect
-            :model-value="motion.settings.textStyle"
-            :options="textStyleOptions"
-            :aria-label="t('文本动效样式', 'Text motion style')"
-            @update:model-value="motion.update({ textStyle: $event as TextMotionStyle })"
+            :model-value="motion.settings.globalTextStyle"
+            :options="globalTextStyleOptions"
+            :aria-label="t('全局文本动效', 'Global text motion')"
+            @update:model-value="motion.update({ globalTextStyle: $event as GlobalTextMotionStyle })"
           />
         </div>
         <div class="wl-field">
           <div class="wl-spread">
-            <label class="wl-field-label">{{ t('动效时长', 'Duration') }}</label>
+            <label class="wl-field-label">{{ t('文本动效时长', 'Text duration') }}</label>
             <span class="wl-motion-value wl-mono">{{ motion.settings.textDuration }} ms</span>
           </div>
           <input
             class="wl-range"
             type="range"
-            min="160"
+            min="140"
             max="920"
             step="20"
             :value="motion.settings.textDuration"
-            :disabled="motion.settings.textStyle === 'none'"
             :aria-label="t('文本动效时长', 'Text motion duration')"
             @input="motion.update({ textDuration: Number(($event.target as HTMLInputElement).value) })"
           />
         </div>
       </div>
 
-      <div class="wl-form-grid">
-        <div class="wl-field">
-          <WlSwitch
-            :model-value="motion.settings.textApplyToContent"
-            :disabled="motion.settings.textStyle === 'none'"
-            :label="t('应用于动态文本变化', 'Apply to dynamic text changes')"
-            :description="t('面包屑标题、计数摘要、状态标签等文案更新时播放文本过渡。', 'Animates breadcrumbs, counters, and status summaries when their text changes.')"
-            @update:model-value="motion.update({ textApplyToContent: $event })"
+      <div class="wl-motion-split-grid" :class="{ 'is-overridden': globalTextLocked }">
+        <div class="wl-motion-split-card">
+          <div class="wl-spread">
+            <label class="wl-field-label">{{ t('语言切换文本动效', 'Locale switch text') }}</label>
+            <WlSwitch
+              :model-value="motion.settings.textApplyToLocale"
+              :aria-label="t('启用语言切换文本动效', 'Enable locale text motion')"
+              @update:model-value="motion.update({ textApplyToLocale: $event })"
+            />
+          </div>
+          <WlSelect
+            :model-value="globalTextLocked ? (motion.settings.globalTextStyle as TextMotionStyle) : motion.settings.localeTextStyle"
+            :options="textStyleOptions"
+            size="small"
+            :disabled="globalTextLocked || !motion.settings.textApplyToLocale"
+            :aria-label="t('语言切换文本样式', 'Locale text style')"
+            @update:model-value="motion.update({ localeTextStyle: $event as TextMotionStyle })"
           />
         </div>
-        <div class="wl-field">
-          <WlSwitch
-            :model-value="motion.settings.textApplyToLocale"
-            :disabled="motion.settings.textStyle === 'none'"
-            :label="t('应用于语言切换', 'Apply to language switching')"
-            :description="t('切换中英文时为所有变化的可见文本节点播放过渡动画。', 'Animates every changed visible text node when switching languages.')"
-            @update:model-value="motion.update({ textApplyToLocale: $event })"
+
+        <div class="wl-motion-split-card">
+          <div class="wl-spread">
+            <label class="wl-field-label">{{ t('动态文案过渡动效', 'Dynamic copy text') }}</label>
+            <WlSwitch
+              :model-value="motion.settings.textApplyToContent"
+              :aria-label="t('启用动态文案动效', 'Enable dynamic copy motion')"
+              @update:model-value="motion.update({ textApplyToContent: $event })"
+            />
+          </div>
+          <WlSelect
+            :model-value="globalTextLocked ? (motion.settings.globalTextStyle as TextMotionStyle) : motion.settings.contentTextStyle"
+            :options="textStyleOptions"
+            size="small"
+            :disabled="globalTextLocked || !motion.settings.textApplyToContent"
+            :aria-label="t('动态文案样式', 'Dynamic copy style')"
+            @update:model-value="motion.update({ contentTextStyle: $event as TextMotionStyle })"
+          />
+        </div>
+
+        <div class="wl-motion-split-card">
+          <div class="wl-spread">
+            <label class="wl-field-label">{{ t('数值变化过渡动效', 'Numeric counter text') }}</label>
+            <WlSwitch
+              :model-value="motion.settings.textApplyToNumber"
+              :aria-label="t('启用数值变化动效', 'Enable number change motion')"
+              @update:model-value="motion.update({ textApplyToNumber: $event })"
+            />
+          </div>
+          <WlSelect
+            :model-value="globalTextLocked ? (motion.settings.globalTextStyle as TextMotionStyle) : motion.settings.numberTextStyle"
+            :options="textStyleOptions"
+            size="small"
+            :disabled="globalTextLocked || !motion.settings.textApplyToNumber"
+            :aria-label="t('数值变化样式', 'Number change style')"
+            @update:model-value="motion.update({ numberTextStyle: $event as TextMotionStyle })"
           />
         </div>
       </div>
+
+      <p v-if="globalTextLocked" class="wl-field-hint">
+        {{ t('当前已启用「全局文本动效」统一控制，上方三项独立下拉已置灰锁定；切换回「按下方独立配置」即可分别定制。', 'Global text override is active, locking the three individual selectors above; switch back to Custom to configure each separately.') }}
+      </p>
 
       <div ref="textStageRef" class="wl-motion-stage">
         <div class="wl-motion-stage-row">
@@ -295,28 +493,142 @@ onBeforeUnmount(() => {
             <div ref="textSampleRef" class="wl-motion-stage-title">{{ previewCopy.title }}</div>
             <div ref="textSubSampleRef" class="wl-motion-stage-sub">{{ previewCopy.sub }}</div>
           </div>
-          <WlBadge variant="primary">{{ previewCopy.chip }}</WlBadge>
+          <div class="wl-row">
+            <WlBadge variant="neutral">
+              {{ t('数值', 'Count') }}: <WlTextTransition :text="`${previewMetric} KB`" kind="number" />
+            </WlBadge>
+            <WlBadge variant="primary">{{ previewCopy.chip }}</WlBadge>
+          </div>
         </div>
       </div>
     </div>
 
-    <!-- 2. Layout transition -->
+    <!-- 2. Icon transition -->
     <div class="wl-motion-panel">
       <div class="wl-section-head">
         <div class="wl-section-head-main">
-          <h3 class="wl-form-section-title">{{ t('2. 布局动效（FLIP 位移与尺寸过渡）', '2. Layout motion (FLIP position & size transitions)') }}</h3>
-          <span class="wl-section-sub">{{ t('语言切换或文本变化导致按钮宽度、卡片高度与元素位置改变时，自动平滑过渡。', 'Smoothly interpolates element positions, pill widths, and card heights when text or locale changes.') }}</span>
+          <h3 class="wl-form-section-title">{{ t('2. 图标与按钮状态过渡动效', '2. Icon & button state transitions') }}</h3>
+          <span class="wl-section-sub">{{ t('作用于按钮图标、加载旋转切换、面包屑图标及状态图标的进入与退场过渡。', 'Applies to button icons, loading spinners, breadcrumb icons, and status glyph swaps.') }}</span>
         </div>
-        <WlButton variant="tonal" size="sm" icon="play" @click="previewLayoutMotion">{{ t('预览布局动效', 'Preview layout') }}</WlButton>
+        <div class="wl-btn-row-tight">
+          <WlButton variant="outlined" size="sm" :icon="iconPreviewList[iconPreviewIdx]" @click="previewIconSwap">{{ t('切换图标预览', 'Swap icon') }}</WlButton>
+          <WlButton variant="tonal" size="sm" icon="save" :loading="iconPreviewLoading" @click="previewIconLoading">
+            {{ iconPreviewLoading ? t('保存中…', 'Saving…') : t('预览加载过渡', 'Preview loading') }}
+          </WlButton>
+        </div>
       </div>
 
       <div class="wl-form-grid">
         <div class="wl-field">
-          <WlSwitch
-            :model-value="motion.settings.layoutEnabled"
-            :label="t('启用布局平滑过渡', 'Enable smooth layout transitions')"
-            :description="t('语言变化、收起导航和切换页签时保持自然位移与尺寸过渡。', 'Animates layout shifts and size changes smoothly on locale, rail, and tab transitions.')"
-            @update:model-value="motion.update({ layoutEnabled: $event })"
+          <label class="wl-field-label">{{ t('图标过渡样式', 'Icon transition style') }}</label>
+          <WlSelect
+            :model-value="motion.settings.iconStyle"
+            :options="iconStyleOptions"
+            :aria-label="t('图标过渡样式', 'Icon transition style')"
+            @update:model-value="motion.update({ iconStyle: $event as IconMotionStyle })"
+          />
+        </div>
+        <div class="wl-field">
+          <div class="wl-spread">
+            <label class="wl-field-label">{{ t('图标过渡时长', 'Icon duration') }}</label>
+            <span class="wl-motion-value wl-mono">{{ motion.settings.iconDuration }} ms</span>
+          </div>
+          <input
+            class="wl-range"
+            type="range"
+            min="100"
+            max="460"
+            step="20"
+            :value="motion.settings.iconDuration"
+            :disabled="motion.settings.iconStyle === 'none'"
+            :aria-label="t('图标过渡时长', 'Icon transition duration')"
+            @input="motion.update({ iconDuration: Number(($event.target as HTMLInputElement).value) })"
+          />
+        </div>
+      </div>
+
+      <div class="wl-motion-stage">
+        <div class="wl-motion-stage-row">
+          <div class="wl-row">
+            <span class="wl-kpi-icon" aria-hidden="true">
+              <Transition name="wl-icon-swap" mode="out-in">
+                <WlIcon :key="iconPreviewList[iconPreviewIdx]" :name="iconPreviewList[iconPreviewIdx]" :size="18" />
+              </Transition>
+            </span>
+            <div class="wl-motion-stage-copy">
+              <div class="wl-motion-stage-title">{{ t('图标状态实时预览', 'Live icon swap preview') }}</div>
+              <div class="wl-motion-stage-sub">{{ t(`当前图标：${iconPreviewList[iconPreviewIdx]} · 样式：${motion.settings.iconStyle}`, `Active icon: ${iconPreviewList[iconPreviewIdx]} · Style: ${motion.settings.iconStyle}`) }}</div>
+            </div>
+          </div>
+          <WlBadge variant="neutral">{{ motion.settings.iconDuration }} ms</WlBadge>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3. Theme & Day/Night transition -->
+    <div class="wl-motion-panel">
+      <div class="wl-section-head">
+        <div class="wl-section-head-main">
+          <h3 class="wl-form-section-title">{{ t('3. 配色与昼夜切换动效', '3. Theme palette & day/night transition') }}</h3>
+          <span class="wl-section-sub">{{ t('切换主题配色方案或日间/夜间模式时的全屏视图过渡效果。', 'Full-viewport reveal animation when switching color palettes or light/dark mode.') }}</span>
+        </div>
+        <div class="wl-btn-row-tight">
+          <WlButton variant="outlined" size="sm" icon="palette" @click="previewThemePalette">{{ t('预览配色切换', 'Preview palette') }}</WlButton>
+          <WlButton variant="tonal" size="sm" :icon="theme.tone === 'dark' ? 'sun' : 'moon'" @click="previewThemeTone">{{ t('预览昼夜切换', 'Preview day/night') }}</WlButton>
+        </div>
+      </div>
+
+      <div class="wl-form-grid">
+        <div class="wl-field">
+          <label class="wl-field-label">{{ t('主题过渡样式', 'Theme transition style') }}</label>
+          <WlSelect
+            :model-value="motion.settings.themeStyle"
+            :options="themeStyleOptions"
+            :aria-label="t('主题过渡样式', 'Theme transition style')"
+            @update:model-value="motion.update({ themeStyle: $event as ThemeMotionStyle })"
+          />
+        </div>
+        <div class="wl-field">
+          <div class="wl-spread">
+            <label class="wl-field-label">{{ t('主题过渡时长', 'Theme duration') }}</label>
+            <span class="wl-motion-value wl-mono">{{ motion.settings.themeDuration }} ms</span>
+          </div>
+          <input
+            class="wl-range"
+            type="range"
+            min="180"
+            max="920"
+            step="20"
+            :value="motion.settings.themeDuration"
+            :disabled="motion.settings.themeStyle === 'none'"
+            :aria-label="t('主题过渡时长', 'Theme transition duration')"
+            @input="motion.update({ themeDuration: Number(($event.target as HTMLInputElement).value) })"
+          />
+        </div>
+      </div>
+    </div>
+
+    <!-- 4. Layout & UI panel transition -->
+    <div class="wl-motion-panel">
+      <div class="wl-section-head">
+        <div class="wl-section-head-main">
+          <h3 class="wl-form-section-title">{{ t('4. 布局位移与结果面板过渡动效', '4. Layout FLIP & result panel transitions') }}</h3>
+          <span class="wl-section-sub">{{ t('控制元素重排位移、胶囊宽高变化、侧边栏折叠以及查询结果/表格/卡片浮现的过渡曲线。', 'Controls FLIP reflows, pill width/height morphs, sidebar collapse, and query result / card reveals.') }}</span>
+        </div>
+        <div class="wl-btn-row-tight">
+          <WlButton variant="outlined" size="sm" icon="layers" @click="previewUiPanelMotion">{{ t('预览结果浮现', 'Preview result card') }}</WlButton>
+          <WlButton variant="tonal" size="sm" icon="play" @click="previewLayoutMotion">{{ t('预览布局位移', 'Preview layout') }}</WlButton>
+        </div>
+      </div>
+
+      <div class="wl-form-grid">
+        <div class="wl-field">
+          <label class="wl-field-label">{{ t('布局 FLIP 曲线', 'Layout FLIP style') }}</label>
+          <WlSelect
+            :model-value="motion.settings.layoutStyle"
+            :options="layoutStyleOptions"
+            :aria-label="t('布局过渡样式', 'Layout motion style')"
+            @update:model-value="motion.update({ layoutStyle: $event as LayoutMotionStyle })"
           />
         </div>
         <div class="wl-field">
@@ -328,12 +640,38 @@ onBeforeUnmount(() => {
             class="wl-range"
             type="range"
             min="120"
-            max="560"
+            max="600"
             step="20"
             :value="motion.settings.layoutDuration"
-            :disabled="!motion.settings.layoutEnabled"
+            :disabled="motion.settings.layoutStyle === 'none'"
             :aria-label="t('布局过渡时长', 'Layout motion duration')"
             @input="motion.update({ layoutDuration: Number(($event.target as HTMLInputElement).value) })"
+          />
+        </div>
+        <div class="wl-field">
+          <label class="wl-field-label">{{ t('结果卡片 / 组件浮现样式', 'Result panel / UI reveal style') }}</label>
+          <WlSelect
+            :model-value="motion.settings.uiStyle"
+            :options="uiStyleOptions"
+            :aria-label="t('组件过渡样式', 'UI panel motion style')"
+            @update:model-value="motion.update({ uiStyle: $event as UiMotionStyle })"
+          />
+        </div>
+        <div class="wl-field">
+          <div class="wl-spread">
+            <label class="wl-field-label">{{ t('组件浮现时长', 'UI reveal duration') }}</label>
+            <span class="wl-motion-value wl-mono">{{ motion.settings.uiDuration }} ms</span>
+          </div>
+          <input
+            class="wl-range"
+            type="range"
+            min="100"
+            max="520"
+            step="20"
+            :value="motion.settings.uiDuration"
+            :disabled="motion.settings.uiStyle === 'none'"
+            :aria-label="t('组件浮现时长', 'UI reveal duration')"
+            @input="motion.update({ uiDuration: Number(($event.target as HTMLInputElement).value) })"
           />
         </div>
       </div>
@@ -343,17 +681,28 @@ onBeforeUnmount(() => {
           <span v-for="item in layoutDemoItems" :key="item.id" class="wl-badge wl-badge-neutral wl-motion-demo-pill">
             {{ item.label }}
           </span>
-          <span class="wl-badge wl-badge-primary wl-motion-demo-pill">{{ layoutExpanded ? 'EN Layout' : '中文布局' }}</span>
+          <span class="wl-badge wl-badge-primary wl-motion-demo-pill">
+            {{ layoutExpanded ? t('展开布局', 'Expanded') : t('紧凑布局', 'Compact') }}
+          </span>
         </div>
       </div>
+
+      <Transition name="wl-panel">
+        <div v-if="uiPreviewVisible" :key="uiPreviewTick" class="wl-motion-stage">
+          <div class="wl-spread">
+            <span class="wl-motion-stage-sub">{{ t('示例查询结果卡片：点击「预览结果浮现」体验面板入场与退场动画。', 'Sample result panel: click Preview result card to inspect enter and leave motion.') }}</span>
+            <WlBadge variant="success" dot>{{ t('已匹配 4 项', '4 matches') }}</WlBadge>
+          </div>
+        </div>
+      </Transition>
     </div>
 
-    <!-- 3. Page transition -->
+    <!-- 5. Page transition -->
     <div class="wl-motion-panel">
       <div class="wl-section-head">
         <div class="wl-section-head-main">
-          <h3 class="wl-form-section-title">{{ t('3. 页面过渡动效', '3. Page transition motion') }}</h3>
-          <span class="wl-section-sub">{{ t('主导航切换路由页面时的离场与入场效果。', 'Exit and enter transition when switching main routes.') }}</span>
+          <h3 class="wl-form-section-title">{{ t('5. 页面路由过渡动效', '5. Page route transitions') }}</h3>
+          <span class="wl-section-sub">{{ t('主导航切换页面时的离场与入场效果，共 7 种风格可选。', 'Exit and enter transition across main routes with 7 selectable styles.') }}</span>
         </div>
         <WlButton variant="tonal" size="sm" icon="play" @click="previewPageMotion">{{ t('预览页面过渡', 'Preview page') }}</WlButton>
       </div>
@@ -377,7 +726,7 @@ onBeforeUnmount(() => {
             class="wl-range"
             type="range"
             min="120"
-            max="560"
+            max="600"
             step="20"
             :value="motion.settings.pageDuration"
             :disabled="motion.settings.pageStyle === 'none'"

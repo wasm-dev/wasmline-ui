@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { WlBadge, WlButton, WlCheckGroup, WlEmptyState, WlErrorState, WlIcon, WlInput, WlPageHeader, WlPasswordInput, WlSelect, WlSkeleton, WlSwitch, WlTextTransition, WlVerticalTabs } from '../components/ui'
 import AotGenerationSelector from '../components/AotGenerationSelector.vue'
 import CustomPaletteDialog from '../components/CustomPaletteDialog.vue'
@@ -43,6 +43,8 @@ const defaultGenerations = ref('current')
 const defaultTargets = ref<string[]>(['pulley64', 'x86_64-linux'])
 const autoDownload = ref(true)
 const dirty = ref(false)
+const presetsJustSaved = ref(false)
+let presetsSavedTimer: number | undefined
 let applying = false
 
 const tabItems = computed(() => [
@@ -63,7 +65,12 @@ const customSeedHexes = computed(() =>
   theme.customSeeds.map((value) => `#${value.toString(16).padStart(6, '0').toUpperCase()}`),
 )
 
-watch([defaultGenerations, defaultTargets, autoDownload], () => { if (!applying) dirty.value = true }, { flush: 'sync', deep: true })
+watch([defaultGenerations, defaultTargets, autoDownload], () => {
+  if (!applying) {
+    dirty.value = true
+    presetsJustSaved.value = false
+  }
+}, { flush: 'sync', deep: true })
 
 async function load() {
   const [result] = await Promise.all([settingsTask.run(), statusTask.run(), catalogTask.run()])
@@ -114,7 +121,16 @@ async function saveUi() {
     defaultTargets: defaultTargets.value.length ? [...new Set(defaultTargets.value)] : ['pulley64', 'x86_64-linux'],
     autoDownload: autoDownload.value,
   })
-  if (result.ok) { dirty.value = false; toast.show(t('构建预设已保存到服务端', 'Build presets saved to the server')); await load() }
+  if (result.ok) {
+    dirty.value = false
+    presetsJustSaved.value = true
+    window.clearTimeout(presetsSavedTimer)
+    presetsSavedTimer = window.setTimeout(() => {
+      presetsJustSaved.value = false
+    }, 1800)
+    toast.show(t('构建预设已保存到服务端', 'Build presets saved to the server'))
+    await load()
+  }
 }
 
 function pickPalette(id: string, event: MouseEvent) {
@@ -153,6 +169,9 @@ function changeUpdateInterval(raw: string | number) {
 }
 
 onMounted(load)
+onBeforeUnmount(() => {
+  window.clearTimeout(presetsSavedTimer)
+})
 </script>
 
 <template>
@@ -222,7 +241,7 @@ onMounted(load)
         </div>
         <div class="wl-field">
           <label class="wl-field-label">
-            <WlTextTransition :text="t(`默认编译目标（Targets）· 已选 ${defaultTargets.length}`, `Default targets · ${defaultTargets.length} selected`)" />
+            {{ t('默认编译目标（Targets）· 已选 ', 'Default targets · ') }}<WlTextTransition :text="defaultTargets.length" kind="number" />{{ t(' 项', ' selected') }}
           </label>
           <WlCheckGroup v-model="defaultTargets" :options="TARGET_OPTIONS" :disabled="savingUi" show-select-all :aria-label="t('默认 targets', 'Default targets')" />
         </div>
@@ -231,7 +250,17 @@ onMounted(load)
         </div>
       </div>
       <p class="wl-info-box">{{ t('预设保存在服务端 SQLite 的 ui 设置中，不修改监听地址、密钥、离线模式或运行时配置。刷新不会覆盖未保存的选择。', 'Presets are stored in the ui setting in server SQLite and do not change listen address, keys, offline mode, or runtime configuration.') }}</p>
-      <div class="wl-form-actions"><p>{{ t('构建中心会读取这些预设。', 'Build Center reads these presets.') }}</p><WlButton variant="primary" icon="check" :loading="savingUi" @click="saveUi">{{ t('保存构建预设', 'Save build presets') }}</WlButton></div>
+      <div class="wl-form-actions">
+        <p>{{ t('构建中心会读取这些预设。', 'Build Center reads these presets.') }}</p>
+        <WlButton
+          variant="primary"
+          :icon="presetsJustSaved ? 'check' : 'save'"
+          :loading="savingUi"
+          @click="saveUi"
+        >
+          {{ savingUi ? t('保存中…', 'Saving…') : presetsJustSaved ? t('已保存', 'Saved') : t('保存构建预设', 'Save build presets') }}
+        </WlButton>
+      </div>
     </section>
 
     <MemoryCachePanel v-else-if="activeTab === 'storage'" @cleaned="load" />

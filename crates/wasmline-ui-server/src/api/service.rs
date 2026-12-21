@@ -8,7 +8,7 @@ use serde_json::{json, Value};
 use crate::app::display_url;
 use crate::config::{
     load_persisted_server_config, save_persisted_server_config, server_config_path,
-    validate_listen_endpoint,
+    validate_listen_endpoint, DEFAULT_PORT,
 };
 use crate::daemon::{self, DaemonStatus};
 use crate::state::AppState;
@@ -22,6 +22,9 @@ pub struct ServiceOverview {
     pub pid: u32,
     pub host: String,
     pub port: u16,
+    pub default_port: u16,
+    pub requested_port: u16,
+    pub port_fallback: bool,
     pub url: String,
     pub lan_enabled: bool,
     pub configured_host: String,
@@ -77,6 +80,9 @@ async fn build_overview(state: &AppState) -> ServiceOverview {
         pid: std::process::id(),
         host: state.config.host.clone(),
         port: state.config.port,
+        default_port: DEFAULT_PORT,
+        requested_port: state.config.requested_port,
+        port_fallback: state.config.requested_port != state.config.port,
         url: display_url(&state.config.host, state.config.port),
         lan_enabled: matches!(state.config.host.as_str(), "0.0.0.0" | "::"),
         configured_host,
