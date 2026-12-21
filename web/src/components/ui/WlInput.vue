@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onScopeDispose, ref, useId } from 'vue'
 import WlIcon from './WlIcon.vue'
 import { useToastStore } from '../../stores/toast'
 
@@ -41,6 +41,10 @@ const emit = defineEmits<{
 const toast = useToastStore()
 const passwordVisible = ref(false)
 const copied = ref(false)
+const errorId = `wl-input-error-${useId()}`
+let copyTimer: ReturnType<typeof setTimeout> | undefined
+let disposed = false
+onScopeDispose(() => { disposed = true; clearTimeout(copyTimer) })
 
 const effectiveType = computed(() => {
   if (props.type === 'password') return passwordVisible.value ? 'text' : 'password'
@@ -98,12 +102,14 @@ function clear() {
 
 async function copyValue() {
   const text = String(props.modelValue ?? '')
-  if (!text) return
+  if (!text || props.disabled || disposed) return
   try {
     await navigator.clipboard.writeText(text)
+    if (disposed) return
     copied.value = true
     toast.show('已复制到剪贴板')
-    window.setTimeout(() => { copied.value = false }, 1600)
+    clearTimeout(copyTimer)
+    copyTimer = setTimeout(() => { copied.value = false }, 1600)
   } catch (_) {
     toast.show('复制失败，请手动选择复制')
   }
@@ -137,6 +143,7 @@ async function copyValue() {
         :autocomplete="autocomplete"
         :aria-label="ariaLabel"
         :aria-invalid="!!error || undefined"
+        :aria-describedby="error ? errorId : undefined"
         @input="onInput"
         @blur="onBlur"
         @keyup.enter="emit('enter', modelValue)"
@@ -155,6 +162,7 @@ async function copyValue() {
         type="button"
         class="wl-input-action"
         :aria-label="copied ? '已复制' : '复制内容'"
+        :disabled="disabled"
         @click="copyValue"
       >
         <WlIcon :name="copied ? 'check' : 'copy'" :size="15" />
@@ -191,6 +199,6 @@ async function copyValue() {
         </button>
       </div>
     </div>
-    <span v-if="error" class="wl-field-error" role="alert">{{ error }}</span>
+    <span v-if="error" :id="errorId" class="wl-field-error" role="alert">{{ error }}</span>
   </div>
 </template>

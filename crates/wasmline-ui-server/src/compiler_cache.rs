@@ -1,8 +1,13 @@
-use std::io::Read;
+//! Locked compiler cache policy and installation. Asset extraction is isolated below.
+
+mod archive;
+
+use self::archive::extract_archive;
+use crate::storage::sha256_file;
+
 use std::path::{Path, PathBuf};
 
 use anyhow::{anyhow, bail, Context, Result};
-use sha2::{Digest, Sha256};
 use wasmline_ui_core::aot::CompilerAsset;
 use wasmline_ui_core::compiler::verify_compiler;
 
@@ -29,28 +34,13 @@ pub fn is_installed(config: &crate::config::Config, asset: &CompilerAsset) -> bo
     marker.is_file() && executable.is_file()
 }
 
-pub fn sha256_file(path: &Path) -> Result<String> {
-    let mut file = std::fs::File::open(path)?;
-    let mut hasher = Sha256::new();
-    let mut buffer = [0u8; 64 * 1024];
-    loop {
-        let read = file.read(&mut buffer)?;
-        if read == 0 {
-            break;
-        }
-        hasher.update(&buffer[..read]);
-    }
-    Ok(hex::encode(hasher.finalize()))
-}
-
-fn write_marker(config: &crate::config::Config, asset: &CompilerAsset, directory: &Path) -> Result<()> {
+fn write_marker(asset: &CompilerAsset, directory: &Path) -> Result<()> {
     let marker = directory.join(".wasmline-aot-compiler");
     let content = format!(
         "archiveSha256={}\nexecutableSha256={}\nbuildHost={}\n",
         asset.archive_sha256, asset.executable_sha256, asset.build_host
     );
     std::fs::write(marker, content)?;
-    let _ = config;
     Ok(())
 }
 
@@ -151,7 +141,7 @@ pub async fn install_compiler(state: &AppState, asset: &CompilerAsset) -> Result
                 bytes.len()
             );
         }
-        let archive_digest = hex::encode(Sha256::digest(&bytes));
+        let archive_digest = crate::storage::sha256_bytes(&bytes);
         if archive_digest != asset.archive_sha256 {
             bail!("Compiler archive '{}' SHA-256 mismatch.", asset.archive_name);
         }
@@ -191,7 +181,7 @@ pub async fn install_compiler(state: &AppState, asset: &CompilerAsset) -> Result
             std::fs::remove_dir_all(&destination).ok();
         }
         std::fs::rename(&staging, &destination).with_context(|| "publishing compiler cache directory")?;
-        write_marker(config, asset, &destination)?;
+        write_marker(asset, &destination)?;
         Ok(())
     }
     .await;
@@ -202,45 +192,6 @@ pub async fn install_compiler(state: &AppState, asset: &CompilerAsset) -> Result
     }
     result?;
     Ok(executable_path(config, asset))
-}
-
-fn extract_archive(archive: &Path, staging: &Path, format: &str) -> Result<()> {
-    std::fs::create_dir_all(staging)?;
-    match format {
-        "TAR_GZ" | "TAR" => {
-            let file = std::fs::File::open(archive)?;
-            if format == "TAR_GZ" {
-                let decoder = flate2::read::GzDecoder::new(file);
-                let mut archive = tar::Archive::new(decoder);
-                archive.unpack(staging)?;
-            } else {
-                let mut archive = tar::Archive::new(file);
-                archive.unpack(staging)?;
-            }
-        }
-        "ZIP" => {
-            let file = std::fs::File::open(archive)?;
-            let mut zip = zip::ZipArchive::new(file)?;
-            for index in 0..zip.len() {
-                let mut entry = zip.by_index(index)?;
-                let Some(enclosed) = entry.enclosed_name() else {
-                    bail!("zip entry escapes extraction directory");
-                };
-                let target = staging.join(enclosed);
-                if entry.is_dir() {
-                    std::fs::create_dir_all(&target)?;
-                } else {
-                    if let Some(parent) = target.parent() {
-                        std::fs::create_dir_all(parent)?;
-                    }
-                    let mut output = std::fs::File::create(&target)?;
-                    std::io::copy(&mut entry, &mut output)?;
-                }
-            }
-        }
-        other => bail!("unsupported compiler archive format '{other}'"),
-    }
-    Ok(())
 }
 
 pub fn remove_compiler(config: &crate::config::Config, asset: &CompilerAsset) -> Result<()> {
@@ -256,22 +207,4 @@ pub fn remove_compiler(config: &crate::config::Config, asset: &CompilerAsset) ->
         std::fs::remove_dir_all(&normalized)?;
     }
     Ok(())
-}
-
-pub fn directory_size(path: &Path) -> u64 {
-    fn walk(path: &Path, total: &mut u64) {
-        if let Ok(entries) = std::fs::read_dir(path) {
-            for entry in entries.flatten() {
-                let entry_path = entry.path();
-                if entry_path.is_dir() {
-                    walk(&entry_path, total);
-                } else if let Ok(meta) = entry.metadata() {
-                    *total += meta.len();
-                }
-            }
-        }
-    }
-    let mut total = 0;
-    walk(path, &mut total);
-    total
 }

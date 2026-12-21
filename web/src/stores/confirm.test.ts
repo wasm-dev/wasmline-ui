@@ -24,6 +24,27 @@ describe('confirm store', () => {
     expect(store.open).toBe(false)
   })
 
+  it('does not execute an accepted operation again after the dialog closes', async () => {
+    const store = useConfirmStore()
+    let calls = 0
+    const result = store.ask({ title: 'Once', message: 'Fixed example', onConfirm: () => { calls++ } })
+    await store.accept(); await store.accept()
+    expect(await result).toBe(true)
+    expect(calls).toBe(1)
+  })
+
+  it('does not replace an operation while it is executing', async () => {
+    const store = useConfirmStore()
+    let finish!: () => void
+    const held = new Promise<void>((resolve) => { finish = resolve })
+    const original = store.ask({ title: 'Original', message: 'Fixed example', onConfirm: () => held })
+    const accepting = store.accept()
+    expect(await store.ask({ title: 'Replacement', message: 'Fixed example' })).toBe(false)
+    expect(store.options.title).toBe('Original')
+    finish(); await accepting
+    expect(await original).toBe(true)
+  })
+
   it('handles async onConfirm busy state and surfaces error without closing', async () => {
     const store = useConfirmStore()
     const { confirm } = useConfirm()

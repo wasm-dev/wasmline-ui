@@ -1,0 +1,298 @@
+/* Shared workflow layouts, composed from the existing tokens and components. */
+.wl-skip-link { position: fixed; z-index: 500; top: var(--wl-sp-lg); left: var(--wl-sp-lg); transform: translateY(-180%); padding: var(--wl-sp-md) var(--wl-sp-lg); border-radius: var(--wl-r-pill); background: var(--wl-primary); color: var(--wl-on-primary); }
+.wl-skip-link:focus-visible { transform: translateY(0); }
+.wl-workflow-summary { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--wl-sp-xl); padding: var(--wl-sp-xl); border-radius: var(--wl-r-lg); border: 1px solid var(--wl-outline-variant); background: var(--wl-surface-container-low); }
+.wl-workflow-summary h2 { font-size: var(--wl-text-section); margin-bottom: var(--wl-sp-sm); }
+.wl-workflow-summary p { color: var(--wl-on-surface-variant); max-width: 64ch; }
+.wl-workflow-steps { display: flex; align-items: center; gap: var(--wl-sp-sm); flex-wrap: wrap; color: var(--wl-on-surface-variant); font-size: var(--wl-text-sm); }
+.wl-workflow-step { display: inline-flex; align-items: center; gap: var(--wl-sp-sm); padding: var(--wl-sp-sm) var(--wl-sp-md); border-radius: var(--wl-r-pill); background: var(--wl-surface); border: 1px solid var(--wl-outline-variant); }
+.wl-form-actions { display: flex; align-items: center; justify-content: space-between; gap: var(--wl-sp-lg); flex-wrap: wrap; padding-top: var(--wl-sp-lg); border-top: 1px solid var(--wl-outline-variant); }
+.wl-form-actions p, .wl-refresh-status { color: var(--wl-on-surface-variant); font-size: var(--wl-text-xs); }
+.wl-refresh-status { display: inline-flex; align-items: center; gap: var(--wl-sp-sm); }
+.wl-chart-single { align-self: start; }
+.wl-chart-data { margin-top: var(--wl-sp-sm); min-width: 0; }
+.wl-chart-data > summary { cursor: pointer; color: var(--wl-on-surface-variant); font-size: var(--wl-text-xs); padding: var(--wl-sp-sm) 0; }
+.wl-chart-data[open] > summary { color: var(--wl-primary); margin-bottom: var(--wl-sp-sm); }
+.wl-table-shell.is-refreshing .wl-table-wrap { opacity: .7; }
+.wl-table tr[tabindex="0"]:focus-visible { outline-offset: -3px; }
+.wl-resource-notes { display: flex; flex-wrap: wrap; gap: var(--wl-sp-md); color: var(--wl-on-surface-variant); font-size: var(--wl-text-xs); }
+.wl-form-grid .wl-field label, .wl-form-grid-4 .wl-field label { overflow-wrap: anywhere; }
+.wl-code-block, .wl-log, .wl-kv dd, .wl-page-desc { overflow-wrap: anywhere; }
+.wl-log { overscroll-behavior: contain; }
+@media (max-width: 900px) { .wl-workflow-summary { grid-template-columns: 1fr; } }
+
+/* ============================================================================
+   Domain blocks: Log, Code, KV, Info, Alert, Settings Palette, Matrix Cards
+   ============================================================================ */
+.wl-code-block {
+  position: relative;
+  background: var(--wl-surface-container-lowest);
+  border: 1px solid var(--wl-outline-variant);
+  border-radius: var(--wl-r-md);
+  padding: 14px 16px;
+  font-size: var(--wl-text-xs);
+  line-height: 19px;
+  overflow-x: auto;
+  white-space: pre;
+  color: var(--wl-on-surface);
+  font-variant-numeric: tabular-nums;
+}
+
+.wl-log {
+  background: var(--wl-log-bg);
+  color: var(--wl-log-fg);
+  border: 1px solid color-mix(in srgb, var(--wl-outline-variant) 60%, var(--wl-log-border));
+  border-radius: var(--wl-r-md);
+  padding: 14px 16px;
+  font-size: var(--wl-text-xs);
+  line-height: 20px;
+  height: 320px;
+  overflow: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-variant-numeric: tabular-nums;
+}
+
+.wl-log-empty {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--wl-log-muted);
+  font-size: var(--wl-text-sm);
+}
+
+.wl-info-box {
+  border-radius: var(--wl-r-sm);
+  padding: 11px 14px;
+  font-size: var(--wl-text-xs);
+  line-height: 19px;
+  background: var(--wl-panel-bg);
+  border: 1px solid color-mix(in srgb, var(--wl-outline-variant) 65%, transparent);
+  color: var(--wl-on-surface-variant);
+}
+
+.wl-success-box {
+  border-radius: var(--wl-r-sm);
+  padding: 12px 14px;
+  font-size: var(--wl-text-sm);
+  line-height: 20px;
+  background: var(--wl-success-bg);
+  color: var(--wl-success-fg);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.wl-alert {
+  border-radius: var(--wl-r-md);
+  padding: 12px 14px;
+  font-size: var(--wl-text-sm);
+  line-height: 20px;
+  background: var(--wl-error-container);
+  color: var(--wl-on-error-container);
+}
+
+.wl-kv {
+  margin: 0;
+  display: grid;
+  grid-template-columns: minmax(120px, 180px) minmax(0, 1fr);
+  gap: 8px 14px;
+  font-size: var(--wl-text-sm);
+  line-height: 20px;
+}
+
+.wl-kv dt {
+  color: var(--wl-on-surface-variant);
+}
+
+.wl-kv dd {
+  margin: 0;
+  color: var(--wl-on-surface);
+  word-break: break-word;
+  min-width: 0;
+}
+
+.wl-kv-cards {
+  padding: 16px 18px;
+  border-radius: var(--wl-r-sm);
+  background: var(--wl-surface);
+  border: 1px solid color-mix(in srgb, var(--wl-outline-variant) 60%, transparent);
+  gap: 10px 16px;
+}
+
+.wl-overview-summary {
+  display: grid;
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.wl-overview-features {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.wl-kv-label {
+  font-size: 11px;
+  line-height: 16px;
+  letter-spacing: 0.04em;
+  color: var(--wl-on-surface-variant);
+}
+
+.wl-overview-strings {
+  margin: 0;
+  font-size: var(--wl-text-xs);
+  line-height: 18px;
+  color: var(--wl-on-surface-variant);
+  word-break: break-all;
+}
+
+.wl-chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.wl-mono {
+  font-variant-numeric: tabular-nums;
+  word-break: break-all;
+}
+
+.wl-muted {
+  color: var(--wl-on-surface-variant);
+}
+
+.wl-break {
+  word-break: break-all;
+}
+
+/* Settings theme palette grid */
+.wl-palette-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.wl-palette-card {
+  position: relative;
+  border-radius: var(--wl-r-md);
+  border: 1.5px solid var(--wl-outline-variant);
+  padding: 12px;
+  text-align: left;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  transition: transform var(--wl-dur-fast) var(--wl-ease-product), border-color var(--wl-dur-component) var(--wl-ease-product), box-shadow var(--wl-dur-component) var(--wl-ease-product);
+}
+
+.wl-palette-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--wl-shadow-card-hover);
+}
+
+.wl-palette-card:active {
+  transform: scale(0.98);
+}
+
+.wl-palette-card.is-selected {
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--wl-primary) 28%, transparent);
+}
+
+.wl-palette-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.wl-palette-card-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.wl-palette-card-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.wl-palette-card-check {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--wl-primary);
+  color: var(--wl-on-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transform: scale(0.5);
+  transition: opacity var(--wl-dur-component) var(--wl-ease-product), transform var(--wl-dur-component) var(--wl-ease-product);
+}
+
+.wl-palette-card.is-selected .wl-palette-card-check {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.wl-palette-card-name {
+  font-size: var(--wl-text-xs);
+  line-height: 17px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Matrix detail cards */
+.wl-matrix-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 16px;
+  border-radius: var(--wl-r-md);
+  background: var(--wl-panel-bg);
+  border: 1px solid color-mix(in srgb, var(--wl-outline-variant) 75%, transparent);
+  height: 100%;
+  min-width: 0;
+  transition: border-color var(--wl-dur-exit) var(--wl-ease-product), transform var(--wl-dur-component) var(--wl-ease-product);
+}
+
+.wl-matrix-card:hover {
+  border-color: color-mix(in srgb, var(--wl-primary) 36%, var(--wl-outline-variant));
+  transform: translateY(-1px);
+}
+
+.wl-matrix-card-title {
+  font-size: var(--wl-text-body);
+  line-height: 20px;
+  color: var(--wl-on-surface);
+}
+
+.wl-matrix-profile-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  border-radius: var(--wl-r-xs);
+  background: var(--wl-surface);
+  border: 1px solid color-mix(in srgb, var(--wl-outline-variant) 65%, transparent);
+}
+
+.wl-matrix-profile-id {
+  flex: 1;
+  min-width: 0;
+  font-size: 11px;
+  line-height: 16px;
+  color: var(--wl-on-surface);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}

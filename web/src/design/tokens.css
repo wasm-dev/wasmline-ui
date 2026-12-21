@@ -1,0 +1,180 @@
+@font-face {
+  font-family: "ChillRound";
+  src: url("/fonts/ChillRoundM-SemiBold.ttf") format("truetype");
+  font-weight: 400 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  /* Stable categorical chart slots, distinct from status roles. */
+  --wl-chart-series-1: #257de0;
+  --wl-chart-series-2: #f47230;
+  --wl-chart-series-3: #00b894;
+  --wl-chart-series-4: #f2a600;
+  --wl-chart-series-5: #ee7fac;
+  --wl-chart-series-6: #008a17;
+  --wl-chart-series-7: #6a4ce2;
+  --wl-chart-series-8: #ec4647;
+  --wl-log-bg: #101614;
+  --wl-log-fg: #cbe7db;
+  --wl-log-border: #1d2b26;
+  --wl-log-muted: #88a69a;
+
+  /* Color tokens (populated dynamically by theme store) */
+  --wl-primary: #006A6B;
+  --wl-on-primary: #ffffff;
+  --wl-primary-container: #B5F0EC;
+  --wl-on-primary-container: #003E3F;
+  --wl-secondary: #4B6462;
+  --wl-on-secondary: #ffffff;
+  --wl-secondary-container: #D6E7E3;
+  --wl-on-secondary-container: #233B37;
+  --wl-tertiary: #795A30;
+  --wl-on-tertiary: #ffffff;
+  --wl-tertiary-container: #F7DEB2;
+  --wl-on-tertiary-container: #48330F;
+  --wl-background: #F7FAF9;
+  --wl-on-background: #192522;
+  --wl-surface: #ffffff;
+  --wl-on-surface: #192522;
+  --wl-surface-variant: #E2EAE7;
+  --wl-on-surface-variant: #51625C;
+  --wl-surface-container-lowest: #ffffff;
+  --wl-surface-container-low: #F0F5F3;
+  --wl-surface-container: #E9F0EE;
+  --wl-surface-container-high: #E2EAE7;
+  --wl-surface-container-highest: #DCE4E1;
+  --wl-outline: #74847D;
+  --wl-outline-variant: #D6DFD9;
+  --wl-inverse-surface: #293632;
+  --wl-inverse-on-surface: #F0F5F3;
+  --wl-inverse-primary: #78D6CF;
+  --wl-error: #ba1a1a;
+  --wl-on-error: #ffffff;
+  --wl-error-container: #ffdad6;
+  --wl-on-error-container: #410002;
+  --wl-success-bg: #d8f3de;
+  --wl-success-fg: #164b29;
+  --wl-warning-bg: #f9e9c8;
+  --wl-warning-fg: #5b3d00;
+  --wl-info-bg: #dbe8fb;
+  --wl-info-fg: #123a63;
+
+  /* 4-layer surface elevation tokens */
+  --wl-card-bg: var(--wl-surface);
+  --wl-panel-bg: var(--wl-surface-container-low);
+  --wl-control-bg: var(--wl-surface);
+  --wl-sidebar-bg: color-mix(in srgb, var(--wl-surface) 94%, var(--wl-surface-container-low));
+  --wl-shadow-card: 0 1px 2px rgba(16, 24, 22, 0.04), 0 10px 28px -14px rgba(16, 24, 22, 0.16);
+  --wl-shadow-card-hover: 0 2px 6px rgba(16, 24, 22, 0.06), 0 18px 38px -16px rgba(16, 24, 22, 0.22);
+  --wl-shadow-appbar: 0 1px 0 var(--wl-outline-variant);
+  --wl-shadow-float: 0 14px 34px rgba(0, 0, 0, 0.14), 0 3px 10px rgba(0, 0, 0, 0.08);
+  --wl-shadow-dialog: 0 24px 56px rgba(0, 0, 0, 0.22), 0 6px 16px rgba(0, 0, 0, 0.10);
+  --wl-scrim: rgba(15, 22, 20, 0.42);
+
+  /* Spacing scale */
+  --wl-sp-xs: 4px;
+  --wl-sp-sm: 8px;
+  --wl-sp-md: 12px;
+  --wl-sp-lg: 16px;
+  --wl-sp-xl: 24px;
+  --wl-sp-2xl: 32px;
+  --wl-gap-page: 24px;
+  --wl-gap-card: 16px;
+  --wl-gap-form: 14px;
+  --wl-gap-inline: 10px;
+
+  /* Radius scale:
+     --wl-r-xs: 10px  -> small tags, code inline chips, checkboxes
+     --wl-r-sm: 14px  -> controls, inputs, select items, tabs
+     --wl-r-md: 18px  -> nested panels, KPI cards, tables, dropzones, popovers
+     --wl-r-lg: 24px  -> section cards, topbar
+     --wl-r-xl: 28px  -> sidebar, dialogs, sheets
+     --wl-r-pill: 999px -> buttons, badges, switches, pills */
+  --wl-r-xs: 10px;
+  --wl-r-sm: 14px;
+  --wl-r-md: 18px;
+  --wl-r-lg: 24px;
+  --wl-r-xl: 28px;
+  --wl-r-pill: 999px;
+
+  /* Control heights & shell dimensions */
+  --wl-ctrl-h: 42px;
+  --wl-ctrl-h-sm: 34px;
+  --wl-sidebar-w: 248px;
+  --wl-sidebar-w-collapsed: 76px;
+  --wl-topbar-h: 58px;
+  --wl-sidebar-gap: 14px;
+
+  /* Typography */
+  --wl-font: "ChillRound", ui-rounded, system-ui, -apple-system, "PingFang SC", "Noto Sans SC", sans-serif;
+  --wl-text-page: 28px;
+  --wl-text-section: 16px;
+  --wl-text-body: 14px;
+  --wl-text-sm: 13px;
+  --wl-text-xs: 12px;
+
+  /* Motion */
+  --wl-ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --wl-ease-product: cubic-bezier(0.4, 0, 0.2, 1);
+  --wl-ease-decelerate: cubic-bezier(0.05, 0.7, 0.1, 1);
+  --wl-ease-nav: cubic-bezier(0.48, 0.19, 0.10, 1);
+  --wl-ease-theme-reveal: cubic-bezier(0.455, 0.03, 0.515, 0.955);
+  --wl-dur-fast: 160ms;
+  --wl-dur-exit: 180ms;
+  --wl-dur-component: 220ms;
+  --wl-dur-sidebar: 240ms;
+  --wl-dur-capsule: 260ms;
+  --wl-dur-selection: 300ms;
+  --wl-dur-replacement: 320ms;
+  --wl-dur-sheet: 400ms;
+  --wl-dur-theme-reveal: 450ms;
+  --wl-dur-spatial: 460ms;
+  --wl-dur-theme-disc: 720ms;
+  --wl-dur-spin: 850ms;
+
+  /* Glass & surface accents */
+  --wl-glass-shine: rgba(255, 255, 255, 0.65);
+  --wl-glass-edge: rgba(255, 255, 255, 0.55);
+  --wl-glass-top: color-mix(in srgb, var(--wl-surface-container-lowest) 97%, transparent);
+  --wl-glass-bottom: color-mix(in srgb, var(--wl-surface-container-low) 95%, transparent);
+  --wl-appbar: color-mix(in srgb, var(--wl-surface) 92%, var(--wl-background));
+}
+
+:root[data-tone="light"] {
+  color-scheme: light;
+}
+
+:root[data-tone="dark"] {
+  color-scheme: dark;
+  --wl-chart-series-1: #338ced;
+  --wl-chart-series-2: #e76624;
+  --wl-chart-series-3: #00a888;
+  --wl-chart-series-4: #d28e05;
+  --wl-chart-series-5: #e24d8b;
+  --wl-chart-series-6: #0aac23;
+  --wl-chart-series-7: #9887ef;
+  --wl-chart-series-8: #eb6263;
+  --wl-success-bg: #163d24;
+  --wl-success-fg: #b9ebc4;
+  --wl-warning-bg: #4a3500;
+  --wl-warning-fg: #ffdf9b;
+  --wl-info-bg: #1a3a5c;
+  --wl-info-fg: #c5ddfb;
+  --wl-card-bg: var(--wl-surface-container-low);
+  --wl-panel-bg: var(--wl-surface-container);
+  --wl-control-bg: var(--wl-surface);
+  --wl-sidebar-bg: var(--wl-surface);
+  --wl-shadow-card: 0 1px 2px rgba(0, 0, 0, 0.28), 0 6px 18px rgba(0, 0, 0, 0.16);
+  --wl-shadow-card-hover: 0 4px 12px rgba(0, 0, 0, 0.36), 0 12px 28px rgba(0, 0, 0, 0.22);
+  --wl-shadow-appbar: 0 1px 0 var(--wl-outline-variant);
+  --wl-shadow-float: 0 16px 38px rgba(0, 0, 0, 0.52), 0 4px 12px rgba(0, 0, 0, 0.30);
+  --wl-shadow-dialog: 0 28px 64px rgba(0, 0, 0, 0.64), 0 8px 20px rgba(0, 0, 0, 0.40);
+  --wl-scrim: rgba(0, 0, 0, 0.58);
+  --wl-glass-shine: rgba(255, 255, 255, 0.10);
+  --wl-glass-edge: rgba(255, 255, 255, 0.08);
+  --wl-glass-top: color-mix(in srgb, var(--wl-surface-container-high) 96%, transparent);
+  --wl-glass-bottom: color-mix(in srgb, var(--wl-surface-container) 94%, transparent);
+  --wl-appbar: color-mix(in srgb, var(--wl-surface) 90%, var(--wl-background));
+}

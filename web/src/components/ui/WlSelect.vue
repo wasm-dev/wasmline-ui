@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
 import WlIcon from './WlIcon.vue'
 
 type OptionInput = string | number | { label: string; value: string | number }
@@ -68,6 +68,7 @@ function toggle() {
 }
 
 function choose(value: string | number) {
+  if (props.disabled) return
   emit('update:modelValue', value)
   closeMenu(true)
 }
@@ -91,6 +92,7 @@ function onKeydown(event: KeyboardEvent) {
   if (event.key === 'Escape') {
     if (open.value) {
       event.preventDefault()
+      event.stopPropagation()
       closeMenu(true)
     }
     return
@@ -156,6 +158,13 @@ function onKeydown(event: KeyboardEvent) {
     }
   }
 }
+
+watch(() => props.disabled, (disabled) => { if (disabled) closeMenu() })
+watch(options, () => {
+  if (!open.value) return
+  activeIndex.value = options.value.length ? Math.max(0, Math.min(activeIndex.value, options.value.length - 1)) : -1
+  nextTick(scrollActiveIntoView)
+})
 
 onMounted(() => document.addEventListener('pointerdown', onPointerDown))
 onBeforeUnmount(() => document.removeEventListener('pointerdown', onPointerDown))

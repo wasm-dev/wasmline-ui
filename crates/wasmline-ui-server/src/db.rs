@@ -1,3 +1,12 @@
+//! Connection and unchanged schema; domain modules own SQL and row projections.
+
+pub mod analyses;
+pub mod artifacts;
+pub mod jobs;
+pub mod packages;
+pub mod settings;
+pub mod stats;
+
 use std::path::Path;
 
 use sqlx::sqlite::{SqliteConnectOptions, SqlitePoolOptions};
@@ -19,7 +28,7 @@ pub async fn connect(path: &Path) -> Result<SqlitePool, sqlx::Error> {
     Ok(pool)
 }
 
-async fn migrate(pool: &SqlitePool) -> Result<(), sqlx::Error> {
+pub(crate) async fn migrate(pool: &SqlitePool) -> Result<(), sqlx::Error> {
     let statements = [
         "CREATE TABLE IF NOT EXISTS jobs (
             id TEXT PRIMARY KEY,

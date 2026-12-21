@@ -107,6 +107,9 @@ async fn inspect_release_assets(state: &AppState, release: &Value) -> Option<Val
 }
 
 pub async fn resolve_github(state: &AppState, url_string: &str) -> Result<Value> {
+    if state.config.offline {
+        bail!("offline mode is enabled; GitHub access is disabled");
+    }
     let url = Url::parse(url_string.trim()).context("invalid GitHub URL")?;
     validate_url(&url)?;
     let host = url.host_str().unwrap_or("").to_ascii_lowercase();
@@ -225,6 +228,26 @@ pub async fn resolve_github(state: &AppState, url_string: &str) -> Result<Value>
     }))
 }
 
-pub fn _unused_anyhow_context(error: anyhow::Error) -> String {
-    format!("{error:#}")
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn offline_resolution_stops_before_any_network_request() {
+        let state = crate::state::test_state().await;
+        let error = resolve_github(&state, "https://github.com/example/repo").await.unwrap_err();
+        assert_eq!(error.to_string(), "offline mode is enabled; GitHub access is disabled");
+    }
+
+    #[test]
+    fn github_url_scheme_credentials_and_port_restrictions_remain() {
+        for value in [
+            "http://github.com/example/repo",
+            "https://user@github.com/example/repo",
+            "https://github.com:8443/example/repo",
+        ] {
+            assert!(validate_url(&Url::parse(value).unwrap()).is_err());
+        }
+        assert!(validate_url(&Url::parse("https://github.com/example/repo").unwrap()).is_ok());
+    }
 }

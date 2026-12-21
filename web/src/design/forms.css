@@ -1,0 +1,706 @@
+.wl-dropzone-wrap { position: relative; }
+.wl-dropzone.is-has-file { padding-right: calc(var(--wl-ctrl-h-sm) + var(--wl-sp-2xl)); }
+.wl-dropzone-clear { position: absolute; right: var(--wl-sp-lg); top: var(--wl-sp-2xl); }
+
+/* ============================================================================
+   Form Fields & WlInput
+   ============================================================================ */
+.wl-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.wl-field.wl-span-2 {
+  grid-column: 1 / -1;
+}
+
+.wl-field-label {
+  font-size: var(--wl-text-xs);
+  line-height: 18px;
+  color: var(--wl-on-surface-variant);
+}
+
+.wl-field-hint {
+  font-size: 11px;
+  line-height: 16px;
+  color: var(--wl-on-surface-variant);
+}
+
+.wl-field-error {
+  font-size: 11px;
+  line-height: 16px;
+  color: var(--wl-error);
+}
+
+.wl-input-root {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+  min-width: 0;
+}
+
+.wl-input-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--wl-ctrl-h);
+  padding: 0 14px;
+  border-radius: var(--wl-r-sm);
+  border: 1px solid color-mix(in srgb, var(--wl-outline-variant) 85%, transparent);
+  background: var(--wl-control-bg);
+  color: var(--wl-on-surface);
+  transition: border-color var(--wl-dur-fast) var(--wl-ease-product), box-shadow var(--wl-dur-fast) var(--wl-ease-product), background-color var(--wl-dur-fast) var(--wl-ease-product);
+}
+
+.wl-input-wrap.is-sm {
+  min-height: var(--wl-ctrl-h-sm);
+  padding: 0 10px;
+}
+
+.wl-input-wrap:hover:not(.is-disabled) {
+  border-color: color-mix(in srgb, var(--wl-primary) 45%, var(--wl-outline-variant));
+}
+
+.wl-input-wrap:focus-within:not(.is-disabled) {
+  border-color: var(--wl-primary);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--wl-primary) 16%, transparent);
+}
+
+.wl-input-wrap.is-error {
+  border-color: var(--wl-error);
+}
+
+.wl-input-wrap.is-error:focus-within {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--wl-error) 18%, transparent);
+}
+
+.wl-input-wrap.is-disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  background: var(--wl-surface-container-low);
+}
+
+.wl-input-prefix {
+  color: var(--wl-on-surface-variant);
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.wl-input-native {
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: var(--wl-on-surface);
+  font-size: var(--wl-text-sm);
+  line-height: 20px;
+  padding: 6px 0;
+  outline: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.wl-input-wrap.is-sm .wl-input-native {
+  font-size: var(--wl-text-xs);
+  padding: 4px 0;
+}
+
+.wl-input-native::placeholder {
+  color: var(--wl-on-surface-variant);
+  opacity: 0.72;
+}
+
+/* Remove native number spinners and search cancel icon */
+.wl-input-native[type="number"]::-webkit-inner-spin-button,
+.wl-input-native[type="number"]::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.wl-input-native[type="number"] {
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+
+.wl-input-native[type="search"]::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+}
+
+.wl-input-action {
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--wl-r-xs);
+  background: transparent;
+  color: var(--wl-on-surface-variant);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color var(--wl-dur-fast) var(--wl-ease-product), color var(--wl-dur-fast) var(--wl-ease-product), transform var(--wl-dur-fast) var(--wl-ease-product);
+}
+
+.wl-input-action:hover:not(:disabled) {
+  background: var(--wl-surface-container-high);
+  color: var(--wl-on-surface);
+}
+
+.wl-input-action:active:not(:disabled) {
+  transform: scale(0.92);
+}
+
+.wl-input-action:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.wl-stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-right: -4px;
+}
+
+
+/* ============================================================================
+   WlCheckbox (custom visual, no native checkbox appearance)
+   ============================================================================ */
+.wl-checkbox {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  cursor: pointer;
+  user-select: none;
+  font-size: var(--wl-text-sm);
+  line-height: 20px;
+  color: var(--wl-on-surface);
+  width: fit-content;
+}
+
+.wl-checkbox.is-disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.wl-checkbox-box {
+  position: relative;
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  border: 2px solid var(--wl-outline);
+  background: var(--wl-control-bg);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: var(--wl-on-primary);
+  transition: background-color var(--wl-dur-component) var(--wl-ease-product), border-color var(--wl-dur-component) var(--wl-ease-product), transform var(--wl-dur-fast) var(--wl-ease-product), box-shadow var(--wl-dur-fast) var(--wl-ease-product);
+}
+
+.wl-checkbox:hover:not(.is-disabled) .wl-checkbox-box {
+  border-color: var(--wl-primary);
+}
+
+.wl-checkbox:active:not(.is-disabled) .wl-checkbox-box {
+  transform: scale(0.9);
+}
+
+.wl-checkbox:focus-visible {
+  outline: none;
+}
+
+.wl-checkbox:focus-visible .wl-checkbox-box {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--wl-primary) 26%, transparent);
+  border-color: var(--wl-primary);
+}
+
+.wl-checkbox.is-checked .wl-checkbox-box,
+.wl-checkbox.is-indeterminate .wl-checkbox-box {
+  background: var(--wl-primary);
+  border-color: var(--wl-primary);
+}
+
+.wl-checkbox-icon {
+  position: absolute;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transform: scale(0.45) rotate(-14deg);
+  transition: opacity var(--wl-dur-component) var(--wl-ease-product), transform var(--wl-dur-component) var(--wl-ease-product);
+}
+
+.wl-checkbox.is-checked .wl-checkbox-icon-check {
+  opacity: 1;
+  transform: scale(1) rotate(0deg);
+}
+
+.wl-checkbox-icon-dash {
+  transform: scaleX(0.3);
+}
+
+.wl-checkbox.is-indeterminate .wl-checkbox-icon-dash {
+  opacity: 1;
+  transform: scaleX(1);
+}
+
+.wl-checkbox-text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.wl-checkbox-desc {
+  font-size: var(--wl-text-xs);
+  color: var(--wl-on-surface-variant);
+}
+
+
+/* ============================================================================
+   WlSwitch
+   ============================================================================ */
+.wl-switch-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  user-select: none;
+  width: fit-content;
+}
+
+.wl-switch-field.is-disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.wl-switch {
+  width: 48px;
+  height: 28px;
+  border-radius: var(--wl-r-pill);
+  border: 2px solid var(--wl-outline);
+  background: var(--wl-surface-container-highest);
+  position: relative;
+  cursor: pointer;
+  flex-shrink: 0;
+  padding: 0;
+  transition: background-color var(--wl-dur-component) var(--wl-ease-product), border-color var(--wl-dur-component) var(--wl-ease-product), box-shadow var(--wl-dur-fast) var(--wl-ease-product);
+}
+
+.wl-switch:disabled {
+  cursor: not-allowed;
+}
+
+.wl-switch-thumb {
+  position: absolute;
+  left: 4px;
+  top: 50%;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--wl-outline);
+  transform: translate(0, -50%) scale(0.92);
+  transition: transform var(--wl-dur-component) var(--wl-ease-product), background-color var(--wl-dur-component) var(--wl-ease-product);
+}
+
+.wl-switch.is-on {
+  background: var(--wl-primary);
+  border-color: var(--wl-primary);
+}
+
+.wl-switch.is-on .wl-switch-thumb {
+  background: var(--wl-on-primary);
+  transform: translate(20px, -50%) scale(1.12);
+}
+
+.wl-switch:active:not(:disabled) .wl-switch-thumb {
+  transform: translate(2px, -50%) scale(1.06);
+}
+
+.wl-switch.is-on:active:not(:disabled) .wl-switch-thumb {
+  transform: translate(18px, -50%) scale(1.18);
+}
+
+.wl-switch-text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  font-size: var(--wl-text-sm);
+  color: var(--wl-on-surface);
+}
+
+.wl-switch-desc {
+  font-size: var(--wl-text-xs);
+  color: var(--wl-on-surface-variant);
+}
+
+
+/* ============================================================================
+   WlCheckGroup & WlCheckCard
+   ============================================================================ */
+.wl-check-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.wl-check-group.is-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+}
+
+.wl-check-card {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 6px 12px;
+  border-radius: var(--wl-r-sm);
+  border: 1px solid var(--wl-outline-variant);
+  background: var(--wl-control-bg);
+  color: var(--wl-on-surface-variant);
+  font-size: var(--wl-text-xs);
+  line-height: 18px;
+  cursor: pointer;
+  user-select: none;
+  text-align: left;
+  transition: background-color var(--wl-dur-component) var(--wl-ease-product), border-color var(--wl-dur-component) var(--wl-ease-product), color var(--wl-dur-component) var(--wl-ease-product), transform var(--wl-dur-fast) var(--wl-ease-product), box-shadow var(--wl-dur-exit) var(--wl-ease-product);
+}
+
+.wl-check-card:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--wl-primary) 50%, var(--wl-outline-variant));
+  color: var(--wl-on-surface);
+  transform: translateY(-1px);
+}
+
+.wl-check-card:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.wl-check-card.is-checked {
+  background: var(--wl-primary-container);
+  border-color: color-mix(in srgb, var(--wl-primary) 55%, transparent);
+  color: var(--wl-on-primary-container);
+}
+
+.wl-check-card:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.wl-check-card-box {
+  width: 16px;
+  height: 16px;
+  border-radius: 5px;
+  border: 1.8px solid var(--wl-outline);
+  background: var(--wl-surface);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: var(--wl-on-primary);
+  transition: background-color var(--wl-dur-component) var(--wl-ease-product), border-color var(--wl-dur-component) var(--wl-ease-product), transform var(--wl-dur-component) var(--wl-ease-product);
+}
+
+.wl-check-card.is-checked .wl-check-card-box {
+  background: var(--wl-primary);
+  border-color: var(--wl-primary);
+}
+
+.wl-check-card-icon {
+  display: inline-flex;
+  opacity: 0;
+  transform: scale(0.45);
+  transition: opacity var(--wl-dur-component) var(--wl-ease-product), transform var(--wl-dur-component) var(--wl-ease-product);
+}
+
+.wl-check-card.is-checked .wl-check-card-icon {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.wl-check-card-body {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.wl-check-card-desc {
+  font-size: 11px;
+  opacity: 0.78;
+}
+
+
+/* ============================================================================
+   WlSelect
+   ============================================================================ */
+.wl-select {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+  display: inline-flex;
+  flex-direction: column;
+}
+
+.wl-select-sm {
+  width: auto;
+  min-width: 136px;
+}
+
+.wl-select-trigger {
+  width: 100%;
+  min-height: var(--wl-ctrl-h);
+  padding: 6px 36px 6px 14px;
+  border-radius: var(--wl-r-sm);
+  border: 1px solid color-mix(in srgb, var(--wl-outline-variant) 85%, transparent);
+  background: var(--wl-control-bg);
+  color: var(--wl-on-surface);
+  font-size: var(--wl-text-sm);
+  line-height: 20px;
+  text-align: left;
+  cursor: pointer;
+  position: relative;
+  display: flex;
+  align-items: center;
+  transition: background-color var(--wl-dur-fast) var(--wl-ease-product), border-color var(--wl-dur-fast) var(--wl-ease-product), box-shadow var(--wl-dur-fast) var(--wl-ease-product);
+}
+
+.wl-select-trigger:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--wl-primary) 45%, var(--wl-outline-variant));
+}
+
+.wl-select-trigger[aria-expanded="true"],
+.wl-select-trigger:focus-visible {
+  border-color: var(--wl-primary);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--wl-primary) 16%, transparent);
+}
+
+.wl-select-trigger:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.wl-select-sm .wl-select-trigger {
+  min-height: var(--wl-ctrl-h-sm);
+  padding: 4px 30px 4px 10px;
+  font-size: var(--wl-text-xs);
+}
+
+.wl-select-value {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wl-select-placeholder {
+  color: var(--wl-on-surface-variant);
+}
+
+.wl-select-chevron {
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-flex;
+  color: var(--wl-on-surface-variant);
+  pointer-events: none;
+  transition: transform var(--wl-dur-exit) var(--wl-ease-product);
+}
+
+.wl-select-trigger[aria-expanded="true"] .wl-select-chevron {
+  transform: translateY(-50%) rotate(180deg);
+}
+
+.wl-select-popover {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(100% + 8px);
+  z-index: 210;
+  min-width: 100%;
+  padding: 8px;
+  border-radius: var(--wl-r-md);
+  max-height: 260px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  transform-origin: top center;
+}
+
+.wl-select-option {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 12px;
+  border-radius: var(--wl-r-xs);
+  font-size: var(--wl-text-sm);
+  line-height: 18px;
+  text-align: left;
+  color: var(--wl-on-surface-variant);
+  cursor: pointer;
+  transition: background-color var(--wl-dur-fast) var(--wl-ease-product), color var(--wl-dur-fast) var(--wl-ease-product), transform var(--wl-dur-fast) var(--wl-ease-product);
+}
+
+.wl-select-option:hover,
+.wl-select-option.is-highlighted {
+  background: var(--wl-surface-container-high);
+  color: var(--wl-on-surface);
+  transform: translateX(2px);
+}
+
+.wl-select-option.is-selected {
+  background: var(--wl-primary-container);
+  color: var(--wl-on-primary-container);
+}
+
+.wl-select-empty {
+  padding: 14px 10px;
+  text-align: center;
+  font-size: var(--wl-text-xs);
+  color: var(--wl-on-surface-variant);
+}
+
+
+/* ============================================================================
+   WlFileDropzone
+   ============================================================================ */
+.wl-dropzone-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+}
+
+.wl-dropzone {
+  position: relative;
+  border: 1.5px dashed color-mix(in srgb, var(--wl-outline-variant) 90%, transparent);
+  border-radius: var(--wl-r-md);
+  padding: 26px 20px;
+  background: color-mix(in srgb, var(--wl-panel-bg) 76%, var(--wl-surface));
+  color: var(--wl-on-surface-variant);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 8px;
+  cursor: pointer;
+  transition: border-color var(--wl-dur-component) var(--wl-ease-product), background-color var(--wl-dur-component) var(--wl-ease-product), transform var(--wl-dur-fast) var(--wl-ease-product), box-shadow var(--wl-dur-component) var(--wl-ease-product);
+}
+
+.wl-dropzone:hover:not(.is-disabled) {
+  border-color: var(--wl-primary);
+  background: color-mix(in srgb, var(--wl-primary) 5%, var(--wl-panel-bg));
+}
+
+.wl-dropzone.is-dragging {
+  border-color: var(--wl-primary);
+  border-style: solid;
+  background: color-mix(in srgb, var(--wl-primary) 10%, var(--wl-panel-bg));
+  transform: scale(1.01);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--wl-primary) 14%, transparent);
+}
+
+.wl-dropzone.is-has-file {
+  border-style: solid;
+  border-color: color-mix(in srgb, var(--wl-primary) 45%, var(--wl-outline-variant));
+  background: color-mix(in srgb, var(--wl-primary-container) 24%, var(--wl-panel-bg));
+}
+
+.wl-dropzone.is-error {
+  border-color: var(--wl-error);
+}
+
+.wl-dropzone.is-disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.wl-dropzone-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.wl-dropzone-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 16px;
+  background: var(--wl-surface);
+  border: 1px solid color-mix(in srgb, var(--wl-outline-variant) 80%, transparent);
+  color: var(--wl-primary);
+  box-shadow: var(--wl-shadow-card);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform var(--wl-dur-component) var(--wl-ease-product), background-color var(--wl-dur-exit) var(--wl-ease-product);
+}
+
+.wl-dropzone.is-dragging .wl-dropzone-icon {
+  transform: translateY(-2px) scale(1.06);
+  background: var(--wl-primary-container);
+  color: var(--wl-on-primary-container);
+}
+
+.wl-dropzone-title {
+  color: var(--wl-on-surface);
+  font-size: var(--wl-text-body);
+  line-height: 20px;
+  word-break: break-word;
+}
+
+.wl-dropzone-hint {
+  font-size: var(--wl-text-xs);
+  line-height: 18px;
+  color: var(--wl-on-surface-variant);
+}
+
+.wl-dropzone-file {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  text-align: left;
+}
+
+.wl-dropzone-file-meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  flex: 1;
+}
+
+.wl-dropzone-file-info {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.wl-dropzone-file-name {
+  font-size: var(--wl-text-sm);
+  color: var(--wl-on-surface);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wl-dropzone-file-size {
+  font-size: var(--wl-text-xs);
+  color: var(--wl-on-surface-variant);
+  font-variant-numeric: tabular-nums;
+}
