@@ -18,3 +18,17 @@ pub async fn store(pool: &SqlitePool, sha256: &str, wasm_json: &str, size_json: 
     ).bind(sha256).bind(wasm_json).bind(size_json).bind(super::now_rfc3339()).execute(pool).await?;
     Ok(())
 }
+
+pub async fn stats(pool: &SqlitePool) -> Result<(i64, i64), sqlx::Error> {
+    let row = sqlx::query(
+        "SELECT COUNT(*) AS total, COALESCE(SUM(LENGTH(CAST(wasm_json AS BLOB)) + LENGTH(CAST(size_json AS BLOB))), 0) AS bytes FROM analyses",
+    )
+    .fetch_one(pool)
+    .await?;
+    Ok((row.get("total"), row.get("bytes")))
+}
+
+pub async fn clear_all(pool: &SqlitePool) -> Result<u64, sqlx::Error> {
+    let result = sqlx::query("DELETE FROM analyses").execute(pool).await?;
+    Ok(result.rows_affected())
+}

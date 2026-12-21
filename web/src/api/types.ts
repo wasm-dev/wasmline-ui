@@ -404,3 +404,36 @@ export interface ApplyUpdateResult {
   restartedService: boolean
   message: string
 }
+
+export type CleanupTarget = 'analysisCache' | 'jobInputs' | 'tempFiles' | 'compilerCache' | 'vacuumDb'
+
+export interface StorageOverview {
+  process: {
+    rssBytes: number | null
+    activeJobs: number
+    maxConcurrentJobs: number
+  }
+  database: {
+    bytes: number
+    analysisCount: number
+    analysisBytes: number
+    jobCount: number
+    activeJobCount: number
+    artifactCount: number
+    packageCount: number
+  }
+  directories: {
+    compilerCacheBytes: number
+    artifactsBytes: number
+    packagesBytes: number
+    jobInputsBytes: number
+    tempBytes: number
+  }
+}
+
+export interface CleanupResult {
+  ok: boolean
+  cleared: CleanupTarget[]
+  freedBytes: number
+  storage: StorageOverview
+}

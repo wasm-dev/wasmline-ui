@@ -10,11 +10,12 @@ import { t } from '../../i18n'
 
 export interface SidebarItem { to: string; label: string; icon: string }
 export interface SidebarGroup { id: string; label: string; items: SidebarItem[] }
-const props = defineProps<{ groups: SidebarGroup[]; collapsed: boolean; mobileOpen: boolean; id?: string }>()
+const props = defineProps<{ groups: SidebarGroup[]; collapsed: boolean; mobileOpen: boolean; id?: string; version?: string }>()
 const emit = defineEmits<{ (event: 'toggle-collapse'): void; (event: 'close-mobile'): void }>()
 const route = useRoute()
 const uid = `wl-sidebar-${useId()}`
 const sidebarId = computed(() => props.id || uid)
+const displayVersion = computed(() => props.version || (typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : ''))
 const asideRef = ref<HTMLElement | null>(null)
 const navRef = ref<HTMLElement | null>(null)
 const hoveredTooltip = ref<{ label: string; top: number } | null>(null)
@@ -48,11 +49,18 @@ watch(mobile, (value) => { hideTooltip(); if (!value && props.mobileOpen) emit('
     :role="modalOpen ? 'dialog' : undefined" :aria-modal="modalOpen ? true : undefined" :aria-label="t('主导航', 'Main navigation')"
     :inert="mobile && !mobileOpen || undefined" tabindex="-1">
     <div class="wl-sidebar-header">
-      <RouterLink to="/" class="wl-brand" :title="collapsed ? 'wasmline-ui' : undefined" :aria-label="t('wasmline-ui 总览', 'wasmline-ui overview')">
+      <RouterLink to="/" class="wl-brand" :data-wl-tooltip="collapsed ? (displayVersion ? `wasmline-ui v${displayVersion}` : 'wasmline-ui') : undefined"
+        data-wl-tooltip-placement="right" data-wl-tooltip-instant="true" :aria-label="t('wasmline-ui 总览', 'wasmline-ui overview')">
         <span class="wl-brand-mark" aria-hidden="true">
           <img src="/brand-icon.png" alt="" class="wl-brand-mark-img" width="38" height="38" />
         </span>
-        <span class="wl-brand-text"><span class="wl-brand-title">wasmline-ui</span><span class="wl-brand-sub">AOT · Matrix · Analysis</span></span>
+        <span class="wl-brand-text">
+          <span class="wl-brand-title-row">
+            <span class="wl-brand-title">wasmline-ui</span>
+            <span v-if="displayVersion" class="wl-brand-version">v{{ displayVersion }}</span>
+          </span>
+          <span class="wl-brand-sub">AOT · Matrix · Analysis</span>
+        </span>
       </RouterLink>
       <WlButton class="wl-sidebar-mobile-close" variant="icon" size="sm" icon="close" :aria-label="t('关闭导航菜单', 'Close navigation menu')" @click="emit('close-mobile')" />
     </div>
@@ -61,7 +69,7 @@ watch(mobile, (value) => { hideTooltip(); if (!value && props.mobileOpen) emit('
       <div v-for="group in groups" :key="group.id" class="wl-sidebar-group">
         <div class="wl-sidebar-group-header"><span class="wl-sidebar-group-label">{{ group.label }}</span><span class="wl-sidebar-group-divider" aria-hidden="true"></span></div>
         <RouterLink v-for="item in group.items" :key="item.to" :to="item.to" class="wl-sidebar-item" :class="{ 'is-active': isItemActive(item.to) }"
-          :aria-current="isItemActive(item.to) ? 'page' : undefined" :aria-label="item.label" :title="collapsed ? item.label : undefined"
+          :aria-current="isItemActive(item.to) ? 'page' : undefined" :aria-label="item.label"
           @mouseenter="showTooltip(item.label, $event)" @mouseleave="hideTooltip" @focus="showTooltip(item.label, $event)" @blur="hideTooltip">
           <span class="wl-sidebar-item-icon" aria-hidden="true"><WlIcon :name="item.icon" :size="18" /></span>
           <span class="wl-sidebar-item-label">{{ item.label }}</span>
@@ -71,7 +79,7 @@ watch(mobile, (value) => { hideTooltip(); if (!value && props.mobileOpen) emit('
     <div v-if="collapsed && hoveredTooltip" class="wl-sidebar-tooltip is-visible" :style="{ top: `${hoveredTooltip.top}px` }" aria-hidden="true">{{ hoveredTooltip.label }}</div>
     <div class="wl-sidebar-footer">
       <button class="wl-sidebar-toggle" type="button" :aria-expanded="!collapsed" :aria-label="collapsed ? t('展开侧边栏', 'Expand sidebar') : t('收起侧边栏', 'Collapse sidebar')"
-        :title="collapsed ? t('展开侧边栏', 'Expand sidebar') : t('收起侧边栏', 'Collapse sidebar')" @click="emit('toggle-collapse')">
+        :data-wl-tooltip="collapsed ? t('展开侧边栏', 'Expand sidebar') : undefined" data-wl-tooltip-placement="right" data-wl-tooltip-instant="true" @click="emit('toggle-collapse')">
         <span class="wl-sidebar-toggle-icon" aria-hidden="true"><WlIcon name="chevron-left" :size="16" /></span><span class="wl-sidebar-toggle-label">{{ t('收起导航', 'Collapse navigation') }}</span>
       </button>
     </div>

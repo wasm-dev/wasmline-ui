@@ -97,7 +97,8 @@ function onRowKeydown(event: KeyboardEvent, row: Record<string, any>) {
           </td></tr>
           <tr v-for="(row, index) in paged" :key="keyFor(row, index)" :class="{ 'is-clickable': clickableRows }"
             :tabindex="clickableRows ? 0 : undefined" @click="clickableRows && emit('rowClick', row)" @keydown="onRowKeydown($event, row)">
-            <td v-for="column in columns" :key="column.key" :title="column.mono ? String(cellValue(row, column) ?? '') : undefined"
+            <td v-for="column in columns" :key="column.key" :data-wl-tooltip="column.mono ? String(cellValue(row, column) ?? '') : undefined"
+              :data-wl-tooltip-mono="column.mono ? 'true' : undefined"
               :class="{ 'is-right': column.align === 'right', 'is-center': column.align === 'center', 'wl-mono': column.mono }">
               <slot :name="`cell-${column.key}`" :row="row" :value="cellValue(row, column)">{{ formatCell(row, column) }}</slot>
             </td>

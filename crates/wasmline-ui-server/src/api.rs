@@ -10,6 +10,7 @@ mod compilers;
 mod download;
 pub(crate) mod error;
 mod integrations;
+mod maintenance;
 mod manifests;
 mod settings;
 mod status;
@@ -49,6 +50,8 @@ pub fn router(state: AppState) -> Router {
         .route("/api/wlm/packages/{sha256}/download", get(manifests::package_download))
         .route("/api/github/resolve", post(integrations::github_resolve))
         .route("/api/settings", get(settings::settings_get).put(settings::settings_put))
+        .route("/api/maintenance/storage", get(maintenance::storage_overview))
+        .route("/api/maintenance/cleanup", post(maintenance::cleanup))
         .route("/api/update/check", get(update::update_check))
         .route("/api/update/apply", post(update::update_apply))
         .route_layer(middleware::from_fn_with_state(

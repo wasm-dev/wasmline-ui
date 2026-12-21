@@ -2,6 +2,7 @@
 import { computed, nextTick, ref, useId } from 'vue'
 import WlIcon from './WlIcon.vue'
 import { useSelectionIndicator } from '../../composables/useSelectionIndicator'
+import { getMotionSettings } from '../../stores/motion'
 import { readStored, writeStored } from '../../utils/storage'
 import { t } from '../../i18n'
 
@@ -13,10 +14,13 @@ const resolvedAriaLabel = computed(() => props.ariaLabel ?? t('分析视图页�
 const emit = defineEmits<{ (event: 'update:modelValue', value: string): void }>()
 const uid = useId()
 const listRef = ref<HTMLElement | null>(null)
+const contentRef = ref<HTMLElement | null>(null)
 const collapsed = ref(props.storageKey ? readStored(props.storageKey) === '1' : false)
 const transitionName = ref('wl-vtab-down')
 const activeIndex = computed(() => props.items.findIndex((item) => item.id === props.modelValue))
 const { top, height, visible } = useSelectionIndicator(listRef, '.wl-vtabs-tab.is-active', () => [props.modelValue, props.items, collapsed.value])
+let heightTimer: number | undefined
+
 function selectTab(id: string) {
   if (id === props.modelValue) return
   transitionName.value = props.items.findIndex((item) => item.id === id) >= activeIndex.value ? 'wl-vtab-down' : 'wl-vtab-up'
@@ -25,6 +29,34 @@ function selectTab(id: string) {
 function toggleCollapse() {
   collapsed.value = !collapsed.value
   if (props.storageKey) writeStored(props.storageKey, collapsed.value ? '1' : '0')
+}
+function onBeforeLeave() {
+  const container = contentRef.value
+  if (!container || !getMotionSettings().layoutEnabled) return
+  window.clearTimeout(heightTimer)
+  const h = container.getBoundingClientRect().height
+  if (h > 0) {
+    container.style.height = `${h}px`
+    container.style.overflow = 'hidden'
+  }
+}
+function onEnter(el: Element) {
+  const container = contentRef.value
+  if (!container || !getMotionSettings().layoutEnabled) return
+  const nextHeight = (el as HTMLElement).scrollHeight
+  if (nextHeight > 0) {
+    void container.offsetHeight
+    container.style.height = `${Math.max(320, nextHeight)}px`
+  }
+}
+function onAfterEnter() {
+  const container = contentRef.value
+  if (!container) return
+  window.clearTimeout(heightTimer)
+  heightTimer = window.setTimeout(() => {
+    container.style.height = ''
+    container.style.overflow = ''
+  }, getMotionSettings().layoutDuration + 40)
 }
 function onTabKeydown(event: KeyboardEvent, index: number) {
   const count = props.items.length
@@ -49,20 +81,22 @@ function onTabKeydown(event: KeyboardEvent, index: number) {
         <button v-for="(item, index) in items" :id="`${uid}-tab-${item.id}`" :key="item.id" type="button" role="tab"
           class="wl-vtabs-tab" :class="{ 'is-active': item.id === modelValue }" :aria-selected="item.id === modelValue"
           :aria-controls="`${uid}-panel-${item.id}`" :tabindex="item.id === modelValue || (activeIndex < 0 && index === 0) ? 0 : -1"
-          :aria-label="item.label" :title="item.label" @click="selectTab(item.id)" @keydown="onTabKeydown($event, index)">
-          <WlIcon v-if="item.icon" :name="item.icon" :size="16" /><span class="wl-vtabs-label">{{ item.label }}</span>
+          :aria-label="item.label" :data-wl-tooltip="collapsed ? item.label : undefined" data-wl-tooltip-placement="right" data-wl-tooltip-instant="true"
+          @click="selectTab(item.id)" @keydown="onTabKeydown($event, index)">
+          <span v-if="item.icon" class="wl-vtabs-icon" aria-hidden="true"><WlIcon :name="item.icon" :size="16" /></span>
+          <span class="wl-vtabs-label">{{ item.label }}</span>
           <span v-if="item.count !== undefined" class="wl-vtabs-count">{{ item.count }}</span>
         </button>
       </div>
       <div v-if="collapsible" class="wl-vtabs-toggle">
         <button class="wl-vtabs-toggle-btn" type="button" :aria-expanded="!collapsed" :aria-label="collapsed ? t('展开页签栏', 'Expand tab rail') : t('收起页签栏', 'Collapse tab rail')"
-          :title="collapsed ? t('展开页签栏', 'Expand tab rail') : t('收起页签栏', 'Collapse tab rail')" @click="toggleCollapse">
+          :data-wl-tooltip="collapsed ? t('展开页签栏', 'Expand tab rail') : undefined" data-wl-tooltip-placement="right" data-wl-tooltip-instant="true" @click="toggleCollapse">
           <span class="wl-vtabs-toggle-icon" aria-hidden="true"><WlIcon name="chevron-left" :size="15" /></span><span class="wl-vtabs-label">{{ t('收起栏', 'Collapse') }}</span>
         </button>
       </div>
     </div>
-    <div class="wl-vtabs-content">
-      <Transition :name="transitionName" mode="out-in">
+    <div ref="contentRef" class="wl-vtabs-content">
+      <Transition :name="transitionName" mode="out-in" @before-leave="onBeforeLeave" @enter="onEnter" @after-enter="onAfterEnter">
         <div :id="`${uid}-panel-${modelValue}`" :key="modelValue" class="wl-vtabs-pane" role="tabpanel" :aria-labelledby="`${uid}-tab-${modelValue}`">
           <slot :active="modelValue" />
         </div>

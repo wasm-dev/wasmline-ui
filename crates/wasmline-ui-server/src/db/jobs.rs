@@ -69,6 +69,13 @@ pub async fn finish(pool: &SqlitePool, job_id: &str, status: JobStatus, record: 
     Ok(())
 }
 
+pub async fn active_ids(pool: &SqlitePool) -> Result<Vec<String>, sqlx::Error> {
+    let rows = sqlx::query("SELECT id FROM jobs WHERE status IN ('queued','running')")
+        .fetch_all(pool)
+        .await?;
+    Ok(rows.into_iter().map(|row| row.get("id")).collect())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -47,10 +47,10 @@
 
 .wl-sidebar-header {
   height: 64px;
-  padding: 0 16px;
+  padding: 0 18px;
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-start;
   gap: 10px;
   border-bottom: 1px solid color-mix(in srgb, var(--wl-outline-variant) 48%, transparent);
   flex-shrink: 0;
@@ -58,8 +58,7 @@
 }
 
 .wl-sidebar.is-collapsed .wl-sidebar-header {
-  padding: 0 16px;
-  justify-content: center;
+  padding: 0 18px;
 }
 
 .wl-brand {
@@ -67,8 +66,14 @@
   align-items: center;
   gap: 11px;
   min-width: 0;
+  flex: 1;
   text-decoration: none;
   color: var(--wl-on-surface);
+  transition: gap var(--wl-dur-sidebar) var(--wl-ease-product);
+}
+
+.wl-sidebar.is-collapsed .wl-brand {
+  gap: 0;
 }
 
 .wl-brand:hover {
@@ -82,7 +87,7 @@
   background: linear-gradient(145deg, var(--wl-primary), color-mix(in srgb, var(--wl-primary) 68%, var(--wl-tertiary)));
   color: var(--wl-on-primary);
   border: 1px solid color-mix(in srgb, var(--wl-outline-variant) 55%, transparent);
-  box-shadow: 0 4px 12px -4px rgba(45, 58, 128, 0.38);
+  box-shadow: 0 4px 12px -4px rgba(14, 116, 113, 0.32);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -111,7 +116,7 @@
   opacity: 1;
   transform: translateX(0);
   transition: opacity var(--wl-dur-exit) var(--wl-ease-product), transform var(--wl-dur-sidebar) var(--wl-ease-product), max-width var(--wl-dur-sidebar) var(--wl-ease-product);
-  max-width: 160px;
+  max-width: 170px;
 }
 
 .wl-sidebar.is-collapsed .wl-brand-text {
@@ -121,10 +126,31 @@
   pointer-events: none;
 }
 
+.wl-brand-title-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
 .wl-brand-title {
   font-size: 15px;
   line-height: 20px;
   color: var(--wl-on-surface);
+}
+
+.wl-brand-version {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 7px;
+  border-radius: var(--wl-r-pill);
+  font-size: 10.5px;
+  line-height: 15px;
+  font-variant-numeric: tabular-nums;
+  background: color-mix(in srgb, var(--wl-primary-container) 78%, var(--wl-surface-container));
+  color: var(--wl-on-primary-container);
+  border: 1px solid color-mix(in srgb, var(--wl-primary) 16%, transparent);
+  flex-shrink: 0;
 }
 
 .wl-brand-sub {
@@ -166,12 +192,18 @@
 .wl-sidebar-indicator::before {
   content: "";
   position: absolute;
-  left: 0;
-  top: 7px;
-  bottom: 7px;
-  width: 3px;
+  left: 4px;
+  top: 9px;
+  bottom: 9px;
+  width: 4px;
   border-radius: var(--wl-r-pill);
-  background: var(--wl-primary);
+  background: color-mix(in srgb, var(--wl-primary) 86%, var(--wl-on-primary-container));
+  transition: left var(--wl-dur-sidebar) var(--wl-ease-product), width var(--wl-dur-sidebar) var(--wl-ease-product);
+}
+
+.wl-sidebar.is-collapsed .wl-sidebar-indicator::before {
+  left: 3px;
+  width: 3.5px;
 }
 
 .wl-sidebar-group {
@@ -183,11 +215,13 @@
 }
 
 .wl-sidebar-group-header {
+  position: relative;
   height: 24px;
   display: flex;
   align-items: center;
-  padding: 0 12px;
+  padding: 0 14px;
   overflow: hidden;
+  transition: height var(--wl-dur-sidebar) var(--wl-ease-product), padding var(--wl-dur-sidebar) var(--wl-ease-product);
 }
 
 .wl-sidebar-group-label {
@@ -201,46 +235,56 @@
 }
 
 .wl-sidebar-group-divider {
-  display: none;
-  width: 24px;
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%) scaleX(0.6);
+  width: 22px;
   height: 1px;
-  margin: 0 auto;
+  border-radius: var(--wl-r-pill);
   background: var(--wl-outline-variant);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--wl-dur-exit) var(--wl-ease-product), transform var(--wl-dur-sidebar) var(--wl-ease-product);
 }
 
 .wl-sidebar.is-collapsed .wl-sidebar-group-header {
   height: 12px;
   padding: 0;
-  justify-content: center;
 }
 
 .wl-sidebar.is-collapsed .wl-sidebar-group-label {
-  display: none;
+  opacity: 0;
+  transform: translateX(-6px);
+  pointer-events: none;
 }
 
 .wl-sidebar.is-collapsed .wl-sidebar-group-divider {
-  display: block;
+  opacity: 1;
+  transform: translate(-50%, -50%) scaleX(1);
 }
 
 .wl-sidebar-group:first-of-type .wl-sidebar-group-divider {
-  display: none;
+  opacity: 0;
 }
 
 .wl-sidebar-item {
   position: relative;
   height: 44px;
-  padding: 0 12px;
+  padding: 0 14px;
   border-radius: var(--wl-r-sm);
   display: flex;
   align-items: center;
+  justify-content: flex-start;
   gap: 12px;
+  overflow: hidden;
   color: var(--wl-on-surface-variant);
   font-size: var(--wl-text-sm);
   line-height: 20px;
   text-decoration: none;
   white-space: nowrap;
   z-index: 1;
-  transition: background-color var(--wl-dur-fast) var(--wl-ease-product), color var(--wl-dur-fast) var(--wl-ease-product), transform var(--wl-dur-fast) var(--wl-ease-product), padding var(--wl-dur-sidebar) var(--wl-ease-product);
+  transition: background-color var(--wl-dur-fast) var(--wl-ease-product), color var(--wl-dur-fast) var(--wl-ease-product), transform var(--wl-dur-fast) var(--wl-ease-product), gap var(--wl-dur-sidebar) var(--wl-ease-product);
 }
 
 .wl-sidebar-item:hover {
@@ -264,8 +308,6 @@
 }
 
 .wl-sidebar.is-collapsed .wl-sidebar-item {
-  padding: 0;
-  justify-content: center;
   gap: 0;
 }
 
@@ -276,11 +318,12 @@
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  transition: transform var(--wl-dur-component) var(--wl-ease-product);
+  transition: transform var(--wl-dur-component) var(--wl-ease-product), color var(--wl-dur-fast) var(--wl-ease-product);
 }
 
 .wl-sidebar-item.is-active .wl-sidebar-item-icon {
-  transform: scale(1.08);
+  transform: scale(1.05);
+  color: color-mix(in srgb, var(--wl-primary) 78%, var(--wl-on-primary-container));
 }
 
 .wl-sidebar-item-label {
@@ -291,14 +334,14 @@
   opacity: 1;
   transform: translateX(0);
   transition: opacity var(--wl-dur-exit) var(--wl-ease-product), transform var(--wl-dur-sidebar) var(--wl-ease-product), max-width var(--wl-dur-sidebar) var(--wl-ease-product);
-  max-width: 160px;
+  max-width: 164px;
 }
 
 .wl-sidebar.is-collapsed .wl-sidebar-item-label {
   opacity: 0;
   transform: translateX(-6px);
   max-width: 0;
-  flex: 0;
+  flex: 0 0 0;
   pointer-events: none;
 }
 
@@ -307,14 +350,17 @@
   left: calc(100% + 10px);
   top: 0;
   transform: translateY(-50%) translateX(-4px);
-  padding: 6px 10px;
-  border-radius: var(--wl-r-xs);
-  background: var(--wl-inverse-surface);
-  color: var(--wl-inverse-on-surface);
+  padding: 6px 11px;
+  border-radius: var(--wl-r-sm);
+  background: linear-gradient(155deg, var(--wl-glass-top), var(--wl-glass-bottom) 65%);
+  border: 1px solid color-mix(in srgb, var(--wl-outline-variant) 75%, var(--wl-glass-edge));
+  color: var(--wl-on-surface);
   font-size: var(--wl-text-xs);
-  line-height: 16px;
+  line-height: 17px;
   white-space: nowrap;
   box-shadow: var(--wl-shadow-float);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
   pointer-events: none;
   opacity: 0;
   z-index: 220;
@@ -335,7 +381,7 @@
 .wl-sidebar-toggle {
   width: 100%;
   height: 40px;
-  padding: 0 12px;
+  padding: 0 13px;
   border-radius: var(--wl-r-sm);
   border: 1px solid transparent;
   background: transparent;
@@ -343,11 +389,12 @@
   font-size: var(--wl-text-xs);
   display: flex;
   align-items: center;
+  justify-content: flex-start;
   gap: 10px;
   cursor: pointer;
   white-space: nowrap;
   overflow: hidden;
-  transition: background-color var(--wl-dur-fast) var(--wl-ease-product), color var(--wl-dur-fast) var(--wl-ease-product), border-color var(--wl-dur-fast) var(--wl-ease-product);
+  transition: background-color var(--wl-dur-fast) var(--wl-ease-product), color var(--wl-dur-fast) var(--wl-ease-product), border-color var(--wl-dur-fast) var(--wl-ease-product), gap var(--wl-dur-sidebar) var(--wl-ease-product);
 }
 
 .wl-sidebar-toggle:hover {
@@ -356,12 +403,12 @@
 }
 
 .wl-sidebar.is-collapsed .wl-sidebar-toggle {
-  padding: 0;
-  justify-content: center;
   gap: 0;
 }
 
 .wl-sidebar-toggle-icon {
+  width: 22px;
+  height: 22px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -781,4 +828,85 @@
   box-shadow: inset 0 1px 0 var(--wl-glass-shine), var(--wl-shadow-float);
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
+}
+
+/* Top-right Magpie-style update pill (only shown when update available) */
+.wl-update-trigger {
+  height: 38px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 13px;
+  border-radius: var(--wl-r-pill);
+  border: 1px solid color-mix(in srgb, var(--wl-primary) 34%, transparent);
+  background: color-mix(in srgb, var(--wl-primary-container) 88%, var(--wl-surface));
+  color: var(--wl-on-primary-container);
+  font-size: var(--wl-text-xs);
+  line-height: 18px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color var(--wl-dur-fast) var(--wl-ease-product), border-color var(--wl-dur-fast) var(--wl-ease-product), transform var(--wl-dur-fast) var(--wl-ease-product), box-shadow var(--wl-dur-exit) var(--wl-ease-product);
+}
+
+.wl-update-trigger:hover {
+  background: var(--wl-primary-container);
+  border-color: var(--wl-primary);
+  transform: translateY(-1px);
+  box-shadow: 0 6px 14px -6px color-mix(in srgb, var(--wl-primary) 42%, transparent);
+}
+
+.wl-update-trigger:active {
+  transform: scale(0.96);
+}
+
+.wl-update-trigger-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--wl-primary);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--wl-primary) 20%, transparent);
+  flex-shrink: 0;
+}
+
+/* Page viewport top & bottom scroll edge fade veils */
+.wl-scroll-fade-top {
+  position: fixed;
+  top: 0;
+  left: var(--wl-shell-offset);
+  right: 0;
+  height: calc(var(--wl-sidebar-gap) + var(--wl-topbar-h) + 34px);
+  z-index: 92;
+  pointer-events: none;
+  background: linear-gradient(
+    to bottom,
+    var(--wl-background) 0%,
+    var(--wl-background) 58%,
+    color-mix(in srgb, var(--wl-background) 84%, transparent) 74%,
+    color-mix(in srgb, var(--wl-background) 38%, transparent) 88%,
+    transparent 100%
+  );
+  transition: left var(--wl-dur-sidebar) var(--wl-ease-product);
+}
+
+.wl-scroll-fade-bottom {
+  position: fixed;
+  bottom: 0;
+  left: var(--wl-shell-offset);
+  right: 0;
+  height: 46px;
+  z-index: 92;
+  pointer-events: none;
+  opacity: 0;
+  background: linear-gradient(
+    to top,
+    var(--wl-background) 0%,
+    color-mix(in srgb, var(--wl-background) 86%, transparent) 30%,
+    color-mix(in srgb, var(--wl-background) 42%, transparent) 66%,
+    transparent 100%
+  );
+  transition: left var(--wl-dur-sidebar) var(--wl-ease-product), opacity 220ms var(--wl-ease-product);
+}
+
+.wl-scroll-fade-bottom.is-visible {
+  opacity: 1;
 }

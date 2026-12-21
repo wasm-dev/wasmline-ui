@@ -52,7 +52,7 @@ function clear() { if (!props.disabled) { localError.value = ''; emit('update:mo
       <input ref="fileInput" class="wl-dropzone-input" type="file" :accept="accept" :disabled="disabled" tabindex="-1" aria-hidden="true" @change="inputChange" />
       <div v-if="modelValue" class="wl-dropzone-file">
         <div class="wl-dropzone-file-meta"><span class="wl-dropzone-icon"><WlIcon :name="icon" :size="20" /></span>
-          <div class="wl-dropzone-file-info"><span class="wl-dropzone-file-name" :title="modelValue.name">{{ modelValue.name }}</span><span class="wl-dropzone-file-size">{{ formatBytes(modelValue.size) }} · {{ t('可更换文件', 'Click to replace') }}</span></div>
+          <div class="wl-dropzone-file-info"><span class="wl-dropzone-file-name" :data-wl-tooltip="modelValue.name" data-wl-tooltip-truncated="true">{{ modelValue.name }}</span><span class="wl-dropzone-file-size">{{ formatBytes(modelValue.size) }} · {{ t('可更换文件', 'Click to replace') }}</span></div>
         </div>
       </div>
       <template v-else><span class="wl-dropzone-icon"><WlIcon :name="icon" :size="20" /></span><span class="wl-dropzone-title">{{ dragging ? t('松开以选择文件', 'Release to select file') : resolvedTitle }}</span><span v-if="hint" :id="`${uid}-hint`" class="wl-dropzone-hint">{{ hint }}</span></template>

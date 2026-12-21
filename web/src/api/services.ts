@@ -1,8 +1,9 @@
 import { deleteJson, downloadBlob, getJson, postJson, putJson, uploadForm } from './client'
 import type {
-  AnalysisReport, ApplyUpdateResult, Artifact, BuildJob, BuildRequest, CatalogResponse, CompilerAsset, CompilerList,
-  GitHubResult, ManifestInspection, ManifestInspectResponse, ManifestPackage, MatrixEntry,
-  ServiceStatus, SettingsResponse, SignedManifest, SignManifestRequest, UiPreferences, UpdateCheckResult,
+  AnalysisReport, ApplyUpdateResult, Artifact, BuildJob, BuildRequest, CatalogResponse, CleanupResult,
+  CleanupTarget, CompilerAsset, CompilerList, GitHubResult, ManifestInspection, ManifestInspectResponse,
+  ManifestPackage, MatrixEntry, ServiceStatus, SettingsResponse, SignedManifest, SignManifestRequest,
+  StorageOverview, UiPreferences, UpdateCheckResult,
 } from './types'
 
 const segment = encodeURIComponent
@@ -67,6 +68,10 @@ export const api = {
   settings: {
     get: (signal?: AbortSignal) => getJson<SettingsResponse>('/api/settings', { signal }),
     save: (preferences: UiPreferences, signal?: AbortSignal) => putJson('/api/settings', preferences, { signal }),
+  },
+  maintenance: {
+    storage: (signal?: AbortSignal) => getJson<StorageOverview>('/api/maintenance/storage', { signal }),
+    cleanup: (targets: CleanupTarget[], signal?: AbortSignal) => postJson<CleanupResult>('/api/maintenance/cleanup', { targets }, { signal }),
   },
   health: (signal?: AbortSignal) => getJson<{ status: string; service: string; version: string }>('/api/health', { signal }),
   update: {

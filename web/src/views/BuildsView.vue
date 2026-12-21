@@ -3,6 +3,7 @@ import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { WlBadge, WlButton, WlCheckGroup, WlCheckbox, WlErrorState, WlFileDropzone, WlInput,
   WlNumberInput, WlPageHeader, WlSelect, WlTable, WlVerticalTabs, type TableColumn } from '../components/ui'
+import AotGenerationSelector from '../components/AotGenerationSelector.vue'
 import { api } from '../api/services'
 import { useAsyncTask } from '../composables/useAsyncTask'
 import { usePolling } from '../composables/usePolling'
@@ -65,7 +66,7 @@ usePolling(loadJobs, 3000, () => activeCount.value > 0 && !loading.value)
             <div class="wl-field"><label class="wl-field-label">{{ t('执行模型', 'Execution model') }}</label><WlSelect :model-value="executionModel" :options="['CORE_WASM', 'COMPONENT_MODEL']" :aria-label="t('执行模型', 'Execution model')" :disabled="submitting" @update:model-value="setModel" /></div>
             <div class="wl-field"><label class="wl-field-label">{{ t('调用协议', 'Invocation protocol') }}</label><WlSelect :model-value="invocationProtocol" :options="protocolOptions" :aria-label="t('调用协议', 'Invocation protocol')" :disabled="submitting" @update:model-value="setProtocol" /></div>
             <div class="wl-field"><label class="wl-field-label">{{ t('导出名（可选）', 'Export name (optional)') }}</label><WlInput v-model="exportName" :aria-label="t('导出名', 'Export name')" :placeholder="t('例如 run / service', 'e.g. run / service')" clearable :disabled="submitting" /></div>
-            <div class="wl-field"><label class="wl-field-label">AOT generations</label><WlInput v-model="generations" aria-label="AOT generations" :placeholder="t('current 或 current, latest', 'current or current, latest')" :disabled="submitting" /></div>
+            <div class="wl-field wl-span-2"><label class="wl-field-label">AOT generations</label><AotGenerationSelector v-model="generations" aria-label="AOT generations" :disabled="submitting" /></div>
           </div>
           <p class="wl-field-hint">{{ t('Generation 和 Profile 由服务端 catalog 解析；不会修改已发布的兼容历史。', 'Generations and Profiles are resolved by the server catalog; published compatibility history is never modified.') }}</p>
         </div>

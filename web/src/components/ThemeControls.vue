@@ -2,9 +2,11 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId } from 'vue'
 import { WlIcon } from './ui'
 import { PRESETS, schemeFor, useThemeStore } from '../stores/theme'
+import { useUpdateStore } from '../stores/update'
 import { locale, setLocale, t, type Locale } from '../i18n'
 
 const theme = useThemeStore()
+const update = useUpdateStore()
 const uid = useId()
 const paletteOpen = ref(false)
 const paletteRoot = ref<HTMLElement | null>(null)
@@ -97,6 +99,18 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', outside))
 
 <template>
   <div class="wl-theme-controls">
+    <button
+      v-if="update.hasUpdate && update.info"
+      class="wl-update-trigger"
+      type="button"
+      :aria-label="t(`发现新版本 v${update.info.latestVersion}，查看更新内容`, `Update available: v${update.info.latestVersion}, view changelog`)"
+      :data-wl-tooltip="t(`可更新至 v${update.info.latestVersion}，点击查看更新内容`, `Update to v${update.info.latestVersion}, click to view changelog`)"
+      @click="update.openDialog"
+    >
+      <span class="wl-update-trigger-dot" aria-hidden="true"></span>
+      <WlIcon name="arrow-up" :size="15" />
+      <span class="wl-update-trigger-label">{{ t('更新', 'Update') }} v{{ update.info.latestVersion }}</span>
+    </button>
     <div ref="paletteRoot" class="wl-palette-menu">
       <button ref="paletteTrigger" class="wl-palette-trigger" type="button" aria-haspopup="menu" :aria-expanded="paletteOpen"
         :aria-controls="`${uid}-palette`" :aria-label="t('选择主题配色', 'Choose color theme')" @click="paletteOpen ? closePalette() : showPalette()" @keydown="paletteKeydown">
@@ -122,7 +136,7 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', outside))
     </div>
     <div ref="localeRoot" class="wl-locale-menu">
       <button ref="localeTrigger" class="wl-locale-trigger" type="button" aria-haspopup="menu" :aria-expanded="localeOpen"
-        :aria-controls="`${uid}-locale`" :aria-label="t('切换语言', 'Switch language')" :title="t('切换语言', 'Switch language')"
+        :aria-controls="`${uid}-locale`" :aria-label="t('切换语言', 'Switch language')" :data-wl-tooltip="t('切换语言', 'Switch language')"
         @click="localeOpen ? closeLocale() : showLocale()" @keydown="localeKeydown">
         <WlIcon name="languages" :size="17" />
       </button>

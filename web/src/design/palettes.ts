@@ -24,10 +24,10 @@ export const PRESETS: PalettePreset[] = [
 ]
 
 const BASE_LIGHT: Record<string, string> = {
-  primary: '#006A6B', onPrimary: '#FFFFFF',
-  primaryContainer: '#B5F0EC', onPrimaryContainer: '#003E3F',
+  primary: '#0E7471', onPrimary: '#FFFFFF',
+  primaryContainer: '#DCF2EF', onPrimaryContainer: '#155452',
   secondary: '#4B6462', onSecondary: '#FFFFFF',
-  secondaryContainer: '#D6E7E3', onSecondaryContainer: '#233B37',
+  secondaryContainer: '#DFECE9', onSecondaryContainer: '#2A433F',
   tertiary: '#795A30', onTertiary: '#FFFFFF',
   tertiaryContainer: '#F7DEB2', onTertiaryContainer: '#48330F',
   background: '#F7FAF9', onBackground: '#192522',
@@ -37,14 +37,14 @@ const BASE_LIGHT: Record<string, string> = {
   surfaceContainer: '#E9F0EE', surfaceContainerHigh: '#E2EAE7',
   surfaceContainerHighest: '#DCE4E1',
   outline: '#74847D', outlineVariant: '#D6DFD9',
-  inverseSurface: '#293632', inverseOnSurface: '#F0F5F3', inversePrimary: '#78D6CF',
+  inverseSurface: '#293632', inverseOnSurface: '#F0F5F3', inversePrimary: '#7FD1CA',
   error: '#BA1A1A', onError: '#FFFFFF',
   errorContainer: '#FFDAD6', onErrorContainer: '#410002',
 }
 
 const BASE_DARK: Record<string, string> = {
-  primary: '#78D6CF', onPrimary: '#003735',
-  primaryContainer: '#00514E', onPrimaryContainer: '#A4F0E9',
+  primary: '#7FD1CA', onPrimary: '#0B3A38',
+  primaryContainer: '#1B4341', onPrimaryContainer: '#C5EFEA',
   secondary: '#B4CDC4', onSecondary: '#20352E',
   secondaryContainer: '#374B43', onSecondaryContainer: '#D6E7E3',
   tertiary: '#E8C188', onTertiary: '#432C0B',
@@ -56,7 +56,7 @@ const BASE_DARK: Record<string, string> = {
   surfaceContainer: '#1E2924', surfaceContainerHigh: '#28342E',
   surfaceContainerHighest: '#334039',
   outline: '#7F9288', outlineVariant: '#344A40',
-  inverseSurface: '#E1ECE7', inverseOnSurface: '#293632', inversePrimary: '#006A6B',
+  inverseSurface: '#E1ECE7', inverseOnSurface: '#293632', inversePrimary: '#0E7471',
   error: '#FFB4AB', onError: '#690005',
   errorContainer: '#93000A', onErrorContainer: '#FFDAD6',
 }

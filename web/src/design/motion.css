@@ -50,6 +50,24 @@
   will-change: clip-path, opacity, filter, transform;
 }
 
+.wl-locale-ghost.is-local {
+  position: absolute;
+  z-index: 4;
+}
+
+.wl-locale-particle-canvas {
+  position: fixed;
+  inset: 0;
+  z-index: 262;
+  pointer-events: none;
+}
+
+.wl-locale-particle-canvas.is-local {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+}
+
 @keyframes wl-vt-expand {
   from { --wl-vt-r: 0px; }
   to { --wl-vt-r: var(--wl-vt-cover); }
@@ -98,13 +116,19 @@
 /* ============================================================================
    Vue Transitions
    ============================================================================ */
-/* Page route transition */
+/* Page route transition (default: slide-up, configurable via data-page-motion) */
 .wl-page-enter-active {
-  transition: opacity 260ms var(--wl-ease-decelerate), transform 320ms var(--wl-ease-product);
+  transition:
+    opacity var(--wl-dur-page-enter) var(--wl-ease-decelerate),
+    transform var(--wl-dur-page-enter) var(--wl-ease-product),
+    filter var(--wl-dur-page-enter) var(--wl-ease-product);
 }
 
 .wl-page-leave-active {
-  transition: opacity 170ms var(--wl-ease-product), transform 170ms var(--wl-ease-product);
+  transition:
+    opacity var(--wl-dur-page-leave) var(--wl-ease-product),
+    transform var(--wl-dur-page-leave) var(--wl-ease-product),
+    filter var(--wl-dur-page-leave) var(--wl-ease-product);
 }
 
 .wl-page-enter-from {
@@ -115,6 +139,57 @@
 .wl-page-leave-to {
   opacity: 0;
   transform: translateY(-8px) scale(0.996);
+}
+
+:root[data-page-motion="fade"] .wl-page-enter-from,
+:root[data-page-motion="fade"] .wl-page-leave-to {
+  transform: none;
+}
+
+:root[data-page-motion="scale"] .wl-page-enter-from {
+  opacity: 0;
+  transform: scale(0.965);
+}
+
+:root[data-page-motion="scale"] .wl-page-leave-to {
+  opacity: 0;
+  transform: scale(1.015);
+}
+
+:root[data-page-motion="blur"] .wl-page-enter-from {
+  opacity: 0;
+  filter: blur(6px);
+  transform: translateY(6px);
+}
+
+:root[data-page-motion="blur"] .wl-page-leave-to {
+  opacity: 0;
+  filter: blur(4px);
+  transform: translateY(-4px);
+}
+
+:root[data-page-motion="none"] .wl-page-enter-active,
+:root[data-page-motion="none"] .wl-page-leave-active {
+  transition-duration: 1ms;
+}
+
+:root[data-page-motion="none"] .wl-page-enter-from,
+:root[data-page-motion="none"] .wl-page-leave-to {
+  opacity: 1;
+  transform: none;
+  filter: none;
+}
+
+/* Custom design-h5 tooltip transition */
+.wl-tooltip-enter-active,
+.wl-tooltip-leave-active {
+  transition: opacity 150ms var(--wl-ease-decelerate), transform 170ms var(--wl-ease-product);
+}
+
+.wl-tooltip-enter-from,
+.wl-tooltip-leave-to {
+  opacity: 0;
+  transform: translateY(4px) scale(0.96);
 }
 
 /* Popover transition (Select & Palette menu) */

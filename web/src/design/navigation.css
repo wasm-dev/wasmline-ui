@@ -19,18 +19,19 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: 10px;
-  border-radius: var(--wl-r-md);
-  background: color-mix(in srgb, var(--wl-panel-bg) 82%, var(--wl-surface));
-  border: 1px solid color-mix(in srgb, var(--wl-outline-variant) 70%, transparent);
+  padding: 12px;
+  border-radius: var(--wl-r-lg);
+  background: var(--wl-card-bg);
+  border: 1px solid color-mix(in srgb, var(--wl-outline-variant) 72%, transparent);
   box-shadow: var(--wl-shadow-card);
+  transition: background-color var(--wl-dur-exit) var(--wl-ease-product), border-color var(--wl-dur-exit) var(--wl-ease-product);
 }
 
 .wl-vtabs-list {
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 4px;
 }
 
 .wl-vtabs-indicator {
@@ -39,11 +40,15 @@
   right: 0;
   top: 0;
   border-radius: var(--wl-r-sm);
-  background: var(--wl-primary-container);
+  background: color-mix(in srgb, var(--wl-primary-container) 78%, var(--wl-surface));
   pointer-events: none;
   z-index: 0;
   opacity: 0;
-  transition: transform var(--wl-dur-sidebar) var(--wl-ease-product), height var(--wl-dur-sidebar) var(--wl-ease-product), opacity var(--wl-dur-exit) var(--wl-ease-product);
+  transition: transform var(--wl-dur-sidebar) var(--wl-ease-product), height var(--wl-dur-sidebar) var(--wl-ease-product), opacity var(--wl-dur-exit) var(--wl-ease-product), background-color var(--wl-dur-exit) var(--wl-ease-product);
+}
+
+[data-tone="dark"] .wl-vtabs-indicator {
+  background: color-mix(in srgb, var(--wl-primary-container) 82%, var(--wl-surface-container-high));
 }
 
 .wl-vtabs-indicator.is-visible {
@@ -53,19 +58,25 @@
 .wl-vtabs-indicator::before {
   content: "";
   position: absolute;
-  left: 0;
-  top: 7px;
-  bottom: 7px;
-  width: 3px;
+  left: 4px;
+  top: 9px;
+  bottom: 9px;
+  width: 4px;
   border-radius: var(--wl-r-pill);
-  background: var(--wl-primary);
+  background: color-mix(in srgb, var(--wl-primary) 86%, var(--wl-on-primary-container));
+  transition: left var(--wl-dur-sidebar) var(--wl-ease-product), width var(--wl-dur-sidebar) var(--wl-ease-product);
+}
+
+.wl-vtabs.is-collapsed .wl-vtabs-indicator::before {
+  left: 3px;
+  width: 3.5px;
 }
 
 .wl-vtabs-tab {
   position: relative;
   z-index: 1;
   height: 42px;
-  padding: 0 12px;
+  padding: 0 10px;
   border: 0;
   border-radius: var(--wl-r-sm);
   background: transparent;
@@ -73,16 +84,18 @@
   font-size: var(--wl-text-sm);
   display: flex;
   align-items: center;
+  justify-content: flex-start;
   gap: 10px;
+  overflow: hidden;
   cursor: pointer;
   text-align: left;
   white-space: nowrap;
-  transition: background-color var(--wl-dur-fast) var(--wl-ease-product), color var(--wl-dur-fast) var(--wl-ease-product);
+  transition: background-color var(--wl-dur-fast) var(--wl-ease-product), color var(--wl-dur-fast) var(--wl-ease-product), gap var(--wl-dur-sidebar) var(--wl-ease-product);
 }
 
 .wl-vtabs-tab:hover {
   color: var(--wl-on-surface);
-  background: color-mix(in srgb, var(--wl-surface-container-high) 70%, transparent);
+  background: color-mix(in srgb, var(--wl-surface-container-high) 65%, transparent);
 }
 
 .wl-vtabs-tab.is-active {
@@ -90,9 +103,21 @@
   background: transparent;
 }
 
-.wl-vtabs.is-collapsed .wl-vtabs-tab {
-  padding: 0;
+.wl-vtabs-icon {
+  width: 18px;
+  height: 18px;
+  display: inline-flex;
+  align-items: center;
   justify-content: center;
+  flex-shrink: 0;
+  transition: transform var(--wl-dur-component) var(--wl-ease-product), color var(--wl-dur-fast) var(--wl-ease-product);
+}
+
+.wl-vtabs-tab.is-active .wl-vtabs-icon {
+  color: color-mix(in srgb, var(--wl-primary) 78%, var(--wl-on-primary-container));
+}
+
+.wl-vtabs.is-collapsed .wl-vtabs-tab {
   gap: 0;
 }
 
@@ -102,8 +127,9 @@
   overflow: hidden;
   text-overflow: ellipsis;
   opacity: 1;
-  transition: opacity var(--wl-dur-exit) var(--wl-ease-product), max-width var(--wl-dur-sidebar) var(--wl-ease-product);
-  max-width: 130px;
+  transform: translateX(0);
+  transition: opacity var(--wl-dur-exit) var(--wl-ease-product), transform var(--wl-dur-sidebar) var(--wl-ease-product), max-width var(--wl-dur-sidebar) var(--wl-ease-product);
+  max-width: 132px;
 }
 
 .wl-vtabs-count {
@@ -111,35 +137,40 @@
   line-height: 16px;
   padding: 1px 6px;
   border-radius: var(--wl-r-pill);
-  background: color-mix(in srgb, var(--wl-surface) 75%, transparent);
+  background: color-mix(in srgb, var(--wl-surface-container) 82%, transparent);
   color: var(--wl-on-surface-variant);
   font-variant-numeric: tabular-nums;
+  transition: opacity var(--wl-dur-exit) var(--wl-ease-product), max-width var(--wl-dur-sidebar) var(--wl-ease-product), padding var(--wl-dur-sidebar) var(--wl-ease-product);
+  max-width: 48px;
+  overflow: hidden;
 }
 
 .wl-vtabs-tab.is-active .wl-vtabs-count {
-  background: color-mix(in srgb, var(--wl-primary) 18%, transparent);
+  background: color-mix(in srgb, var(--wl-primary) 16%, transparent);
   color: var(--wl-on-primary-container);
 }
 
 .wl-vtabs.is-collapsed .wl-vtabs-label,
 .wl-vtabs.is-collapsed .wl-vtabs-count {
   opacity: 0;
+  transform: translateX(-6px);
   max-width: 0;
+  flex: 0 0 0;
   padding: 0;
   overflow: hidden;
   pointer-events: none;
 }
 
 .wl-vtabs-toggle {
-  margin-top: 4px;
-  padding-top: 6px;
-  border-top: 1px solid color-mix(in srgb, var(--wl-outline-variant) 70%, transparent);
+  margin-top: 2px;
+  padding-top: 8px;
+  border-top: 1px solid color-mix(in srgb, var(--wl-outline-variant) 58%, transparent);
 }
 
 .wl-vtabs-toggle-btn {
   width: 100%;
   height: 36px;
-  padding: 0 12px;
+  padding: 0 10px;
   border: 0;
   border-radius: var(--wl-r-sm);
   background: transparent;
@@ -147,9 +178,12 @@
   font-size: var(--wl-text-xs);
   display: flex;
   align-items: center;
+  justify-content: flex-start;
   gap: 8px;
+  overflow: hidden;
   cursor: pointer;
-  transition: background-color var(--wl-dur-fast) var(--wl-ease-product), color var(--wl-dur-fast) var(--wl-ease-product);
+  white-space: nowrap;
+  transition: background-color var(--wl-dur-fast) var(--wl-ease-product), color var(--wl-dur-fast) var(--wl-ease-product), gap var(--wl-dur-sidebar) var(--wl-ease-product);
 }
 
 .wl-vtabs-toggle-btn:hover {
@@ -158,13 +192,16 @@
 }
 
 .wl-vtabs.is-collapsed .wl-vtabs-toggle-btn {
-  padding: 0;
-  justify-content: center;
   gap: 0;
 }
 
 .wl-vtabs-toggle-icon {
+  width: 18px;
+  height: 18px;
   display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
   transition: transform var(--wl-dur-sidebar) var(--wl-ease-product);
 }
 
@@ -175,6 +212,7 @@
 .wl-vtabs-content {
   min-width: 0;
   min-height: 320px;
+  transition: height var(--wl-dur-layout) var(--wl-ease-product);
 }
 
 .wl-vtabs-pane {

@@ -22,14 +22,14 @@
   --wl-log-muted: #88a69a;
 
   /* Color tokens (populated dynamically by theme store) */
-  --wl-primary: #006A6B;
+  --wl-primary: #0E7471;
   --wl-on-primary: #ffffff;
-  --wl-primary-container: #B5F0EC;
-  --wl-on-primary-container: #003E3F;
+  --wl-primary-container: #DCF2EF;
+  --wl-on-primary-container: #155452;
   --wl-secondary: #4B6462;
   --wl-on-secondary: #ffffff;
-  --wl-secondary-container: #D6E7E3;
-  --wl-on-secondary-container: #233B37;
+  --wl-secondary-container: #DFECE9;
+  --wl-on-secondary-container: #2A433F;
   --wl-tertiary: #795A30;
   --wl-on-tertiary: #ffffff;
   --wl-tertiary-container: #F7DEB2;
@@ -124,7 +124,10 @@
   --wl-dur-fast: 160ms;
   --wl-dur-exit: 180ms;
   --wl-dur-component: 220ms;
-  --wl-dur-sidebar: 240ms;
+  --wl-dur-sidebar: 260ms;
+  --wl-dur-layout: 260ms;
+  --wl-dur-page-enter: 280ms;
+  --wl-dur-page-leave: 170ms;
   --wl-dur-capsule: 260ms;
   --wl-dur-selection: 300ms;
   --wl-dur-replacement: 320ms;

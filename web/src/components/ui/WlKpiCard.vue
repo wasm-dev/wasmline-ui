@@ -26,11 +26,12 @@ withDefaults(
     <div
       class="wl-kpi-value"
       :class="{ 'is-sm': size === 'sm', 'is-mono wl-mono': size === 'mono' }"
-      :title="title || (value !== undefined && value !== null ? String(value) : undefined)"
+      :data-wl-tooltip="title || (value !== undefined && value !== null ? String(value) : undefined)"
+      :data-wl-tooltip-truncated="title ? undefined : 'true'"
     >
       <slot name="value">{{ value ?? '—' }}</slot>
     </div>
-    <div class="wl-kpi-sub" :class="{ 'is-wrap': wrapSub }" :title="sub">
+    <div class="wl-kpi-sub" :class="{ 'is-wrap': wrapSub }" :data-wl-tooltip="sub || undefined" data-wl-tooltip-truncated="true">
       <slot name="sub">{{ sub || '\u00A0' }}</slot>
     </div>
   </div>

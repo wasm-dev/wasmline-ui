@@ -17,6 +17,7 @@
 .wl-dialog-panel {
   width: 100%;
   max-width: 460px;
+  max-height: calc(100vh - 40px);
   background: var(--wl-surface);
   border: 1px solid color-mix(in srgb, var(--wl-outline-variant) 75%, transparent);
   border-radius: var(--wl-r-xl);
@@ -24,6 +25,10 @@
   display: flex;
   flex-direction: column;
   overflow: hidden;
+}
+
+.wl-dialog-panel.is-wide {
+  max-width: 640px;
 }
 
 .wl-dialog-header {
@@ -71,10 +76,12 @@
   padding: 4px 20px 18px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
   font-size: var(--wl-text-body);
   line-height: 22px;
   color: var(--wl-on-surface-variant);
+  overflow-y: auto;
+  min-height: 0;
 }
 
 .wl-dialog-detail {
@@ -321,4 +328,27 @@
 
 .wl-toast-close:hover {
   background: color-mix(in srgb, var(--wl-inverse-on-surface) 14%, transparent);
+}
+
+/* ============================================================================
+   Design-H5 Custom Floating Tooltip
+   ============================================================================ */
+.wl-tooltip-float {
+  position: fixed;
+  z-index: 320;
+  max-width: min(380px, calc(100vw - 24px));
+  padding: 7px 12px;
+  border-radius: var(--wl-r-sm);
+  color: var(--wl-on-surface);
+  font-size: var(--wl-text-xs);
+  line-height: 18px;
+  word-break: break-word;
+  white-space: pre-wrap;
+  pointer-events: none;
+  user-select: none;
+}
+
+.wl-tooltip-float.is-mono {
+  font-variant-numeric: tabular-nums;
+  word-break: break-all;
 }

@@ -44,6 +44,7 @@ async fn every_registered_api_except_health_requires_the_token() {
         ("POST", "/api/wlm/inspect"), ("POST", "/api/wlm/sign"), ("GET", "/api/wlm/packages"),
         ("GET", "/api/wlm/packages/digest/download"), ("POST", "/api/github/resolve"),
         ("GET", "/api/settings"), ("PUT", "/api/settings"),
+        ("GET", "/api/maintenance/storage"), ("POST", "/api/maintenance/cleanup"),
         ("GET", "/api/update/check"), ("POST", "/api/update/apply"),
     ];
     for (method, path) in routes {
@@ -208,4 +209,52 @@ async fn update_endpoints_respect_offline_mode() {
         .unwrap();
     assert_eq!(apply.status(), StatusCode::BAD_REQUEST);
     assert!(json_body(apply).await["error"].as_str().unwrap().contains("offline"));
+}
+
+#[tokio::test]
+async fn maintenance_storage_and_cleanup_clear_analysis_cache_and_reject_bad_targets() {
+    let state = test_state().await;
+    db::analyses::store(&state.pool, &"a".repeat(64), "{\"ok\":true}", "{\"totalBytes\":8}")
+        .await
+        .unwrap();
+    let app = router(state.clone());
+
+    let storage_resp = app
+        .clone()
+        .oneshot(request("GET", "/api/maintenance/storage", Body::empty(), None, true))
+        .await
+        .unwrap();
+    assert_eq!(storage_resp.status(), StatusCode::OK);
+    let storage_json = json_body(storage_resp).await;
+    assert_eq!(storage_json["database"]["analysisCount"], 1);
+    assert!(storage_json["database"]["analysisBytes"].as_i64().unwrap() > 0);
+
+    let bad = app
+        .clone()
+        .oneshot(request(
+            "POST",
+            "/api/maintenance/cleanup",
+            Body::from(json!({ "targets": ["unknownTarget"] }).to_string()),
+            Some("application/json"),
+            true,
+        ))
+        .await
+        .unwrap();
+    assert_eq!(bad.status(), StatusCode::BAD_REQUEST);
+
+    let cleanup_resp = app
+        .oneshot(request(
+            "POST",
+            "/api/maintenance/cleanup",
+            Body::from(json!({ "targets": ["analysisCache", "vacuumDb"] }).to_string()),
+            Some("application/json"),
+            true,
+        ))
+        .await
+        .unwrap();
+    assert_eq!(cleanup_resp.status(), StatusCode::OK);
+    let body = json_body(cleanup_resp).await;
+    assert_eq!(body["ok"], true);
+    assert_eq!(body["storage"]["database"]["analysisCount"], 0);
+    assert!(body["freedBytes"].as_u64().unwrap() > 0);
 }
