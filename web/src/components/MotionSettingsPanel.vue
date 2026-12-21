@@ -49,6 +49,33 @@ const uiPreviewVisible = ref(true)
 const uiPreviewTick = ref(1)
 
 const pagePreviewIndex = ref(0)
+const customGlobalMs = ref(motion.settings.textDuration)
+let selectPreviewTimer: number | undefined
+
+function scheduleSelectPreview(run: () => void) {
+  window.clearTimeout(selectPreviewTimer)
+  // Wait for WlSelect popover close transition (~180ms) to finish before playing preview.
+  selectPreviewTimer = window.setTimeout(() => {
+    selectPreviewTimer = undefined
+    run()
+  }, 220)
+}
+
+function applyCustomGlobalDuration(raw: number) {
+  const base = Math.max(120, Math.min(920, Math.round(raw)))
+  customGlobalMs.value = base
+  motion.update({
+    pace: 'custom',
+    textDuration: base,
+    layoutDuration: Math.max(110, Math.min(600, Math.round(base * 0.76))),
+    pageDuration: Math.max(110, Math.min(600, Math.round(base * 0.82))),
+    iconDuration: Math.max(100, Math.min(460, Math.round(base * 0.56))),
+    themeDuration: Math.max(180, Math.min(920, Math.round(base * 1.2))),
+    uiDuration: Math.max(100, Math.min(520, Math.round(base * 0.68))),
+  })
+  previewContentTextMotion()
+  void previewLayoutMotion()
+}
 
 watch(locale, (next) => {
   previewLang.value = next === 'en' ? 'en' : 'zh'
@@ -330,9 +357,9 @@ function previewPageMotion() {
   pagePreviewIndex.value = (pagePreviewIndex.value + 1) % pageDemoCards.value.length
 }
 
-// Auto-preview immediately whenever user selects any pace preset or motion style!
 function pickPace(pace: Exclude<MotionPace, 'custom'>) {
   motion.applyPace(pace)
+  customGlobalMs.value = motion.settings.textDuration
   const meta = pacePresets.value.find((item) => item.id === pace)
   toast.show(t(`已全局应用动效节奏：${meta?.label || pace}`, `Applied global motion pace: ${meta?.label || pace}`))
   previewContentTextMotion()
@@ -342,54 +369,57 @@ function pickPace(pace: Exclude<MotionPace, 'custom'>) {
 
 function onGlobalTextStyleChange(val: string | number) {
   motion.update({ globalTextStyle: val as GlobalTextMotionStyle })
-  previewContentTextMotion()
-  previewNumberMotion()
+  scheduleSelectPreview(() => {
+    previewContentTextMotion()
+    previewNumberMotion()
+  })
 }
 
 function onLocaleTextStyleChange(val: string | number) {
   motion.update({ localeTextStyle: val as TextMotionStyle })
-  previewLocaleTextMotion()
+  scheduleSelectPreview(previewLocaleTextMotion)
 }
 
 function onContentTextStyleChange(val: string | number) {
   motion.update({ contentTextStyle: val as TextMotionStyle })
-  previewContentTextMotion()
+  scheduleSelectPreview(previewContentTextMotion)
 }
 
 function onNumberTextStyleChange(val: string | number) {
   motion.update({ numberTextStyle: val as TextMotionStyle })
-  previewNumberMotion()
+  scheduleSelectPreview(previewNumberMotion)
 }
 
 function onIconStyleChange(val: string | number) {
   motion.update({ iconStyle: val as IconMotionStyle })
-  previewIconSwap()
+  scheduleSelectPreview(previewIconSwap)
 }
 
 function onThemeStyleChange(val: string | number) {
   motion.update({ themeStyle: val as ThemeMotionStyle })
   if (val !== 'none') {
-    previewThemePalette()
+    scheduleSelectPreview(() => previewThemePalette())
   }
 }
 
 function onLayoutStyleChange(val: string | number) {
   motion.update({ layoutStyle: val as LayoutMotionStyle })
-  void previewLayoutMotion()
+  scheduleSelectPreview(() => { void previewLayoutMotion() })
 }
 
 function onUiStyleChange(val: string | number) {
   motion.update({ uiStyle: val as UiMotionStyle })
-  previewUiPanelMotion()
+  scheduleSelectPreview(previewUiPanelMotion)
 }
 
 function onPageStyleChange(val: string | number) {
   motion.update({ pageStyle: val as PageMotionStyle })
-  previewPageMotion()
+  scheduleSelectPreview(previewPageMotion)
 }
 
 function resetDefaults() {
   motion.reset()
+  customGlobalMs.value = motion.settings.textDuration
   toast.show(t('动效配置已恢复默认', 'Motion settings restored to defaults'))
   previewContentTextMotion()
   void previewLayoutMotion()
@@ -398,6 +428,7 @@ function resetDefaults() {
 onBeforeUnmount(() => {
   clearTextPreview()
   window.clearTimeout(iconLoadingTimer)
+  window.clearTimeout(selectPreviewTimer)
 })
 </script>
 
@@ -437,6 +468,26 @@ onBeforeUnmount(() => {
           <span class="wl-pace-desc">{{ preset.desc }}</span>
         </button>
       </div>
+
+      <div class="wl-pace-custom-row">
+        <span class="wl-field-label">{{ t('自定义全局基准时长（自动按比例应用到全部动效）', 'Custom global base duration (scales all motions proportionally)') }}</span>
+        <div class="wl-row-nowrap">
+          <input
+            class="wl-motion-ms-input wl-mono"
+            type="number"
+            min="120"
+            max="920"
+            step="10"
+            :value="customGlobalMs"
+            :aria-label="t('自定义全局基准时长（毫秒）', 'Custom global base duration (ms)')"
+            @change="applyCustomGlobalDuration(Number(($event.target as HTMLInputElement).value))"
+          />
+          <span class="wl-section-sub wl-mono">ms</span>
+          <WlButton variant="outlined" size="sm" @click="applyCustomGlobalDuration(customGlobalMs)">
+            {{ t('全局应用', 'Apply all') }}
+          </WlButton>
+        </div>
+      </div>
     </div>
 
     <!-- 1. Text transition -->
@@ -466,7 +517,19 @@ onBeforeUnmount(() => {
         <div class="wl-field">
           <div class="wl-spread">
             <label class="wl-field-label">{{ t('文本动效时长', 'Text duration') }}</label>
-            <span class="wl-motion-value wl-mono">{{ motion.settings.textDuration }} ms</span>
+            <label class="wl-motion-ms-wrap">
+              <input
+                class="wl-motion-ms-input wl-mono"
+                type="number"
+                min="140"
+                max="920"
+                step="10"
+                :value="motion.settings.textDuration"
+                :aria-label="t('输入文本动效时长', 'Enter text duration')"
+                @change="motion.update({ textDuration: Number(($event.target as HTMLInputElement).value) })"
+              />
+              <span class="wl-motion-value wl-mono">ms</span>
+            </label>
           </div>
           <WlSlider
             :model-value="motion.settings.textDuration"
@@ -586,7 +649,20 @@ onBeforeUnmount(() => {
         <div class="wl-field">
           <div class="wl-spread">
             <label class="wl-field-label">{{ t('图标过渡时长', 'Icon duration') }}</label>
-            <span class="wl-motion-value wl-mono">{{ motion.settings.iconDuration }} ms</span>
+            <label class="wl-motion-ms-wrap">
+              <input
+                class="wl-motion-ms-input wl-mono"
+                type="number"
+                min="100"
+                max="460"
+                step="10"
+                :value="motion.settings.iconDuration"
+                :disabled="motion.settings.iconStyle === 'none'"
+                :aria-label="t('输入图标过渡时长', 'Enter icon duration')"
+                @change="motion.update({ iconDuration: Number(($event.target as HTMLInputElement).value) })"
+              />
+              <span class="wl-motion-value wl-mono">ms</span>
+            </label>
           </div>
           <WlSlider
             :model-value="motion.settings.iconDuration"
@@ -644,7 +720,20 @@ onBeforeUnmount(() => {
         <div class="wl-field">
           <div class="wl-spread">
             <label class="wl-field-label">{{ t('主题过渡时长', 'Theme duration') }}</label>
-            <span class="wl-motion-value wl-mono">{{ motion.settings.themeDuration }} ms</span>
+            <label class="wl-motion-ms-wrap">
+              <input
+                class="wl-motion-ms-input wl-mono"
+                type="number"
+                min="180"
+                max="920"
+                step="10"
+                :value="motion.settings.themeDuration"
+                :disabled="motion.settings.themeStyle === 'none'"
+                :aria-label="t('输入主题过渡时长', 'Enter theme duration')"
+                @change="motion.update({ themeDuration: Number(($event.target as HTMLInputElement).value) })"
+              />
+              <span class="wl-motion-value wl-mono">ms</span>
+            </label>
           </div>
           <WlSlider
             :model-value="motion.settings.themeDuration"
@@ -685,7 +774,20 @@ onBeforeUnmount(() => {
         <div class="wl-field">
           <div class="wl-spread">
             <label class="wl-field-label">{{ t('布局过渡时长', 'Layout duration') }}</label>
-            <span class="wl-motion-value wl-mono">{{ motion.settings.layoutDuration }} ms</span>
+            <label class="wl-motion-ms-wrap">
+              <input
+                class="wl-motion-ms-input wl-mono"
+                type="number"
+                min="120"
+                max="600"
+                step="10"
+                :value="motion.settings.layoutDuration"
+                :disabled="motion.settings.layoutStyle === 'none'"
+                :aria-label="t('输入布局过渡时长', 'Enter layout duration')"
+                @change="motion.update({ layoutDuration: Number(($event.target as HTMLInputElement).value) })"
+              />
+              <span class="wl-motion-value wl-mono">ms</span>
+            </label>
           </div>
           <WlSlider
             :model-value="motion.settings.layoutDuration"
@@ -709,7 +811,20 @@ onBeforeUnmount(() => {
         <div class="wl-field">
           <div class="wl-spread">
             <label class="wl-field-label">{{ t('组件浮现时长', 'UI reveal duration') }}</label>
-            <span class="wl-motion-value wl-mono">{{ motion.settings.uiDuration }} ms</span>
+            <label class="wl-motion-ms-wrap">
+              <input
+                class="wl-motion-ms-input wl-mono"
+                type="number"
+                min="100"
+                max="520"
+                step="10"
+                :value="motion.settings.uiDuration"
+                :disabled="motion.settings.uiStyle === 'none'"
+                :aria-label="t('输入组件浮现时长', 'Enter UI duration')"
+                @change="motion.update({ uiDuration: Number(($event.target as HTMLInputElement).value) })"
+              />
+              <span class="wl-motion-value wl-mono">ms</span>
+            </label>
           </div>
           <WlSlider
             :model-value="motion.settings.uiDuration"
@@ -767,7 +882,20 @@ onBeforeUnmount(() => {
         <div class="wl-field">
           <div class="wl-spread">
             <label class="wl-field-label">{{ t('页面过渡时长', 'Page duration') }}</label>
-            <span class="wl-motion-value wl-mono">{{ motion.settings.pageDuration }} ms</span>
+            <label class="wl-motion-ms-wrap">
+              <input
+                class="wl-motion-ms-input wl-mono"
+                type="number"
+                min="120"
+                max="600"
+                step="10"
+                :value="motion.settings.pageDuration"
+                :disabled="motion.settings.pageStyle === 'none'"
+                :aria-label="t('输入页面过渡时长', 'Enter page duration')"
+                @change="motion.update({ pageDuration: Number(($event.target as HTMLInputElement).value) })"
+              />
+              <span class="wl-motion-value wl-mono">ms</span>
+            </label>
           </div>
           <WlSlider
             :model-value="motion.settings.pageDuration"

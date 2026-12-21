@@ -56,6 +56,20 @@ impl Default for UpdateTaskProgress {
     }
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CompilerDownloadProgress {
+    pub key: String,
+    pub archive_name: String,
+    pub build_host: String,
+    pub status: String,
+    pub downloaded_bytes: u64,
+    pub total_bytes: u64,
+    pub speed_bytes_per_sec: u64,
+    pub percent: f64,
+    pub error: Option<String>,
+}
+
 #[derive(Clone)]
 pub struct AppState {
     pub config: Arc<Config>,
@@ -70,10 +84,12 @@ pub struct AppState {
     pub stopping: Arc<AtomicBool>,
     pub shutdown_notify: Arc<Notify>,
     pub restart_requested: Arc<AtomicBool>,
+    pub handoff_to_daemon: Arc<AtomicBool>,
     pub restart_endpoint: Arc<Mutex<Option<(String, u16)>>>,
     pub restart_executable: Arc<Mutex<Option<PathBuf>>>,
     pub update_progress: Arc<Mutex<UpdateTaskProgress>>,
     pub update_cancel: Arc<AtomicBool>,
+    pub compiler_downloads: Arc<Mutex<HashMap<String, CompilerDownloadProgress>>>,
     pub started_at: DateTime<Utc>,
 }
 
@@ -102,10 +118,12 @@ impl AppState {
             stopping: Arc::new(AtomicBool::new(false)),
             shutdown_notify: Arc::new(Notify::new()),
             restart_requested: Arc::new(AtomicBool::new(false)),
+            handoff_to_daemon: Arc::new(AtomicBool::new(false)),
             restart_endpoint: Arc::new(Mutex::new(None)),
             restart_executable: Arc::new(Mutex::new(None)),
             update_progress: Arc::new(Mutex::new(UpdateTaskProgress::default())),
             update_cancel: Arc::new(AtomicBool::new(false)),
+            compiler_downloads: Arc::new(Mutex::new(HashMap::new())),
             started_at: Utc::now(),
         })
     }
@@ -142,10 +160,12 @@ pub(crate) async fn test_state() -> AppState {
         stopping: Arc::new(AtomicBool::new(false)),
         shutdown_notify: Arc::new(Notify::new()),
         restart_requested: Arc::new(AtomicBool::new(false)),
+        handoff_to_daemon: Arc::new(AtomicBool::new(false)),
         restart_endpoint: Arc::new(Mutex::new(None)),
         restart_executable: Arc::new(Mutex::new(None)),
         update_progress: Arc::new(Mutex::new(UpdateTaskProgress::default())),
         update_cancel: Arc::new(AtomicBool::new(false)),
+        compiler_downloads: Arc::new(Mutex::new(HashMap::new())),
         started_at: Utc::now(),
     }
 }

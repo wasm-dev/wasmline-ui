@@ -226,8 +226,6 @@ pub async fn service_daemon(
             let (host, port, _) =
                 validate_listen_endpoint(&target_host, target_port).map_err(ApiError::bad_request)?;
             let _ = save_persisted_server_config(&state.config.data_dir, &host, port);
-            // If this standalone process already holds the same port, enable the unit without
-            // conflicting bind, otherwise install and start right away.
             let same_endpoint_as_standalone =
                 !current.running_under_daemon && host == state.config.host && port == state.config.port;
             let unit_path = daemon::install_service(
@@ -238,23 +236,30 @@ pub async fn service_daemon(
             )
             .map_err(|error| ApiError::bad_request(format!("{error:#}")))?;
 
+            if same_endpoint_as_standalone {
+                // Seamlessly hand off the listen port from this foreground process to the newly installed daemon.
+                let handoff_state = state.clone();
+                tokio::spawn(async move {
+                    tokio::time::sleep(std::time::Duration::from_millis(320)).await;
+                    handoff_state.handoff_to_daemon.store(true, Ordering::SeqCst);
+                    handoff_state.shutdown_notify.notify_one();
+                });
+                return Ok(Json(json!({
+                    "ok": true,
+                    "action": "install",
+                    "restarting": true,
+                    "handoff": true,
+                    "message": format!("Installed user service ({}) and handing off {host}:{port} to background daemon…", unit_path.display()),
+                    "daemon": daemon::inspect_status(),
+                })));
+            }
+
             let updated = daemon::inspect_status();
-            let message = if same_endpoint_as_standalone {
-                format!(
-                    "Installed user service ({}) for {host}:{port} and enabled autostart. Stop the foreground server or start the service after closing this instance to switch to background mode.",
-                    unit_path.display()
-                )
-            } else {
-                format!(
-                    "Installed and started user service ({}) for {host}:{port}",
-                    unit_path.display()
-                )
-            };
             Ok(Json(json!({
                 "ok": true,
                 "action": "install",
                 "restarting": false,
-                "message": message,
+                "message": format!("Installed and started user service ({}) for {host}:{port}", unit_path.display()),
                 "daemon": updated,
             })))
         }
@@ -287,9 +292,22 @@ pub async fn service_daemon(
         }
         "start" => {
             if !current.running_under_daemon && target_host == state.config.host && target_port == state.config.port {
-                return Err(ApiError::bad_request(format!(
-                    "Current foreground server is already listening on {target_host}:{target_port}. Stop the foreground server first (or switch to a different port) before starting the background service."
-                )));
+                // Seamlessly release the foreground listener and start the installed daemon on the same port.
+                let _ = daemon::sync_unit_if_installed(&target_host, target_port, &state.config.wasmline_home);
+                let handoff_state = state.clone();
+                tokio::spawn(async move {
+                    tokio::time::sleep(std::time::Duration::from_millis(320)).await;
+                    handoff_state.handoff_to_daemon.store(true, Ordering::SeqCst);
+                    handoff_state.shutdown_notify.notify_one();
+                });
+                return Ok(Json(json!({
+                    "ok": true,
+                    "action": "start",
+                    "restarting": true,
+                    "handoff": true,
+                    "message": format!("Handing off {target_host}:{target_port} from foreground server to background daemon…"),
+                    "daemon": current,
+                })));
             }
             tokio::task::spawn_blocking(daemon::start_service)
                 .await

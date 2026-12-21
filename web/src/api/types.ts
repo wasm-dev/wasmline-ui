@@ -81,6 +81,18 @@ export interface CompilerList {
   offline: boolean
 }
 
+export interface CompilerDownloadProgress {
+  key: string
+  archiveName: string
+  buildHost: string
+  status: string
+  downloadedBytes: number
+  totalBytes: number
+  speedBytesPerSec: number
+  percent: number
+  error?: string | null
+}
+
 export interface BuildRequest {
   executionModel: ExecutionModel
   invocationProtocol: InvocationProtocol

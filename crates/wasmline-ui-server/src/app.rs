@@ -160,6 +160,14 @@ pub(crate) async fn run_server(mut config: Config) -> Result<()> {
         })
         .await?;
     drop(_runtime_files);
+    if state.handoff_to_daemon.load(std::sync::atomic::Ordering::SeqCst) {
+        tracing::info!("handing off listen port to background user daemon");
+        if let Err(error) = crate::daemon::start_service() {
+            tracing::error!(?error, "failed to start background daemon during handoff");
+            return Err(error);
+        }
+        return Ok(());
+    }
     if state.restart_requested.load(std::sync::atomic::Ordering::SeqCst) {
         let override_endpoint = state.restart_endpoint.lock().await.clone();
         let override_exe = state.restart_executable.lock().await.clone();

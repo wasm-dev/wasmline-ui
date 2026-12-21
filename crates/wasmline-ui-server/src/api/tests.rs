@@ -34,7 +34,7 @@ async fn every_registered_api_except_health_requires_the_token() {
     let app = router(test_state().await);
     let routes = [
         ("GET", "/api/status"), ("GET", "/api/catalog"), ("POST", "/api/catalog/validate"),
-        ("GET", "/api/profiles"), ("GET", "/api/compilers"),
+        ("GET", "/api/profiles"), ("GET", "/api/compilers"), ("GET", "/api/compilers/downloads"),
         ("POST", "/api/compilers/profile/install"), ("DELETE", "/api/compilers/profile"), ("GET", "/api/matrix"),
         ("GET", "/api/builds"), ("POST", "/api/builds"), ("GET", "/api/builds/id"),
         ("GET", "/api/builds/id/logs/stream"), ("POST", "/api/builds/id/cancel"), ("POST", "/api/builds/id/retry"),

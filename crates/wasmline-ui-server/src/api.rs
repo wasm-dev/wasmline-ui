@@ -31,6 +31,7 @@ pub fn router(state: AppState) -> Router {
         .route("/api/catalog/validate", post(catalog::catalog_validate))
         .route("/api/profiles", get(catalog::profiles))
         .route("/api/compilers", get(compilers::compilers_list))
+        .route("/api/compilers/downloads", get(compilers::compiler_downloads))
         .route("/api/compilers/{profile_id}/install", post(compilers::compiler_install))
         .route("/api/compilers/{profile_id}", axum::routing::delete(compilers::compiler_delete))
         .route("/api/matrix", get(catalog::matrix))

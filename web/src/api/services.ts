@@ -1,7 +1,7 @@
 import { deleteJson, downloadBlob, getJson, postJson, putJson, uploadForm } from './client'
 import type {
   AnalysisReport, ApplyUpdateResult, Artifact, BuildJob, BuildRequest, CatalogResponse, CleanupResult,
-  CleanupTarget, CompilerAsset, CompilerList, DaemonControlRequest, DaemonControlResult, GitHubResult,
+  CleanupTarget, CompilerAsset, CompilerDownloadProgress, CompilerList, DaemonControlRequest, DaemonControlResult, GitHubResult,
   HealthInfo, ManifestInspection, ManifestInspectResponse, ManifestPackage, MatrixEntry,
   ServiceConfigUpdateRequest, ServiceConfigUpdateResult, ServiceOverview, ServiceRestartResult,
   ServiceStatus, SettingsResponse, SignedManifest, SignManifestRequest, StorageOverview, UiPreferences,
@@ -48,6 +48,7 @@ export const api = {
   },
   compilers: {
     list: (signal?: AbortSignal) => getJson<CompilerList>('/api/compilers', { signal }),
+    downloads: (signal?: AbortSignal) => getJson<{ downloads: CompilerDownloadProgress[] }>('/api/compilers/downloads', { signal }),
     install: (asset: Pick<CompilerAsset, 'profileId' | 'buildHost'>, signal?: AbortSignal) => postJson(
       query(`/api/compilers/${segment(asset.profileId)}/install`, { buildHost: asset.buildHost }), undefined, { signal },
     ),

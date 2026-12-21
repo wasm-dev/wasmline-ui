@@ -116,29 +116,6 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', outside))
       <span class="wl-update-trigger-label">{{ t('更新', 'Update') }} v{{ update.info.latestVersion }}</span>
     </button>
     <DownloadsPopover ref="downloadsRef" @opened="closePalette(); closeLocale()" />
-    <div ref="paletteRoot" class="wl-palette-menu">
-      <button ref="paletteTrigger" class="wl-palette-trigger" type="button" aria-haspopup="menu" :aria-expanded="paletteOpen"
-        :aria-controls="`${uid}-palette`" :aria-label="t('选择主题配色', 'Choose color theme')" @click="paletteOpen ? closePalette() : showPalette()" @keydown="paletteKeydown">
-        <span class="wl-palette-dots" aria-hidden="true">
-          <span :style="{ background: theme.scheme.primary }"></span>
-          <span :style="{ background: theme.scheme.tertiary }"></span>
-          <span :style="{ background: theme.scheme.secondary }"></span>
-        </span>
-        <span class="wl-palette-trigger-label">{{ t('配色', 'Palette') }}</span><WlIcon class="wl-palette-chevron" name="chevron" :size="14" />
-      </button>
-      <Transition name="wl-popover">
-        <div v-if="paletteOpen" :id="`${uid}-palette`" class="wl-palette-popover wl-glass-strong" role="menu" :aria-label="t('主题配色', 'Color theme')" @keydown="paletteKeydown">
-          <div class="wl-palette-menu-header">{{ t('主题配色', 'Color theme') }}</div>
-          <button v-for="(item, index) in items" :id="`${uid}-palette-${index}`" :key="item.id" type="button"
-            class="wl-palette-menu-item" :class="{ active: theme.palette === item.id }" role="menuitemradio"
-            :aria-checked="theme.palette === item.id" :tabindex="index === paletteActive ? 0 : -1" @focus="paletteActive = index" @click="pickPalette(item.id, $event)">
-            <span class="wl-palette-item-swatch" aria-hidden="true"><i :style="{ background: schemeFor(item.id, theme.tone === 'dark', theme.customSeeds).primary }"></i></span>
-            <span class="wl-palette-item-name">{{ paletteLabel(item) }}</span>
-            <WlIcon v-if="theme.palette === item.id" name="check" :size="15" />
-          </button>
-        </div>
-      </Transition>
-    </div>
     <div ref="localeRoot" class="wl-locale-menu">
       <button ref="localeTrigger" class="wl-locale-trigger" type="button" aria-haspopup="menu" :aria-expanded="localeOpen"
         :aria-controls="`${uid}-locale`" :aria-label="t('切换语言', 'Switch language')" :data-wl-tooltip="t('切换语言', 'Switch language')"
@@ -163,5 +140,28 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', outside))
       <span class="icon-sun" aria-hidden="true"><WlIcon name="sun" :size="18" /></span>
       <span class="icon-moon" aria-hidden="true"><WlIcon name="moon" :size="18" /></span>
     </button>
+    <div ref="paletteRoot" class="wl-palette-menu">
+      <button ref="paletteTrigger" class="wl-palette-trigger" type="button" aria-haspopup="menu" :aria-expanded="paletteOpen"
+        :aria-controls="`${uid}-palette`" :aria-label="t('选择主题配色', 'Choose color theme')" @click="paletteOpen ? closePalette() : showPalette()" @keydown="paletteKeydown">
+        <span class="wl-palette-dots" aria-hidden="true">
+          <span :style="{ background: theme.scheme.primary }"></span>
+          <span :style="{ background: theme.scheme.tertiary }"></span>
+          <span :style="{ background: theme.scheme.secondary }"></span>
+        </span>
+        <span class="wl-palette-trigger-label">{{ t('配色', 'Palette') }}</span><WlIcon class="wl-palette-chevron" name="chevron" :size="14" />
+      </button>
+      <Transition name="wl-popover">
+        <div v-if="paletteOpen" :id="`${uid}-palette`" class="wl-palette-popover wl-glass-strong" role="menu" :aria-label="t('主题配色', 'Color theme')" @keydown="paletteKeydown">
+          <div class="wl-palette-menu-header">{{ t('主题配色', 'Color theme') }}</div>
+          <button v-for="(item, index) in items" :id="`${uid}-palette-${index}`" :key="item.id" type="button"
+            class="wl-palette-menu-item" :class="{ active: theme.palette === item.id }" role="menuitemradio"
+            :aria-checked="theme.palette === item.id" :tabindex="index === paletteActive ? 0 : -1" @focus="paletteActive = index" @click="pickPalette(item.id, $event)">
+            <span class="wl-palette-item-swatch" aria-hidden="true"><i :style="{ background: schemeFor(item.id, theme.tone === 'dark', theme.customSeeds).primary }"></i></span>
+            <span class="wl-palette-item-name">{{ paletteLabel(item) }}</span>
+            <WlIcon v-if="theme.palette === item.id" name="check" :size="15" />
+          </button>
+        </div>
+      </Transition>
+    </div>
   </div>
 </template>

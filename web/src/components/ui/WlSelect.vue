@@ -29,10 +29,12 @@ const uid = useId()
 const listboxId = `wl-listbox-${uid}`
 const root = ref<HTMLElement | null>(null)
 const triggerRef = ref<HTMLButtonElement | null>(null)
+const popoverRef = ref<HTMLElement | null>(null)
 const open = ref(false)
 const activeIndex = ref(-1)
 const dropUp = ref(false)
 const popoverMaxHeight = ref(260)
+const lastScrollTop = ref<number | null>(null)
 
 function syncPopoverPlacement() {
   if (typeof window === 'undefined' || !triggerRef.value) return
@@ -67,14 +69,23 @@ function openMenu() {
   syncPopoverPlacement()
   open.value = true
   activeIndex.value = selectedIndex.value >= 0 ? selectedIndex.value : options.value.length > 0 ? 0 : -1
-  nextTick(() => scrollActiveIntoView())
+  nextTick(() => restoreOrCenterScroll())
 }
 
 function closeMenu(returnFocus = false) {
   if (!open.value) return
+  if (popoverRef.value) {
+    lastScrollTop.value = popoverRef.value.scrollTop
+  }
   open.value = false
   activeIndex.value = -1
   if (returnFocus) triggerRef.value?.focus()
+}
+
+function onPopoverScroll() {
+  if (popoverRef.value) {
+    lastScrollTop.value = popoverRef.value.scrollTop
+  }
 }
 
 function toggle() {
@@ -89,10 +100,46 @@ function choose(value: string | number) {
   closeMenu(true)
 }
 
+function restoreOrCenterScroll() {
+  const list = popoverRef.value
+  if (!list) return
+  const activeEl = activeIndex.value >= 0 ? document.getElementById(`${listboxId}-opt-${activeIndex.value}`) : null
+  if (lastScrollTop.value !== null) {
+    list.scrollTop = lastScrollTop.value
+    if (activeEl) {
+      const margin = Math.min(44, activeEl.offsetHeight + 8)
+      const itemTop = activeEl.offsetTop
+      const itemBottom = itemTop + activeEl.offsetHeight
+      const viewTop = list.scrollTop
+      const viewBottom = viewTop + list.clientHeight
+      if (itemTop < viewTop + margin || itemBottom > viewBottom - margin) {
+        list.scrollTop = Math.max(0, itemTop - (list.clientHeight - activeEl.offsetHeight) / 2)
+      }
+    }
+    return
+  }
+  if (activeEl) {
+    list.scrollTop = Math.max(0, activeEl.offsetTop - (list.clientHeight - activeEl.offsetHeight) / 2)
+  }
+}
+
 function scrollActiveIntoView() {
+  const list = popoverRef.value
   if (!root.value || activeIndex.value < 0) return
   const el = document.getElementById(`${listboxId}-opt-${activeIndex.value}`)
-  el?.scrollIntoView?.({ block: 'nearest' })
+  if (!el) return
+  if (list && list.clientHeight > 0) {
+    const pad = Math.min(42, el.offsetHeight + 6)
+    const top = el.offsetTop
+    const bottom = top + el.offsetHeight
+    if (top < list.scrollTop + pad) {
+      list.scrollTop = Math.max(0, top - pad)
+    } else if (bottom > list.scrollTop + list.clientHeight - pad) {
+      list.scrollTop = Math.max(0, bottom - list.clientHeight + pad)
+    }
+  } else {
+    el.scrollIntoView?.({ block: 'nearest' })
+  }
 }
 
 function onPointerDown(event: PointerEvent) {
@@ -213,11 +260,13 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onPointerDown)
       <div
         v-if="open"
         :id="listboxId"
+        ref="popoverRef"
         class="wl-select-popover wl-glass-strong"
         :class="{ 'is-dropup': dropUp }"
         :style="{ maxHeight: `${popoverMaxHeight}px` }"
         role="listbox"
         :aria-label="ariaLabel || resolvedPlaceholder"
+        @scroll.passive="onPopoverScroll"
       >
         <div v-if="options.length === 0" class="wl-select-empty">{{ resolvedEmptyText }}</div>
         <button

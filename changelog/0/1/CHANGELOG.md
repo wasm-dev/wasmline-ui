@@ -2,6 +2,32 @@
 
 所有 `0.1.x` 版本的变更记录均维护在本文件中；GitHub Release 说明与 Web 端自更新弹窗直接同步对应小版本段落。
 
+## v0.1.11
+
+<!-- lang:zh -->
+### 新功能
+- **前台服务无感移交至后台守护进程（零端口冲突）**：在前台运行 `wasmline-ui` 时，直接点击「安装后台服务」或「启动后台服务」会自动优雅释放当前端口并移交给 `systemd --user` / `launchd` 后台服务接管，界面自动重连，不再报端口占用冲突错误。
+- **编译器资产下载实时进度与速度**：新增 `GET /api/compilers/downloads` 流式下载进度接口，下载管理弹窗现已对齐展示图标、文件名、状态胶囊、实时进度条、已下载字节与下载速度（MB/s）。
+- **动效自定义精确时长输入**：在「动效配置」全局节奏与每一项动效旁均新增精确毫秒输入框，可直接输入指定时长一键全局或单项应用。
+
+### 修复与体验优化
+- **修复所有滑条点击跳变无过渡**：`WlSlider` 仅在真实拖动（位移 > 4px）时关闭过渡，点击任意刻度（包括动效时长与基础字号）均平滑滑移至目标位置。
+- **优化下拉框滚动记忆、选中项居中留白与预览时机**：`WlSelect` 记忆上次滚动位置并在打开时为选中项保留上下留白（不再紧贴底部边缘）；动效下拉选择后等待弹框完全关闭（220ms）再播放预览动画。
+- **彻底消除按钮绘制时的竖线伪影**：移除 `.wl-btn::after` 离屏扫光层与按钮文字动画中的 `filter: blur()`，并将按钮宽度动画取整为整数像素，消除 Chromium 高分屏合成层竖线伪影。
+- **优化右上角工具栏排序**：按「下载管理 → 切换语言 → 昼夜切换 → 主题配色」从左到右排列。
+
+<!-- lang:en -->
+### Features
+- **Seamless Foreground-to-Daemon Port Handoff**: Clicking Install or Start daemon while running a standalone foreground server on the same port now gracefully releases the listener and hands off to `systemd --user` / `launchd` automatically with browser reconnection—no port conflict error.
+- **Live Streaming Progress & Speed for Compiler Downloads**: Added `GET /api/compilers/downloads` with streaming bytes/speed tracking and redesigned `DownloadsPopover` with aligned icon, filename, badge, progress bar, and live speed.
+- **Direct Custom Millisecond Duration Inputs**: Added numeric `ms` inputs for both the global base duration and every individual motion setting.
+
+### Fixes & Polish
+- **Smooth Click-to-Glide on All Sliders**: `WlSlider` now distinguishes click vs drag (>4px), so clicking anywhere on motion or font-size sliders glides smoothly.
+- **Select Scroll Memory, Centered Breathing Room & Post-Close Preview**: `WlSelect` remembers scroll position and keeps vertical padding around the selected option instead of pinning it to the bottom edge; Motion Studio waits for the popover to close before running previews.
+- **Eliminated Button Compositor Hairline Artifacts**: Removed `.wl-btn::after` off-screen sweep and text `filter: blur()`, and snapped animated button widths to integer CSS pixels.
+- **Reordered Top-Right Controls**: Arranged from left to right as Downloads → Language → Day/Night → Palette.
+
 ## v0.1.10
 
 <!-- lang:zh -->

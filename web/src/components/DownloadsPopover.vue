@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, useId } from 'vue'
 import { WlBadge, WlButton, WlIcon } from './ui'
-import { useDownloadsStore } from '../stores/downloads'
+import { useDownloadsStore, type DownloadRecordStatus } from '../stores/downloads'
 import { useUpdateStore } from '../stores/update'
 import { formatBytes } from '../utils/format'
 import { t } from '../i18n'
@@ -32,6 +32,7 @@ function toggle() {
     close()
   } else {
     open.value = true
+    void downloads.syncCompilerDownloads()
     emit('opened')
   }
 }
@@ -52,8 +53,12 @@ function kindIcon(kind: string): string {
   return 'download'
 }
 
+function isRunning(status: DownloadRecordStatus | string): boolean {
+  return ['active', 'starting', 'downloading', 'verifying', 'installing', 'restarting'].includes(status)
+}
+
 function statusVariant(status: string): 'info' | 'success' | 'error' | 'warning' | 'neutral' {
-  if (status === 'active' || status === 'downloading' || status === 'verifying' || status === 'installing' || status === 'restarting') return 'info'
+  if (isRunning(status)) return 'info'
   if (status === 'completed') return 'success'
   if (status === 'failed') return 'error'
   if (status === 'cancelled') return 'warning'
@@ -61,6 +66,7 @@ function statusVariant(status: string): 'info' | 'success' | 'error' | 'warning'
 }
 
 function statusLabel(status: string): string {
+  if (status === 'starting') return t('准备中', 'Starting')
   if (status === 'active' || status === 'downloading') return t('下载中', 'Downloading')
   if (status === 'verifying') return t('校验中', 'Verifying')
   if (status === 'installing') return t('安装中', 'Installing')
@@ -108,7 +114,7 @@ defineExpose({ close })
             <WlBadge v-if="activeTotal > 0" variant="info" dot>{{ activeTotal }}</WlBadge>
           </div>
           <WlButton
-            v-if="downloads.records.some((r) => r.status !== 'active')"
+            v-if="downloads.records.some((r) => !isRunning(r.status))"
             variant="text"
             size="sm"
             @click="downloads.clearFinished"
@@ -120,13 +126,14 @@ defineExpose({ close })
         <div class="wl-downloads-list">
           <!-- Live or recent self-update download task -->
           <div v-if="hasUpdateTask && update.task" class="wl-download-item is-update">
-            <div class="wl-spread">
-              <div class="wl-row">
-                <WlIcon name="arrow-up" :size="15" />
+            <div class="wl-download-head">
+              <span class="wl-download-icon" aria-hidden="true"><WlIcon name="arrow-up" :size="15" /></span>
+              <div class="wl-download-meta">
                 <strong class="wl-download-name">
                   {{ t('软件更新', 'Software update') }}
                   <template v-if="update.task.version">v{{ update.task.version }}</template>
                 </strong>
+                <span class="wl-download-sub wl-mono">{{ update.task.assetName || t('在线自更新', 'Self-update') }}</span>
               </div>
               <WlBadge :variant="statusVariant(update.task.status)" dot>{{ statusLabel(update.task.status) }}</WlBadge>
             </div>
@@ -138,7 +145,7 @@ defineExpose({ close })
                 {{ formatBytes(update.task.downloadedBytes) }}
                 <template v-if="update.task.totalBytes"> / {{ formatBytes(update.task.totalBytes) }}</template>
               </span>
-              <span v-if="update.task.speedBytesPerSec > 0">{{ formatBytes(update.task.speedBytesPerSec) }}/s</span>
+              <span v-if="update.task.speedBytesPerSec > 0">{{ formatBytes(update.task.speedBytesPerSec) }}/s · {{ updatePercent.toFixed(0) }}%</span>
               <span v-else>{{ updatePercent.toFixed(0) }}%</span>
             </div>
             <div class="wl-btn-row-tight">
@@ -158,18 +165,34 @@ defineExpose({ close })
             </div>
           </div>
 
-          <!-- Resource & compiler download records -->
+          <!-- Resource & compiler download records (aligned icon + meta + badge + live progress/speed) -->
           <div v-for="item in downloads.records" :key="item.id" class="wl-download-item">
-            <div class="wl-spread">
-              <div class="wl-row" style="min-width: 0; flex: 1;">
-                <WlIcon :name="kindIcon(item.kind)" :size="15" />
+            <div class="wl-download-head">
+              <span class="wl-download-icon" aria-hidden="true"><WlIcon :name="kindIcon(item.kind)" :size="15" /></span>
+              <div class="wl-download-meta">
                 <span class="wl-download-name wl-mono" :data-wl-tooltip="item.name">{{ item.name }}</span>
+                <span v-if="item.detail" class="wl-download-sub">{{ item.detail }}</span>
               </div>
-              <WlBadge :variant="statusVariant(item.status)">{{ statusLabel(item.status) }}</WlBadge>
+              <WlBadge :variant="statusVariant(item.status)" :dot="isRunning(item.status)">{{ statusLabel(item.status) }}</WlBadge>
             </div>
-            <div v-if="item.detail || item.sizeBytes" class="wl-spread wl-section-sub">
-              <span>{{ item.detail || '' }}</span>
-              <span v-if="item.sizeBytes" class="wl-mono">{{ formatBytes(item.sizeBytes) }}</span>
+
+            <div v-if="isRunning(item.status)" class="wl-progress-track">
+              <span
+                class="wl-progress-fill"
+                :style="{ width: `${Math.max(4, Math.min(100, item.percent ?? 0))}%` }"
+              ></span>
+            </div>
+
+            <div v-if="isRunning(item.status) || item.sizeBytes" class="wl-spread wl-section-sub wl-mono">
+              <span v-if="isRunning(item.status)">
+                {{ formatBytes(item.downloadedBytes || 0) }}
+                <template v-if="item.totalBytes"> / {{ formatBytes(item.totalBytes) }}</template>
+              </span>
+              <span v-else>{{ item.sizeBytes ? formatBytes(item.sizeBytes) : '' }}</span>
+              <span v-if="isRunning(item.status) && (item.speedBytesPerSec || 0) > 0">
+                {{ formatBytes(item.speedBytesPerSec || 0) }}/s · {{ (item.percent ?? 0).toFixed(0) }}%
+              </span>
+              <span v-else-if="isRunning(item.status)">{{ (item.percent ?? 0).toFixed(0) }}%</span>
             </div>
           </div>
 

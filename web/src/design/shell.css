@@ -669,8 +669,8 @@
 .wl-download-item {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding: 10px 12px;
+  gap: 8px;
+  padding: 11px 12px;
   border-radius: var(--wl-r-sm);
   background: color-mix(in srgb, var(--wl-panel-bg) 82%, var(--wl-surface));
   border: 1px solid color-mix(in srgb, var(--wl-outline-variant) 65%, transparent);
@@ -681,10 +681,47 @@
   background: color-mix(in srgb, var(--wl-primary-container) 24%, var(--wl-surface));
 }
 
+.wl-download-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.wl-download-icon {
+  width: 30px;
+  height: 30px;
+  border-radius: 10px;
+  background: var(--wl-surface);
+  border: 1px solid color-mix(in srgb, var(--wl-outline-variant) 72%, transparent);
+  color: var(--wl-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.wl-download-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  flex: 1;
+}
+
 .wl-download-name {
   font-size: var(--wl-text-xs);
   line-height: 17px;
   color: var(--wl-on-surface);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wl-download-sub {
+  font-size: 11px;
+  line-height: 15px;
+  color: var(--wl-on-surface-variant);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

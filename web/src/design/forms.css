@@ -646,6 +646,7 @@
   z-index: 210;
   min-width: 100%;
   padding: 8px;
+  scroll-padding: 40px 0;
   border-radius: var(--wl-r-md);
   max-height: 260px;
   overflow-y: auto;

@@ -98,6 +98,11 @@ pub async fn compiler_install(
     })))
 }
 
+pub async fn compiler_downloads(State(state): State<AppState>) -> ApiResult<Json<Value>> {
+    let items: Vec<_> = state.compiler_downloads.lock().await.values().cloned().collect();
+    Ok(Json(json!({ "downloads": items })))
+}
+
 pub async fn compiler_delete(
     State(state): State<AppState>,
     Path(profile_id): Path<String>,

@@ -8,10 +8,11 @@ use crate::storage::sha256_file;
 use std::path::{Path, PathBuf};
 
 use anyhow::{anyhow, bail, Context, Result};
+use futures_util::StreamExt;
 use wasmline_ui_core::aot::CompilerAsset;
 use wasmline_ui_core::compiler::verify_compiler;
 
-use crate::state::AppState;
+use crate::state::{AppState, CompilerDownloadProgress};
 
 pub fn cache_dir(config: &crate::config::Config, asset: &CompilerAsset) -> PathBuf {
     let prefix = asset.archive_sha256.get(0..2).unwrap_or("00");
@@ -109,6 +110,25 @@ pub async fn install_compiler(state: &AppState, asset: &CompilerAsset) -> Result
     let archive_path = parent.join(format!(".download-{temp_suffix}.tmp"));
     let staging = parent.join(format!(".install-{temp_suffix}"));
 
+    let dl_key = format!("{}:{}", asset.archive_sha256, asset.build_host);
+    {
+        let mut downloads = state.compiler_downloads.lock().await;
+        downloads.insert(
+            dl_key.clone(),
+            CompilerDownloadProgress {
+                key: dl_key.clone(),
+                archive_name: asset.archive_name.clone(),
+                build_host: asset.build_host.clone(),
+                status: "downloading".into(),
+                downloaded_bytes: 0,
+                total_bytes: asset.archive_size,
+                speed_bytes_per_sec: 0,
+                percent: 0.0,
+                error: None,
+            },
+        );
+    }
+
     let result: Result<()> = async {
         let mut response = None;
         let mut last_error = None;
@@ -127,12 +147,57 @@ pub async fn install_compiler(state: &AppState, asset: &CompilerAsset) -> Result
             }
         }
         let response = response.ok_or_else(|| last_error.unwrap_or_else(|| anyhow!("no download URL for compiler asset")))?;
-        if let Some(length) = response.content_length() {
-            if length > 256 * 1024 * 1024 {
+        let total_bytes = response.content_length().unwrap_or(asset.archive_size).max(asset.archive_size);
+        if total_bytes > 256 * 1024 * 1024 {
+            bail!("compiler archive exceeds 256 MiB limit");
+        }
+
+        let mut bytes = Vec::with_capacity((asset.archive_size as usize).min(64 * 1024 * 1024));
+        let mut stream = response.bytes_stream();
+        let mut last_tick = std::time::Instant::now();
+        let mut bytes_since_tick: u64 = 0;
+        let mut smoothed_speed: f64 = 0.0;
+
+        while let Some(chunk) = stream.next().await {
+            let chunk = chunk.context("reading compiler archive")?;
+            bytes.extend_from_slice(&chunk);
+            if bytes.len() > 256 * 1024 * 1024 {
                 bail!("compiler archive exceeds 256 MiB limit");
             }
+            bytes_since_tick += chunk.len() as u64;
+            let now = std::time::Instant::now();
+            let dt = now.duration_since(last_tick).as_secs_f64();
+            if dt >= 0.12 || bytes.len() as u64 >= total_bytes {
+                let instant_speed = if dt > 0.001 { bytes_since_tick as f64 / dt } else { 0.0 };
+                smoothed_speed = if smoothed_speed <= 0.0 {
+                    instant_speed
+                } else {
+                    smoothed_speed * 0.65 + instant_speed * 0.35
+                };
+                last_tick = now;
+                bytes_since_tick = 0;
+                let downloaded = bytes.len() as u64;
+                let pct = if total_bytes > 0 {
+                    ((downloaded as f64 / total_bytes as f64) * 100.0).min(100.0)
+                } else {
+                    0.0
+                };
+                if let Some(entry) = state.compiler_downloads.lock().await.get_mut(&dl_key) {
+                    entry.downloaded_bytes = downloaded;
+                    entry.total_bytes = total_bytes;
+                    entry.speed_bytes_per_sec = smoothed_speed.round().max(0.0) as u64;
+                    entry.percent = pct;
+                }
+            }
         }
-        let bytes = response.bytes().await.context("reading compiler archive")?;
+
+        if let Some(entry) = state.compiler_downloads.lock().await.get_mut(&dl_key) {
+            entry.status = "verifying".into();
+            entry.downloaded_bytes = bytes.len() as u64;
+            entry.percent = 100.0;
+            entry.speed_bytes_per_sec = 0;
+        }
+
         if bytes.len() as u64 != asset.archive_size {
             bail!(
                 "Compiler archive '{}' size mismatch: expected {}, got {}",
@@ -146,6 +211,10 @@ pub async fn install_compiler(state: &AppState, asset: &CompilerAsset) -> Result
             bail!("Compiler archive '{}' SHA-256 mismatch.", asset.archive_name);
         }
         std::fs::write(&archive_path, &bytes)?;
+
+        if let Some(entry) = state.compiler_downloads.lock().await.get_mut(&dl_key) {
+            entry.status = "installing".into();
+        }
 
         let archive_for_extract = archive_path.clone();
         let staging_for_extract = staging.clone();
@@ -185,6 +254,23 @@ pub async fn install_compiler(state: &AppState, asset: &CompilerAsset) -> Result
         Ok(())
     }
     .await;
+
+    {
+        let mut downloads = state.compiler_downloads.lock().await;
+        if let Some(entry) = downloads.get_mut(&dl_key) {
+            entry.speed_bytes_per_sec = 0;
+            match &result {
+                Ok(()) => {
+                    entry.status = "completed".into();
+                    entry.percent = 100.0;
+                }
+                Err(error) => {
+                    entry.status = "failed".into();
+                    entry.error = Some(format!("{error:#}"));
+                }
+            }
+        }
+    }
 
     let _ = std::fs::remove_file(&archive_path);
     if staging.exists() {

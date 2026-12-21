@@ -51,20 +51,6 @@
   transition: opacity var(--wl-dur-fast) var(--wl-ease-product);
 }
 
-/* Subtle top specular sheen on elevated buttons */
-.wl-btn::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background: linear-gradient(120deg, transparent 22%, rgba(255, 255, 255, 0.22) 50%, transparent 78%);
-  transform: translateX(-115%);
-  opacity: 0;
-  pointer-events: none;
-  z-index: 0;
-  transition: transform 420ms var(--wl-ease-decelerate), opacity var(--wl-dur-fast) var(--wl-ease-product);
-}
-
 .wl-btn > .wl-icon,
 .wl-btn > .wl-spinner,
 .wl-btn-icon-slot {
@@ -198,11 +184,6 @@
 
 .wl-btn-primary:hover:not(:disabled):not(.is-disabled)::before {
   opacity: 0.1;
-}
-
-.wl-btn-primary:hover:not(:disabled):not(.is-disabled)::after {
-  transform: translateX(115%);
-  opacity: 1;
 }
 
 .wl-btn-primary:focus-visible {
