@@ -15,13 +15,13 @@ wasmline-ui 是 wasmline 的 AOT 构建、兼容矩阵、`manifest.wlm` 检查�
 ```bash
 # Linux x86_64
 curl -fL -o wasmline-ui.tar.gz \
-  https://github.com/wasm-dev/wasmline-ui/releases/latest/download/wasmline-ui-v0.1.1-x86_64-unknown-linux-gnu.tar.gz
+  https://github.com/wasm-dev/wasmline-ui/releases/latest/download/wasmline-ui-v0.1.2-x86_64-unknown-linux-gnu.tar.gz
 tar -xzf wasmline-ui.tar.gz wasmline-ui
 chmod +x wasmline-ui
 ./wasmline-ui web --addr 127.0.0.1:8787 --no-open
 ```
 
-macOS 使用 `wasmline-ui-v0.1.1-aarch64-apple-darwin.tar.gz` / `wasmline-ui-v0.1.1-x86_64-apple-darwin.tar.gz`，Windows 使用 `wasmline-ui-v0.1.1-x86_64-pc-windows-msvc.zip`。也可以先 `mv wasmline-ui ~/.local/bin/` 安装到 PATH。仓库为 private 时需要先登录有权限的 GitHub 账号或用 `gh release download`。
+macOS 使用 `wasmline-ui-v0.1.2-aarch64-apple-darwin.tar.gz` / `wasmline-ui-v0.1.2-x86_64-apple-darwin.tar.gz`，Windows 使用 `wasmline-ui-v0.1.2-x86_64-pc-windows-msvc.zip`。也可以先 `mv wasmline-ui ~/.local/bin/` 安装到 PATH。仓库为 private 时需要先登录有权限的 GitHub 账号或用 `gh release download`。
 
 二进制内嵌前端和 API，启动后访问 `http://127.0.0.1:8787/`；`wasmline-ui web` 默认自动打开浏览器。
 
@@ -167,7 +167,7 @@ web/                          Vue 3 前端
 
 ## 安全配置
 
-- 写接口在配置 `--token` / `WASMLINE_UI_TOKEN` 后要求 `Authorization: Bearer <token>`。
+- 配置 `--token` / `WASMLINE_UI_TOKEN` 后，除 `/api/health` 外的全部 API（包括读接口、下载和 SSE）要求 `Authorization: Bearer <token>`。
 - 签名私钥只从服务端参数或环境变量读取，不通过公开 API 接收。
 - 编译器下载仅接受 lock 中固定 URL、大小和 SHA-256；解压时阻止路径穿越。
 - GitHub 解析仅允许 `https://github.com`、`https://raw.githubusercontent.com`，限制响应大小、重定向次数与超时。
@@ -181,11 +181,26 @@ web/                          Vue 3 前端
 
 发布脚本 `packaging/aur/publish.sh` 按标签更新版本和 SHA-256，并生成 `.SRCINFO` 后推送 AUR。需要单独重发 AUR 时，可手动运行 Release 工作流并填写已有标签；这不会重新构建 GitHub 资产。也可在本机使用 `packaging/aur/publish.sh <标签> 1 wasmline-ui wasmline-ui-bin`，默认读取 `~/.ssh/aur` 或显式的 `AUR_KEY_FILE`。
 
-## 测试
+## 开发检查与组件参考
 
 ```bash
+# 前端：类型、回归用例和嵌入资源
+npm --prefix web run typecheck
+npm --prefix web test
+npm --prefix web run build
+
+# 前端资源准备完成后检查 Rust
 cargo test --workspace
-cd web && npm run build
+cargo build --workspace
 ```
 
-`cargo test` 覆盖 profile ID、编译参数、签名往返、Protobuf 与基础 wasm 分析。
+前端测试覆盖请求、SSE 分块、旧请求结果、轮询清理、构建参数、真实大小字段、表格与弹窗行为。Rust 测试覆盖 profile ID、冻结编译参数、canonical Protobuf / 签名、API 认证、上传、存储和任务状态。
+
+应用中的 `/reference` 使用全部 26 个真实共享组件和明确标注的固定数据，不调用业务 API。独立参考页保留字体、13 套配色、左侧索引和明暗组件快照：
+
+```bash
+node design-h5/server.mjs
+# 默认 http://127.0.0.1:8081/
+```
+
+架构说明见 [docs/architecture.md](docs/architecture.md)，本次重构的完整长任务提示词、阶段与实际验证分别见 [docs/refactor-prompt.md](docs/refactor-prompt.md)、[docs/refactor-plan.md](docs/refactor-plan.md)、[docs/refactor-states.md](docs/refactor-states.md)。参考页导出方法见 [design-h5/README.md](design-h5/README.md)，手动验收条件与未执行的真实环境检查见 [docs/manual-checks.md](docs/manual-checks.md)。

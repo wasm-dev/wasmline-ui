@@ -1,0 +1,242 @@
+/* ============================================================================
+   Theme reveal View Transition & disc fallback
+   ============================================================================ */
+:root[data-vt] *, :root[data-vt] *::before, :root[data-vt] *::after {
+  transition-duration: 0s !important;
+  transition-delay: 0s !important;
+}
+
+@property --wl-vt-r {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-old(root) { z-index: 1; }
+::view-transition-new(root) { z-index: 2; }
+
+:root[data-vt="expand"]::view-transition-new(root) {
+  mask-image: radial-gradient(circle var(--wl-vt-r) at var(--wl-vt-x) var(--wl-vt-y), #000 0%, #000 60%, transparent 100%);
+  animation: wl-vt-expand var(--wl-dur-theme-reveal) var(--wl-ease-theme-reveal) both;
+}
+
+:root[data-vt="contract"]::view-transition-new(root) {
+  mask-image: radial-gradient(circle var(--wl-vt-r) at var(--wl-vt-x) var(--wl-vt-y), transparent 0%, transparent 60%, #000 100%);
+  animation: wl-vt-contract var(--wl-dur-theme-reveal) var(--wl-ease-theme-reveal) both;
+}
+
+@keyframes wl-vt-expand {
+  from { --wl-vt-r: 0px; }
+  to { --wl-vt-r: var(--wl-vt-cover); }
+}
+
+@keyframes wl-vt-contract {
+  from { --wl-vt-r: var(--wl-vt-cover); }
+  to { --wl-vt-r: 0.01px; }
+}
+
+@keyframes wl-theme-disc {
+  from { clip-path: circle(0px at var(--disc-x, 50%) var(--disc-y, 50%)); opacity: 0.55; }
+  70% { opacity: 0.22; }
+  to { clip-path: circle(var(--disc-r, 150vmax) at var(--disc-x, 50%) var(--disc-y, 50%)); opacity: 0; }
+}
+
+.wl-theme-disc {
+  position: fixed;
+  inset: 0;
+  z-index: 300;
+  pointer-events: none;
+  background: color-mix(in srgb, var(--wl-on-background) 12%, var(--wl-background));
+  animation: wl-theme-disc var(--wl-dur-theme-disc) var(--wl-ease-standard) forwards;
+}
+
+@keyframes wl-spin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes wl-shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+@keyframes wl-list-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.wl-list-in {
+  animation: wl-list-in var(--wl-dur-component) var(--wl-ease-decelerate) both;
+  animation-delay: min(calc(var(--list-index, 0) * 14ms), 160ms);
+}
+
+
+/* ============================================================================
+   Vue Transitions
+   ============================================================================ */
+/* Page route transition */
+.wl-page-enter-active {
+  transition: opacity 260ms var(--wl-ease-decelerate), transform 320ms var(--wl-ease-product);
+}
+
+.wl-page-leave-active {
+  transition: opacity 170ms var(--wl-ease-product), transform 170ms var(--wl-ease-product);
+}
+
+.wl-page-enter-from {
+  opacity: 0;
+  transform: translateY(14px) scale(0.995);
+}
+
+.wl-page-leave-to {
+  opacity: 0;
+  transform: translateY(-8px) scale(0.996);
+}
+
+/* Popover transition (Select & Palette menu) */
+.wl-popover-enter-active,
+.wl-popover-leave-active {
+  transition: opacity var(--wl-dur-exit) var(--wl-ease-decelerate), transform var(--wl-dur-component) var(--wl-ease-product);
+}
+
+.wl-popover-enter-from,
+.wl-popover-leave-to {
+  opacity: 0;
+  transform: translateY(6px) scale(0.96);
+}
+
+/* Dialog transition */
+.wl-dialog-enter-active,
+.wl-dialog-leave-active {
+  transition: opacity var(--wl-dur-component) var(--wl-ease-product);
+}
+
+.wl-dialog-enter-active .wl-dialog-panel,
+.wl-dialog-leave-active .wl-dialog-panel {
+  transition: opacity var(--wl-dur-component) var(--wl-ease-product), transform var(--wl-dur-component) var(--wl-ease-product);
+}
+
+.wl-dialog-enter-from,
+.wl-dialog-leave-to {
+  opacity: 0;
+}
+
+.wl-dialog-enter-from .wl-dialog-panel,
+.wl-dialog-leave-to .wl-dialog-panel {
+  opacity: 0;
+  transform: translateY(8px) scale(0.96);
+}
+
+/* Scrim fade */
+.wl-fade-enter-active,
+.wl-fade-leave-active {
+  transition: opacity var(--wl-dur-component) var(--wl-ease-product);
+}
+
+.wl-fade-enter-from,
+.wl-fade-leave-to {
+  opacity: 0;
+}
+
+/* Vertical tab directional content transitions */
+.wl-vtab-down-enter-active,
+.wl-vtab-down-leave-active,
+.wl-vtab-up-enter-active,
+.wl-vtab-up-leave-active {
+  transition: opacity var(--wl-dur-exit) var(--wl-ease-product), transform var(--wl-dur-component) var(--wl-ease-product);
+}
+
+.wl-vtab-down-enter-from { opacity: 0; transform: translateY(8px); }
+.wl-vtab-down-leave-to { opacity: 0; transform: translateY(-6px); }
+.wl-vtab-up-enter-from { opacity: 0; transform: translateY(-8px); }
+.wl-vtab-up-leave-to { opacity: 0; transform: translateY(6px); }
+
+/* Toast transition */
+.wl-toast-enter-active,
+.wl-toast-leave-active {
+  transition: opacity var(--wl-dur-component) var(--wl-ease-product), transform var(--wl-dur-component) var(--wl-ease-product);
+}
+
+.wl-toast-enter-from,
+.wl-toast-leave-to {
+  opacity: 0;
+  transform: translateY(12px) scale(0.96);
+}
+
+/* Reveal (grid-template-rows 0fr <-> 1fr) */
+.wl-reveal {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition: grid-template-rows var(--wl-dur-sidebar) var(--wl-ease-product), opacity var(--wl-dur-exit) var(--wl-ease-product);
+}
+
+.wl-reveal.is-open {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.wl-reveal-inner {
+  overflow: hidden;
+  min-height: 0;
+}
+
+
+/* ============================================================================
+   Reduced Motion
+   ============================================================================ */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .wl-theme-disc {
+    display: none;
+  }
+
+  .wl-list-in,
+  .wl-skeleton-bar {
+    animation: none !important;
+  }
+
+  .wl-page-enter-from,
+  .wl-page-leave-to,
+  .wl-popover-enter-from,
+  .wl-popover-leave-to,
+  .wl-dialog-enter-from .wl-dialog-panel,
+  .wl-dialog-leave-to .wl-dialog-panel,
+  .wl-vtab-down-enter-from,
+  .wl-vtab-down-leave-to,
+  .wl-vtab-up-enter-from,
+  .wl-vtab-up-leave-to,
+  .wl-toast-enter-from,
+  .wl-toast-leave-to {
+    transform: none !important;
+  }
+
+  .wl-btn:hover:not(:disabled),
+  .wl-btn:active:not(:disabled),
+  .wl-kpi-card:hover,
+  .wl-shortcut-card:hover,
+  .wl-palette-card:hover,
+  .wl-matrix-card:hover,
+  .wl-check-card:hover:not(:disabled),
+  .wl-select-option:hover,
+  .wl-select-option.is-highlighted,
+  .wl-palette-menu-item:hover {
+    transform: none !important;
+  }
+
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}

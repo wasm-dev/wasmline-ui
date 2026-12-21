@@ -1,83 +1,114 @@
+import { createEventParser } from './sse'
+import { readStored, STORAGE_KEYS } from '../utils/storage'
+
+export interface RequestOptions { signal?: AbortSignal }
+
+export class ApiError extends Error {
+  constructor(readonly status: number, message: string) {
+    super(message)
+    this.name = 'ApiError'
+  }
+}
+
+export function errorMessage(error: unknown): string {
+  if (error instanceof ApiError && (error.status === 401 || error.status === 403)) {
+    return `${error.message}。请检查设置中的 API token 与服务端配置。`
+  }
+  return error instanceof Error ? error.message : String(error)
+}
+
+export function joinErrorMessages(...messages: string[]): string {
+  return [...new Set(messages.filter(Boolean))].join('\n')
+}
+
+export function isAbortError(error: unknown): boolean {
+  return error instanceof Error && error.name === 'AbortError'
+}
+
 export function authHeaders(): Record<string, string> {
-  try {
-    const token = localStorage.getItem('wasmline_ui_token')
-    return token ? { Authorization: `Bearer ${token}` } : {}
-  } catch (_) {
-    return {}
-  }
+  const token = readStored(STORAGE_KEYS.token).trim()
+  return token ? { Authorization: `Bearer ${token}` } : {}
 }
 
-async function parseError(response: Response): Promise<string> {
+export async function responseError(response: Response): Promise<ApiError> {
+  const text = await response.text()
+  let message = `${response.status} ${response.statusText}`.trim()
   try {
-    const data = await response.json()
-    if (data && typeof data.error === 'string') return data.error
-    return JSON.stringify(data)
-  } catch (_) {
-    return `${response.status} ${response.statusText}`
+    const value: unknown = JSON.parse(text)
+    if (value && typeof value === 'object' && 'error' in value && typeof value.error === 'string') message = value.error
+  } catch {
+    // Preserve Axum's plain-text extractor errors without displaying proxy HTML.
+    if (text.trim() && !text.trimStart().startsWith('<')) message = text.trim().slice(0, 4096)
   }
+  return new ApiError(response.status, message)
 }
 
-export async function getJson<T = any>(url: string): Promise<T> {
-  const response = await fetch(url, { headers: { ...authHeaders() } })
-  if (!response.ok) throw new Error(await parseError(response))
+async function request(url: string, init: RequestInit = {}): Promise<Response> {
+  const response = await fetch(url, {
+    ...init,
+    headers: { ...authHeaders(), ...init.headers },
+  })
+  if (!response.ok) throw await responseError(response)
+  return response
+}
+
+async function json<T>(url: string, init: RequestInit): Promise<T> {
+  const response = await request(url, init)
+  if (response.status === 204) return undefined as T
   return response.json() as Promise<T>
 }
 
-export async function sendJson<T = any>(url: string, method: string, body?: unknown): Promise<T> {
-  const response = await fetch(url, {
-    method,
-    headers: { 'Content-Type': 'application/json', ...authHeaders() },
+export function getJson<T = unknown>(url: string, options: RequestOptions = {}): Promise<T> {
+  return json<T>(url, options)
+}
+
+export function sendJson<T = unknown>(url: string, method: string, body?: unknown, options: RequestOptions = {}): Promise<T> {
+  return json<T>(url, {
+    ...options, method, headers: { 'Content-Type': 'application/json' },
     body: body === undefined ? undefined : JSON.stringify(body),
   })
-  if (!response.ok) throw new Error(await parseError(response))
-  return response.json() as Promise<T>
 }
 
-export async function postJson<T = any>(url: string, body?: unknown): Promise<T> {
-  return sendJson<T>(url, 'POST', body)
+export function postJson<T = unknown>(url: string, body?: unknown, options: RequestOptions = {}): Promise<T> {
+  return sendJson<T>(url, 'POST', body, options)
 }
 
-export async function putJson<T = any>(url: string, body: unknown): Promise<T> {
-  return sendJson<T>(url, 'PUT', body)
+export function putJson<T = unknown>(url: string, body: unknown, options: RequestOptions = {}): Promise<T> {
+  return sendJson<T>(url, 'PUT', body, options)
 }
 
-export async function deleteJson<T = any>(url: string): Promise<T> {
-  const response = await fetch(url, { method: 'DELETE', headers: { ...authHeaders() } })
-  if (!response.ok) throw new Error(await parseError(response))
-  return response.json() as Promise<T>
+export function deleteJson<T = unknown>(url: string, options: RequestOptions = {}): Promise<T> {
+  return json<T>(url, { ...options, method: 'DELETE' })
 }
 
-export async function uploadForm<T = any>(url: string, form: FormData, method = 'POST'): Promise<T> {
-  const response = await fetch(url, { method, body: form, headers: { ...authHeaders() } })
-  if (!response.ok) throw new Error(await parseError(response))
-  return response.json() as Promise<T>
+export function uploadForm<T = unknown>(url: string, form: FormData, method = 'POST', options: RequestOptions = {}): Promise<T> {
+  return json<T>(url, { ...options, method, body: form })
 }
 
-export async function downloadBlob(url: string): Promise<Blob> {
-  const response = await fetch(url, { headers: { ...authHeaders() } })
-  if (!response.ok) throw new Error(await parseError(response))
-  return response.blob()
+export async function downloadBlob(url: string, options: RequestOptions = {}): Promise<Blob> {
+  return (await request(url, options)).blob()
 }
 
-export async function streamBuildLogs(
-  jobId: string,
-  onLine: (line: string) => void,
-  signal: AbortSignal,
-): Promise<void> {
-  const response = await fetch(`/api/builds/${jobId}/logs/stream`, { headers: { ...authHeaders() }, signal })
-  if (!response.ok || !response.body) throw new Error(await parseError(response))
+export async function streamBuildLogs(jobId: string, onLine: (line: string) => void, signal: AbortSignal): Promise<void> {
+  const response = await request(`/api/builds/${encodeURIComponent(jobId)}/logs/stream`, {
+    signal, headers: { Accept: 'text/event-stream' },
+  })
+  if (!response.body) throw new ApiError(response.status, '服务端未返回日志流')
   const reader = response.body.getReader()
   const decoder = new TextDecoder()
-  let buffer = ''
-  while (true) {
-    const { done, value } = await reader.read()
-    if (done) break
-    buffer += decoder.decode(value, { stream: true })
-    const lines = buffer.split('\n')
-    buffer = lines.pop() || ''
-    for (const raw of lines) {
-      const line = raw.trimEnd()
-      if (line.startsWith('data:')) onLine(line.slice(5).trimStart())
+  const parser = createEventParser((event) => {
+    if (event.event === 'log' || event.event === 'message') onLine(event.data)
+  })
+  try {
+    while (true) {
+      const { done, value } = await reader.read()
+      if (done) break
+      parser.feed(decoder.decode(value, { stream: true }))
     }
+    parser.feed(decoder.decode())
+    parser.finish()
+  } finally {
+    await reader.cancel().catch(() => {})
+    reader.releaseLock()
   }
 }

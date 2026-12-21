@@ -1,0 +1,105 @@
+/* ============================================================================
+   Base reset & typography
+   ============================================================================ */
+*, *::before, *::after {
+  box-sizing: border-box;
+  font-synthesis: none;
+}
+
+html {
+  scroll-behavior: smooth;
+  font-size: 16px;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  font-family: var(--wl-font);
+  font-weight: 400;
+  font-size: var(--wl-text-body);
+  letter-spacing: 0;
+  color: var(--wl-on-background);
+  background-color: var(--wl-background);
+  background-image:
+    radial-gradient(1100px 520px at 100% -8%, color-mix(in srgb, var(--wl-primary) 9%, transparent), transparent 62%),
+    radial-gradient(900px 520px at -5% 105%, color-mix(in srgb, var(--wl-tertiary) 7%, transparent), transparent 60%);
+  background-attachment: fixed;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--wl-outline) 38%, transparent);
+  border-radius: var(--wl-r-pill);
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in srgb, var(--wl-outline) 58%, transparent);
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
+button, input, select, textarea {
+  font-family: inherit;
+  font-weight: inherit;
+  letter-spacing: 0;
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--wl-primary);
+  outline-offset: 2px;
+}
+
+a {
+  color: var(--wl-primary);
+  text-decoration: none;
+  transition: color var(--wl-dur-fast) var(--wl-ease-product), opacity var(--wl-dur-fast) var(--wl-ease-product);
+}
+
+a:hover {
+  text-decoration: underline;
+}
+
+code, .wl-code {
+  font-family: var(--wl-font);
+  font-variant-numeric: tabular-nums;
+}
+
+code {
+  font-size: 0.9em;
+  padding: 2px 7px;
+  border-radius: var(--wl-r-xs);
+  background: var(--wl-surface-container);
+  color: var(--wl-on-surface);
+  word-break: break-all;
+}
+
+::selection {
+  background: color-mix(in srgb, var(--wl-primary) 26%, transparent);
+}
+
+h1, h2, h3, h4 {
+  font-weight: 400;
+  margin: 0;
+}
+
+p {
+  margin: 0;
+}
+
+[hidden] {
+  display: none !important;
+}

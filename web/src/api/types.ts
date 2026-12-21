@@ -1,0 +1,375 @@
+// HTTP contracts. Preserve the server's camelCase keys and legacy digest keys.
+export type JsonValue = string | number | boolean | null | JsonValue[] | { [key: string]: JsonValue }
+export type JsonObject = { [key: string]: JsonValue }
+export type BuildStatus = 'queued' | 'running' | 'succeeded' | 'failed' | 'cancelled'
+export type ArtifactBackend = 'CRANELIFT' | 'PULLEY'
+export type ArtifactFormat = 'CWASM' | 'PWASM' | 'RAW_WASM'
+export type ExecutionModel = 'CORE_WASM' | 'COMPONENT_MODEL'
+export type InvocationProtocol = 'WASMLINE_SERVICE' | 'COMPONENT_EXPORT' | 'RAW_EXPORT'
+
+export interface ServiceStatus {
+  version?: string
+  buildHost: string
+  offline: boolean
+  authEnabled: boolean
+  signingConfigured: boolean
+  trustedKeyCount: number
+  catalog: { currentWasmlineVersion: string; generations: number; profiles: number }
+  compilers: { installedAssets: number; totalAssets: number; cacheBytes: number }
+  jobs: { total: number; active: number; succeeded: number; failed: number }
+  artifacts: { count: number; bytes: number; bytesOnDisk: number }
+  packages: number
+}
+
+export interface AotProfile {
+  id: string
+  artifactBackend: ArtifactBackend
+  wasmtimeVersion: string
+  wasmtimeDistributionVersion: string
+  wasmtimeSourceRevision: string
+  compileProfileSchemaVersion: number
+  introducedInWasmlineVersion?: string
+  known?: boolean
+}
+
+export interface CompilerAsset {
+  profileId: string
+  buildHost: string
+  archiveName: string
+  archiveSize: number
+  archiveSha256: string
+  executableSha256: string
+  archiveFormat: string
+  distribution?: string
+  downloadUrl?: string
+  profile?: AotProfile
+  installed?: boolean
+}
+
+export interface CatalogRange {
+  aotGeneration: number
+  fromWasmlineVersion: string
+  wasmtimeDistributionVersion: string
+  changedBackends: ArtifactBackend[]
+  profileIdsByBackend: Record<string, string>
+}
+
+export interface MatrixEntry {
+  generation: number
+  backendEpoch: number
+  fromWasmlineVersion: string
+  profile: AotProfile
+  compilerAssets: CompilerAsset[]
+  assets?: CompilerAsset[]
+}
+
+export interface CatalogResponse {
+  catalog: {
+    currentWasmlineVersion: string
+    minimumSupportedWasmlineVersion: string
+    ranges: CatalogRange[]
+  }
+  lock: { profiles: AotProfile[]; compilerAssets: CompilerAsset[] }
+  matrix: MatrixEntry[]
+  validation: { ok: boolean; error?: string | null }
+}
+
+export interface CompilerList {
+  assets: CompilerAsset[]
+  buildHost: string
+  cacheDir: string
+  offline: boolean
+}
+
+export interface BuildRequest {
+  executionModel: ExecutionModel
+  invocationProtocol: InvocationProtocol
+  exportName?: string
+  generations: string[]
+  targets: string[]
+  backends: ArtifactBackend[]
+  autoDownload: boolean
+  publishRawWasm: boolean
+  maxParallel: number
+}
+
+export interface RuntimeContract {
+  executionModel: ExecutionModel | number
+  invocationProtocol: InvocationProtocol | number
+  exportName?: string
+}
+
+export interface CompiledOutput {
+  format: ArtifactFormat
+  normalizedTarget: string
+  artifactBackend: ArtifactBackend | null
+  aotCompatibilityProfileId: string | null
+  sha256: string
+  sizeBytes: number
+}
+
+export interface CompilerProvenance {
+  profileId: string
+  buildHost: string
+  wasmtimeVersion: string
+  compilerArchiveSha256: string
+  compilerExecutableSha256: string
+}
+
+export interface BuildRecord {
+  schemaVersion: number
+  runtimeContract: RuntimeContract
+  selectedAotGenerations: number[]
+  requestedTargets: string[]
+  compileOptions: JsonObject
+  compiledOutputs: CompiledOutput[]
+  resolvedProfiles: AotProfile[]
+  compilerProvenance: CompilerProvenance[]
+}
+
+export interface StoredBuildRequest {
+  executionModel?: ExecutionModel | null
+  invocationProtocol?: InvocationProtocol | null
+  exportName?: string | null
+  generations?: string[]
+  targets?: string[]
+  backends?: string[]
+  autoDownload?: boolean | null
+  publishRawWasm?: boolean | null
+  maxParallel?: number | null
+  contractMetadata?: Record<string, string>
+}
+
+export interface BuildJob {
+  id: string
+  status: BuildStatus
+  inputName: string
+  inputSize: number
+  inputSha256: string
+  createdAt: string
+  updatedAt: string
+  request: StoredBuildRequest
+  record?: BuildRecord | null
+  logs?: string | null
+  error?: string | null
+}
+
+export interface Artifact {
+  sha256: string
+  format: ArtifactFormat
+  sizeBytes: number
+  backend?: ArtifactBackend | null
+  normalizedTarget?: string | null
+  profileId?: string | null
+  sourceJob?: string | null
+  createdAt: string
+}
+
+export interface WasmSection {
+  id: number
+  name: string
+  offset: number
+  sizeBytes: number
+  percentage: number
+  itemCount?: number | null
+}
+
+export interface WasmFunction {
+  index: number
+  name: string
+  sizeBytes: number
+  percentage: number
+  instructionCount: number
+}
+
+export interface WasmImport { module: string; name: string; kind: string; typeDesc: string }
+export interface WasmExport { name: string; kind: string; index: number }
+export interface WasmCustomSection { name: string; offset: number; sizeBytes: number; preview?: string }
+
+export interface WasmAnalysis {
+  sha256: string
+  fileSize: number
+  kind: string
+  encoding: string
+  version: number
+  valid: boolean
+  validationError?: string | null
+  functionCount: number
+  typeCount: number
+  memoryCount: number
+  tableCount: number
+  globalCount: number
+  dataSegmentCount: number
+  codeBytes: number
+  dataBytes: number
+  nameSectionBytes: number
+  sections: WasmSection[]
+  functions: WasmFunction[]
+  imports: WasmImport[]
+  exports: WasmExport[]
+  customSections: WasmCustomSection[]
+  features: string[]
+  strings: string[]
+}
+
+export interface SectionSizeBreakdown {
+  id: number
+  name: string
+  bytes: number
+  percentage: number
+  itemCount?: number | null
+}
+export interface FunctionSizeBreakdown {
+  index: number
+  name: string
+  bytes: number
+  percentage: number
+  instructionCount: number
+}
+export interface SizeAnalysis {
+  totalBytes: number
+  sectionBytes: number
+  codeBytes: number
+  dataBytes: number
+  customSectionBytes: number
+  nameSectionBytes: number
+  sections: SectionSizeBreakdown[]
+  functions: FunctionSizeBreakdown[]
+  topSections: SectionSizeBreakdown[]
+  topFunctions: FunctionSizeBreakdown[]
+}
+
+export interface ArtifactComparison {
+  sha256: string
+  format: ArtifactFormat
+  backend: string | null
+  target: string | null
+  profileId?: string | null
+  sizeBytes: number
+  ratioToInput?: number | null
+}
+
+export interface AnalysisReport { wasm: WasmAnalysis; size: SizeAnalysis; artifacts: ArtifactComparison[] }
+
+export interface SignatureInspection {
+  status: string
+  algorithm?: string
+  formatVersion?: number
+  publicKeyId?: string
+  envelopeSizeBytes?: number
+}
+
+export interface ManifestMetadata {
+  pluginId: string
+  version: string
+  versionCode: number
+  displayName?: string
+  author?: string
+  description?: string
+  buildTimestamp?: string | number
+}
+
+export interface ManifestVariant {
+  aotCompatibilityProfileIds: string[]
+  sha256: string
+  sizeBytes: number
+  compatible: boolean
+}
+
+export interface ManifestTarget { format: string; label: string; variants: ManifestVariant[] }
+
+export interface InspectedProfile {
+  id: string
+  artifactBackend: string
+  wasmtimeVersion: string
+  wasmtimeDistributionVersion: string
+  compileProfileSchemaVersion: number
+  known: boolean
+}
+
+export interface ManifestInspection {
+  source?: string
+  sha256: string
+  sizeBytes: number
+  valid: boolean
+  error?: string | null
+  validationError?: string | null
+  signature?: SignatureInspection | null
+  manifest?: ManifestMetadata | null
+  runtimeContract?: RuntimeContract
+  profiles: InspectedProfile[]
+  targets: ManifestTarget[]
+  compatibility?: { knownProfileIds: string[]; unknownProfileIds: string[] }
+  sizeComposition?: {
+    artifactCount: number
+    artifactBytes: number
+    payloadBytes: number
+    signatureBytes: number
+    otherBytes: number
+    artifacts: { sha256: string; sizeBytes: number }[]
+  }
+}
+
+export interface GitHubAsset { name: string; size: number; contentType: string; downloadUrl: string }
+export interface GitHubRelease {
+  tagName: string
+  name: string
+  publishedAt?: string
+  assets: GitHubAsset[]
+  manifestInspection?: ManifestInspection | null
+}
+
+export interface GitHubResult {
+  kind: string
+  owner?: string
+  repo?: string
+  repositoryUrl?: string
+  rawUrl?: string
+  downloadUrl?: string
+  assetName?: string
+  releases?: GitHubRelease[]
+  manifestInspection?: ManifestInspection | null
+}
+
+export type ManifestInspectResponse = ManifestInspection | { source: 'github'; github: GitHubResult }
+export interface ManifestPackage {
+  pluginId: string
+  version: string
+  sha256: string
+  sizeBytes: number
+  createdAt: string
+  downloadUrl: string
+}
+
+export interface SignManifestRequest {
+  buildId: string
+  pluginId: string
+  version: string
+  versionCode: number
+  displayName?: string
+  author?: string
+  description?: string
+  iconUrl?: string
+  homePageUrl?: string
+  publicKeyId?: string
+}
+
+export interface SignedManifest { sha256: string; sizeBytes: number; publicKeyHex: string; downloadUrl: string }
+export interface UiPreferences {
+  defaultGenerations?: string | string[]
+  defaultTargets?: string | string[]
+  autoDownload?: boolean
+}
+
+export interface SettingsResponse {
+  service: {
+    version: string
+    buildHost: string
+    offline: boolean
+    authEnabled: boolean
+    signingConfigured: boolean
+    trustedKeyCount: number
+  }
+  paths: { wasmlineHome: string; dataDir: string; cacheDir: string; artifactsDir: string; packagesDir: string }
+  ui?: unknown
+}

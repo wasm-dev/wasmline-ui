@@ -1,20 +1,17 @@
 import { defineStore } from 'pinia'
-import { ref } from 'vue'
+import { onScopeDispose, ref } from 'vue'
 
 export const useToastStore = defineStore('toast', () => {
   const message = ref('')
   const visible = ref(false)
   let timer: ReturnType<typeof setTimeout> | undefined
-
+  function hide() { clearTimeout(timer); timer = undefined; visible.value = false }
   function show(text: string) {
+    clearTimeout(timer)
     message.value = text
     visible.value = true
-    if (timer) clearTimeout(timer)
-    timer = setTimeout(() => { visible.value = false }, 5000)
+    timer = setTimeout(hide, 5000)
   }
-  function hide() {
-    visible.value = false
-    if (timer) clearTimeout(timer)
-  }
+  onScopeDispose(() => clearTimeout(timer))
   return { message, visible, show, hide }
 })

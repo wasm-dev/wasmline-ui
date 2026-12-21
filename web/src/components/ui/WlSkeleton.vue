@@ -25,7 +25,7 @@ withDefaults(
     </div>
   </div>
   <div v-else-if="variant === 'table'" class="wl-skeleton-table" aria-busy="true" aria-label="正在加载表格">
-    <div v-for="r in rows" :key="r" class="wl-skeleton-table-row">
+    <div v-for="r in rows" :key="r" class="wl-skeleton-table-row" :style="{ gridTemplateColumns: `repeat(${Math.max(cols, 1)}, minmax(0, 1fr))` }">
       <div v-for="c in cols" :key="c" class="wl-skeleton-bar wl-skeleton-table-cell"></div>
     </div>
   </div>

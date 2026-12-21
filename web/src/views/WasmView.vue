@@ -1,36 +1,14 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
-import { useRoute } from 'vue-router'
-import {
-  WlBadge,
-  WlButton,
-  WlChartCard,
-  WlEmptyState,
-  WlErrorState,
-  WlFileDropzone,
-  WlKpiCard,
-  WlPageHeader,
-  WlSkeleton,
-  WlTable,
-  WlVerticalTabs,
-  type TableColumn,
-  type VerticalTabItem,
-} from '../components/ui'
-import { getJson, uploadForm } from '../api/client'
-import { getCachedAnalysis, setCachedAnalysis } from '../stores/analysisCache'
-import { useThemeStore } from '../stores/theme'
+import { computed } from 'vue'
+import { WlBadge, WlButton, WlChartCard, WlEmptyState, WlErrorState, WlFileDropzone, WlKpiCard,
+  WlPageHeader, WlSkeleton, WlTable, WlVerticalTabs, type TableColumn, type VerticalTabItem } from '../components/ui'
+import { useWasmAnalysis } from '../features/analysis/useWasmAnalysis'
 import { useToastStore } from '../stores/toast'
 import { formatBytes, formatPercent, shortHash } from '../utils/format'
 
-const route = useRoute()
-const theme = useThemeStore()
 const toast = useToastStore()
-const selectedFile = ref<File | null>(null)
-const loading = ref(false)
-const error = ref('')
-const report = ref<any>(null)
-const activeTab = ref('overview')
-
+const { selectedFile, loading, error, report, activeTab, analyzeSelected, refresh, retry, canRetry, overlapping,
+  sectionPieOption, sectionBarOption, treemapOption, sunburstOption, functionBarOption, artifactBarOption } = useWasmAnalysis()
 const wasm = computed(() => report.value?.wasm || null)
 const size = computed(() => report.value?.size || null)
 const artifacts = computed(() => report.value?.artifacts || [])
@@ -39,280 +17,41 @@ const functions = computed(() => wasm.value?.functions || [])
 const importsList = computed(() => wasm.value?.imports || [])
 const exportsList = computed(() => wasm.value?.exports || [])
 const customSections = computed(() => wasm.value?.customSections || [])
-const topFunctions = computed(
-  () => size.value?.topFunctions || [...functions.value].sort((a: any, b: any) => b.sizeBytes - a.sizeBytes).slice(0, 20),
-)
+const topFunctions = computed(() => size.value?.topFunctions?.length ? size.value.topFunctions.map((fn) => ({ ...fn, sizeBytes: fn.bytes })) : [...functions.value].sort((a, b) => b.sizeBytes - a.sizeBytes).slice(0, 20))
 const featureBadges = computed(() => wasm.value?.features || [])
-
 const tabItems = computed<VerticalTabItem[]>(() => [
-  { id: 'overview', label: '总览', icon: 'overview' },
-  { id: 'sections', label: 'Sections', icon: 'layers', count: sections.value.length },
-  { id: 'imports', label: 'Imports', icon: 'import', count: importsList.value.length },
-  { id: 'exports', label: 'Exports', icon: 'export', count: exportsList.value.length },
-  { id: 'functions', label: 'Functions', icon: 'code', count: functions.value.length },
-  { id: 'custom', label: 'Custom', icon: 'tag', count: customSections.value.length },
+  { id: 'overview', label: '总览', icon: 'overview' }, { id: 'sections', label: 'Sections', icon: 'layers', count: sections.value.length },
+  { id: 'imports', label: 'Imports', icon: 'import', count: importsList.value.length }, { id: 'exports', label: 'Exports', icon: 'export', count: exportsList.value.length },
+  { id: 'functions', label: 'Functions', icon: 'code', count: functions.value.length }, { id: 'custom', label: 'Custom', icon: 'tag', count: customSections.value.length },
   { id: 'size', label: '大小与 AOT', icon: 'chart', count: artifacts.value.length },
 ])
-
 const sectionColumns: TableColumn[] = [
-  { key: 'id', label: 'ID', align: 'right' },
-  { key: 'name', label: 'Section' },
-  { key: 'offset', label: 'Offset', mono: true, format: (value) => `0x${Number(value).toString(16)}` },
-  { key: 'sizeBytes', label: '大小', align: 'right', sortable: true, format: (value) => formatBytes(value) },
-  { key: 'percentage', label: '占比', align: 'right', sortable: true, format: (value) => formatPercent(value) },
+  { key: 'id', label: 'ID', align: 'right' }, { key: 'name', label: 'Section' }, { key: 'offset', label: 'Offset', mono: true, format: (value) => `0x${Number(value).toString(16)}` },
+  { key: 'sizeBytes', label: '大小', align: 'right', sortable: true, format: (value) => formatBytes(value) }, { key: 'percentage', label: '占比', align: 'right', sortable: true, format: (value) => formatPercent(value) },
   { key: 'itemCount', label: '条目数', align: 'right', format: (value) => value ?? '—' },
 ]
-
-const importColumns: TableColumn[] = [
-  { key: 'module', label: 'Module', sortable: true },
-  { key: 'name', label: 'Name', sortable: true },
-  { key: 'kind', label: 'Kind' },
-  { key: 'typeDesc', label: 'Type', mono: true },
-]
-
-const exportColumns: TableColumn[] = [
-  { key: 'name', label: 'Name', sortable: true },
-  { key: 'kind', label: 'Kind' },
-  { key: 'index', label: 'Index', align: 'right', sortable: true },
-]
-
+const importColumns: TableColumn[] = [{ key: 'module', label: 'Module', sortable: true }, { key: 'name', label: 'Name', sortable: true }, { key: 'kind', label: 'Kind' }, { key: 'typeDesc', label: 'Type', mono: true }]
+const exportColumns: TableColumn[] = [{ key: 'name', label: 'Name', sortable: true }, { key: 'kind', label: 'Kind' }, { key: 'index', label: 'Index', align: 'right', sortable: true }]
 const functionColumns: TableColumn[] = [
-  { key: 'index', label: 'Index', align: 'right', sortable: true },
-  { key: 'name', label: 'Function', sortable: true },
-  { key: 'sizeBytes', label: '大小', align: 'right', sortable: true, format: (value) => formatBytes(value) },
-  { key: 'percentage', label: '占比', align: 'right', sortable: true, format: (value) => formatPercent(value) },
-  { key: 'instructionCount', label: '指令数', align: 'right', sortable: true },
+  { key: 'index', label: 'Index', align: 'right', sortable: true }, { key: 'name', label: 'Function', sortable: true }, { key: 'sizeBytes', label: '大小', align: 'right', sortable: true, format: (value) => formatBytes(value) },
+  { key: 'percentage', label: '占比', align: 'right', sortable: true, format: (value) => formatPercent(value) }, { key: 'instructionCount', label: '指令数', align: 'right', sortable: true },
 ]
-
-const customColumns: TableColumn[] = [
-  { key: 'name', label: 'Custom Section', sortable: true },
-  { key: 'offset', label: 'Offset', mono: true, format: (value) => `0x${Number(value).toString(16)}` },
-  { key: 'sizeBytes', label: '大小', align: 'right', sortable: true, format: (value) => formatBytes(value) },
-  { key: 'preview', label: '预览', mono: true, format: (value) => shortHash(value || '', 36) },
-]
-
+const customColumns: TableColumn[] = [{ key: 'name', label: 'Custom Section', sortable: true }, { key: 'offset', label: 'Offset', mono: true, format: (value) => `0x${Number(value).toString(16)}` }, { key: 'sizeBytes', label: '大小', align: 'right', sortable: true, format: (value) => formatBytes(value) }, { key: 'preview', label: '预览', mono: true, format: (value) => shortHash(value || '', 36) }]
 const artifactColumns: TableColumn[] = [
-  { key: 'format', label: '格式' },
-  { key: 'backend', label: 'Backend' },
-  { key: 'target', label: 'Target', mono: true },
-  { key: 'profileId', label: 'Profile', mono: true, format: (value) => shortHash(value, 16) },
-  { key: 'sizeBytes', label: '大小', align: 'right', sortable: true, format: (value) => formatBytes(value) },
-  {
-    key: 'ratioToInput',
-    label: '相对输入',
-    align: 'right',
-    sortable: true,
-    format: (value) => (value === null || value === undefined ? '—' : `${(Number(value) * 100).toFixed(1)}%`),
-  },
+  { key: 'format', label: '格式' }, { key: 'backend', label: 'Backend' }, { key: 'target', label: 'Target', mono: true }, { key: 'profileId', label: 'Profile', mono: true, format: (value) => shortHash(value, 16) },
+  { key: 'sizeBytes', label: '大小', align: 'right', sortable: true, format: (value) => formatBytes(value) }, { key: 'ratioToInput', label: '相对输入', align: 'right', sortable: true, format: (value) => value == null ? '—' : `${(Number(value) * 100).toFixed(1)}%` },
   { key: 'sha256', label: 'SHA-256', mono: true, format: (value) => shortHash(value, 18) },
 ]
-
-const sectionPieOption = computed(() => {
-  const list = (size.value?.sections || sections.value).slice(0, 8)
-  const total = wasm.value?.fileSize || size.value?.totalBytes || 0
-  const listTotal = list.reduce((sum: number, section: any) => sum + Number(section.sizeBytes || 0), 0)
-  const shareByName: Record<string, number> = {}
-  for (const section of list) {
-    shareByName[section.name] = listTotal ? Math.round((Number(section.sizeBytes || 0) / listTotal) * 1000) / 10 : 0
-  }
-  return {
-    tooltip: {
-      trigger: 'item',
-      formatter: (params: any) => `${params.marker}${params.name}<br/>${formatBytes(params.value)} · ${params.percent}%`,
-    },
-    legend: {
-      bottom: 0,
-      left: 'center',
-      itemGap: 10,
-      formatter: (name: string) => `${name} ${shareByName[name] ?? 0}%`,
-    },
-    title: {
-      text: formatBytes(total),
-      subtext: '总大小',
-      left: 'center',
-      top: '27%',
-      textAlign: 'center',
-      textStyle: { fontSize: 15, fontWeight: 700, color: theme.scheme.onSurface || undefined },
-      subtextStyle: { fontSize: 10, color: theme.scheme.onSurfaceVariant || undefined },
-    },
-    series: [
-      {
-        type: 'pie',
-        radius: ['52%', '74%'],
-        center: ['50%', '42%'],
-        avoidLabelOverlap: true,
-        label: { show: false },
-        labelLine: { show: false },
-        data: list.map((section: any) => ({ name: section.name, value: section.sizeBytes })),
-      },
-    ],
-  }
-})
-
-const sectionBarOption = computed(() => {
-  const list = (size.value?.topSections || sections.value).slice(0, 12).slice().reverse()
-  return {
-    tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, valueFormatter: (value: number) => formatBytes(value) },
-    grid: { left: 8, right: 76, top: 8, bottom: 8, containLabel: true },
-    xAxis: { type: 'value', axisLabel: { formatter: (value: number) => formatBytes(value) }, splitNumber: 3 },
-    yAxis: {
-      type: 'category',
-      data: list.map((section: any) => section.name),
-      axisLabel: { fontSize: 11, width: 84, overflow: 'truncate' },
-    },
-    series: [
-      {
-        type: 'bar',
-        barMaxWidth: 18,
-        data: list.map((section: any) => section.sizeBytes),
-        label: {
-          show: true,
-          position: 'right',
-          formatter: (params: any) => formatBytes(params.value),
-          fontSize: 10,
-          color: theme.scheme.onSurfaceVariant || undefined,
-        },
-      },
-    ],
-  }
-})
-
-const treemapOption = computed(() => {
-  const sectionsList = (size.value?.sections || sections.value).slice(0, 16)
-  const fnList = topFunctions.value.slice(0, 10)
-  return {
-    tooltip: { formatter: (params: any) => `${params.name}<br/>${formatBytes(params.value)}` },
-    series: [
-      {
-        type: 'treemap',
-        roam: false,
-        breadcrumb: { show: false },
-        nodeClick: false,
-        upperLabel: { show: true, height: 24, fontSize: 11 },
-        levels: [
-          { itemStyle: { borderColor: theme.scheme.surface || '#fff', borderWidth: 2, gapWidth: 2 } },
-          { itemStyle: { borderColor: theme.scheme.surface || '#fff', borderWidth: 1, gapWidth: 1 } },
-        ],
-        data: sectionsList.map((section: any) => ({
-          name: section.name,
-          value: section.sizeBytes,
-          children:
-            section.name === 'code' || section.id === 10
-              ? fnList.map((fn: any) => ({ name: `${fn.name} #${fn.index}`, value: fn.sizeBytes }))
-              : undefined,
-        })),
-      },
-    ],
-  }
-})
-
-const sunburstOption = computed(() => {
-  const sectionsList = (size.value?.sections || sections.value).slice(0, 12)
-  const fnList = topFunctions.value.slice(0, 12)
-  return {
-    tooltip: { formatter: (params: any) => `${params.name}<br/>${formatBytes(params.value)}` },
-    series: [
-      {
-        type: 'sunburst',
-        radius: ['14%', '88%'],
-        nodeClick: false,
-        label: { fontSize: 10, minAngle: 14 },
-        data: sectionsList.map((section: any) => ({
-          name: section.name,
-          value: section.sizeBytes,
-          children:
-            section.name === 'code' || section.id === 10
-              ? fnList.map((fn: any) => ({ name: fn.name, value: fn.sizeBytes }))
-              : undefined,
-        })),
-      },
-    ],
-  }
-})
-
-const functionBarOption = computed(() => {
-  const list = topFunctions.value.slice(0, 15).slice().reverse()
-  return {
-    tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, valueFormatter: (value: number) => formatBytes(value) },
-    grid: { left: 8, right: 20, top: 8, bottom: 8, containLabel: true },
-    xAxis: { type: 'value', axisLabel: { formatter: (value: number) => formatBytes(value) }, splitNumber: 3 },
-    yAxis: {
-      type: 'category',
-      data: list.map((fn: any) => `${fn.name} #${fn.index}`),
-      axisLabel: { fontSize: 10, width: 112, overflow: 'truncate' },
-    },
-    series: [{ type: 'bar', data: list.map((fn: any) => fn.sizeBytes), barMaxWidth: 14 }],
-  }
-})
-
-const artifactBarOption = computed(() => {
-  const list = [...artifacts.value].sort((a: any, b: any) => b.sizeBytes - a.sizeBytes).slice(0, 16)
-  return {
-    tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, valueFormatter: (value: number) => formatBytes(value) },
-    legend: { bottom: 0, left: 'center' },
-    grid: { left: 8, right: 18, top: 16, bottom: 56, containLabel: true },
-    xAxis: {
-      type: 'category',
-      data: list.map((item: any) => `${item.format} · ${item.target} · ${shortHash(item.profileId, 6)}`),
-      axisLabel: { rotate: 22, fontSize: 9, interval: 0, width: 74, overflow: 'truncate' },
-    },
-    yAxis: { type: 'value', axisLabel: { formatter: (value: number) => formatBytes(value) }, splitNumber: 3 },
-    series: [
-      { name: '产物大小', type: 'bar', data: list.map((item: any) => item.sizeBytes), barMaxWidth: 22, barGap: '18%' },
-      { name: '输入 wasm', type: 'bar', data: list.map(() => wasm.value?.fileSize || 0), barMaxWidth: 22 },
-    ],
-  }
-})
-
-async function analyzeSelected() {
-  if (!selectedFile.value) {
-    toast.show('请先选择 .wasm 文件')
-    return
-  }
-  loading.value = true
-  error.value = ''
-  try {
-    const form = new FormData()
-    form.append('file', selectedFile.value)
-    const result = await uploadForm('/api/analyze/wasm', form)
-    report.value = result
-    setCachedAnalysis(result)
-    activeTab.value = 'overview'
-  } catch (err) {
-    error.value = err instanceof Error ? err.message : String(err)
-  } finally {
-    loading.value = false
-  }
-}
-
-async function loadBySha(sha: string) {
-  loading.value = true
-  error.value = ''
-  try {
-    report.value = await getJson(`/api/analysis/${sha}`)
-  } catch (err) {
-    error.value = err instanceof Error ? err.message : String(err)
-  } finally {
-    loading.value = false
-  }
-}
-
-onMounted(async () => {
-  const cached = getCachedAnalysis()
-  if (cached) report.value = cached
-  const sha = typeof route.query.sha === 'string' ? route.query.sha : ''
-  if (sha) await loadBySha(sha)
-})
 </script>
 
 <template>
   <WlPageHeader
     eyebrow="Wasm Analyzer"
     title="Wasm 与大小分析"
-    description="解析 core module / component 的 section、import/export、函数大小、自定义段与特性；对比 AOT 产物大小，并以表格与多维图表呈现。"
-  />
+    description="分析 Core Module / Component 的结构、函数、特性与大小，比较同一输入的 AOT 产物。"
+  ><template #actions><WlButton variant="outlined" icon="refresh" :loading="loading" :disabled="!report" @click="refresh">刷新报告</WlButton></template></WlPageHeader>
 
-  <WlErrorState v-if="error" title="Wasm 分析失败" :message="error" :show-retry="false" />
+  <WlErrorState v-if="error" title="Wasm 分析失败" :message="error" :show-retry="canRetry" @retry="retry" />
 
   <section class="wl-card wl-card-spaced">
     <div class="wl-section-head">
@@ -392,6 +131,7 @@ onMounted(async () => {
       </div>
 
       <WlErrorState v-if="wasm.validationError" title="模块校验警告" :message="wasm.validationError" :show-retry="false" />
+      <div v-if="overlapping" class="wl-info-box">段记录合计超过文件大小；这里用段大小条形图，不把重叠记录算成文件占比。</div>
 
       <section class="wl-card wl-card-spaced">
         <WlVerticalTabs
@@ -402,16 +142,16 @@ onMounted(async () => {
         >
           <template v-if="activeTab === 'overview'">
             <div class="wl-grid-2">
-              <WlChartCard
+              <WlChartCard unit="bytes"
                 nested
-                title="Section 占比"
+                :title="overlapping ? 'Section 大小（记录合计超过文件）' : 'Section 占比'"
                 subtitle="按字节大小统计"
                 :option="sectionPieOption"
                 :empty="sections.length === 0"
                 height="270px"
                 aria-label="section size donut"
               />
-              <WlChartCard
+              <WlChartCard unit="bytes"
                 nested
                 title="Top Sections"
                 subtitle="体积排名前 12"
@@ -445,13 +185,14 @@ onMounted(async () => {
                   <dt>Imports</dt><dd>{{ importsList.length }} 个</dd>
                   <dt>Exports</dt><dd>{{ exportsList.length }} 个</dd>
                   <dt>Custom Sections</dt><dd>{{ customSections.length }} 个</dd>
+                  <dt>Tables / Globals</dt><dd>{{ wasm.tableCount }} / {{ wasm.globalCount }}</dd>
                   <dt>Data Segments</dt><dd>{{ wasm.dataSegmentCount }} · {{ formatBytes(wasm.dataBytes) }}</dd>
                 </dl>
               </div>
             </div>
 
             <div class="wl-grid-2">
-              <WlChartCard
+              <WlChartCard unit="bytes"
                 nested
                 title="Section → Function Treemap"
                 subtitle="嵌套展示代码段热点函数"
@@ -460,7 +201,7 @@ onMounted(async () => {
                 height="340px"
                 aria-label="treemap"
               />
-              <WlChartCard
+              <WlChartCard unit="bytes"
                 nested
                 title="Top Functions"
                 subtitle="体积最大的前 15 个函数"
@@ -489,7 +230,7 @@ onMounted(async () => {
               :page-size="15"
               empty-text="没有检测到 Section"
             />
-            <WlChartCard
+            <WlChartCard unit="bytes"
               nested
               title="Section Treemap"
               :option="treemapOption"
@@ -555,7 +296,7 @@ onMounted(async () => {
               empty-text="没有函数体"
               empty-description="当前二进制中未解析到函数体。"
             />
-            <WlChartCard
+            <WlChartCard unit="bytes"
               nested
               title="Top 15 Functions"
               subtitle="按函数字节数排序"
@@ -604,15 +345,15 @@ onMounted(async () => {
             </div>
 
             <div class="wl-grid-2">
-              <WlChartCard
+              <WlChartCard unit="bytes"
                 nested
-                title="Section 占比"
+                :title="overlapping ? 'Section 大小（记录合计超过文件）' : 'Section 占比'"
                 :option="sectionPieOption"
                 :empty="sections.length === 0"
                 height="290px"
                 aria-label="size donut"
               />
-              <WlChartCard
+              <WlChartCard unit="bytes"
                 nested
                 title="Sunburst · Section → Function"
                 :option="sunburstOption"
@@ -622,7 +363,7 @@ onMounted(async () => {
               />
             </div>
 
-            <WlChartCard
+            <WlChartCard unit="bytes"
               nested
               title="AOT 产物大小对比"
               subtitle="与同一输入 wasm 的体积对比"
@@ -645,7 +386,7 @@ onMounted(async () => {
               empty-text="暂无同输入 AOT 产物"
             />
 
-            <WlChartCard
+            <WlChartCard unit="bytes"
               nested
               title="Top Sections（按大小）"
               :option="sectionBarOption"

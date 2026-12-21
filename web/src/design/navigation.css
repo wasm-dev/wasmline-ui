@@ -1,0 +1,185 @@
+/* ============================================================================
+   WlVerticalTabs (left collapsible vertical tab rail + right content pane)
+   ============================================================================ */
+.wl-vtabs {
+  display: grid;
+  grid-template-columns: 212px minmax(0, 1fr);
+  gap: 18px;
+  align-items: start;
+  transition: grid-template-columns var(--wl-dur-sidebar) var(--wl-ease-product);
+}
+
+.wl-vtabs.is-collapsed {
+  grid-template-columns: 64px minmax(0, 1fr);
+}
+
+.wl-vtabs-rail {
+  position: sticky;
+  top: calc(var(--wl-topbar-h) + 32px);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border-radius: var(--wl-r-md);
+  background: color-mix(in srgb, var(--wl-panel-bg) 82%, var(--wl-surface));
+  border: 1px solid color-mix(in srgb, var(--wl-outline-variant) 70%, transparent);
+  box-shadow: var(--wl-shadow-card);
+}
+
+.wl-vtabs-list {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.wl-vtabs-indicator {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  border-radius: var(--wl-r-sm);
+  background: var(--wl-primary-container);
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0;
+  transition: transform var(--wl-dur-sidebar) var(--wl-ease-product), height var(--wl-dur-sidebar) var(--wl-ease-product), opacity var(--wl-dur-exit) var(--wl-ease-product);
+}
+
+.wl-vtabs-indicator.is-visible {
+  opacity: 1;
+}
+
+.wl-vtabs-indicator::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 7px;
+  bottom: 7px;
+  width: 3px;
+  border-radius: var(--wl-r-pill);
+  background: var(--wl-primary);
+}
+
+.wl-vtabs-tab {
+  position: relative;
+  z-index: 1;
+  height: 42px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--wl-r-sm);
+  background: transparent;
+  color: var(--wl-on-surface-variant);
+  font-size: var(--wl-text-sm);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  text-align: left;
+  white-space: nowrap;
+  transition: background-color var(--wl-dur-fast) var(--wl-ease-product), color var(--wl-dur-fast) var(--wl-ease-product);
+}
+
+.wl-vtabs-tab:hover {
+  color: var(--wl-on-surface);
+  background: color-mix(in srgb, var(--wl-surface-container-high) 70%, transparent);
+}
+
+.wl-vtabs-tab.is-active {
+  color: var(--wl-on-primary-container);
+  background: transparent;
+}
+
+.wl-vtabs.is-collapsed .wl-vtabs-tab {
+  padding: 0;
+  justify-content: center;
+  gap: 0;
+}
+
+.wl-vtabs-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  opacity: 1;
+  transition: opacity var(--wl-dur-exit) var(--wl-ease-product), max-width var(--wl-dur-sidebar) var(--wl-ease-product);
+  max-width: 130px;
+}
+
+.wl-vtabs-count {
+  font-size: 11px;
+  line-height: 16px;
+  padding: 1px 6px;
+  border-radius: var(--wl-r-pill);
+  background: color-mix(in srgb, var(--wl-surface) 75%, transparent);
+  color: var(--wl-on-surface-variant);
+  font-variant-numeric: tabular-nums;
+}
+
+.wl-vtabs-tab.is-active .wl-vtabs-count {
+  background: color-mix(in srgb, var(--wl-primary) 18%, transparent);
+  color: var(--wl-on-primary-container);
+}
+
+.wl-vtabs.is-collapsed .wl-vtabs-label,
+.wl-vtabs.is-collapsed .wl-vtabs-count {
+  opacity: 0;
+  max-width: 0;
+  padding: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.wl-vtabs-toggle {
+  margin-top: 4px;
+  padding-top: 6px;
+  border-top: 1px solid color-mix(in srgb, var(--wl-outline-variant) 70%, transparent);
+}
+
+.wl-vtabs-toggle-btn {
+  width: 100%;
+  height: 36px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--wl-r-sm);
+  background: transparent;
+  color: var(--wl-on-surface-variant);
+  font-size: var(--wl-text-xs);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  transition: background-color var(--wl-dur-fast) var(--wl-ease-product), color var(--wl-dur-fast) var(--wl-ease-product);
+}
+
+.wl-vtabs-toggle-btn:hover {
+  background: var(--wl-surface-container-high);
+  color: var(--wl-on-surface);
+}
+
+.wl-vtabs.is-collapsed .wl-vtabs-toggle-btn {
+  padding: 0;
+  justify-content: center;
+  gap: 0;
+}
+
+.wl-vtabs-toggle-icon {
+  display: inline-flex;
+  transition: transform var(--wl-dur-sidebar) var(--wl-ease-product);
+}
+
+.wl-vtabs.is-collapsed .wl-vtabs-toggle-icon {
+  transform: rotate(180deg);
+}
+
+.wl-vtabs-content {
+  min-width: 0;
+  min-height: 320px;
+}
+
+.wl-vtabs-pane {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}

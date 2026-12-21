@@ -1,6 +1,7 @@
 /target
 /web/node_modules
 /web/dist
+/.refactor-output
 /.idea
 /.vscode
 .DS_Store

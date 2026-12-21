@@ -1,0 +1,402 @@
+/* ============================================================================
+   Icons
+   ============================================================================ */
+svg.wl-icon {
+  display: inline-block;
+  vertical-align: middle;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex-shrink: 0;
+  transition: transform var(--wl-dur-component) var(--wl-ease-product), color var(--wl-dur-exit) var(--wl-ease-product), opacity var(--wl-dur-exit) var(--wl-ease-product);
+}
+
+
+/* ============================================================================
+   KPI Cards & Shortcut Cards
+   ============================================================================ */
+.wl-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(188px, 1fr));
+  gap: 14px;
+  align-items: stretch;
+}
+
+.wl-kpi-grid-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.wl-kpi-card {
+  background: var(--wl-card-bg);
+  border: 1px solid color-mix(in srgb, var(--wl-outline-variant) 72%, transparent);
+  border-radius: var(--wl-r-md);
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 6px;
+  min-height: 112px;
+  height: 100%;
+  min-width: 0;
+  box-shadow: var(--wl-shadow-card);
+  transition: transform var(--wl-dur-component) var(--wl-ease-product), border-color var(--wl-dur-exit) var(--wl-ease-product), box-shadow var(--wl-dur-component) var(--wl-ease-product);
+}
+
+.wl-kpi-card:hover {
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--wl-primary) 34%, var(--wl-outline-variant));
+  box-shadow: var(--wl-shadow-card-hover);
+}
+
+.wl-kpi-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.wl-kpi-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--wl-primary-container) 78%, var(--wl-surface));
+  color: var(--wl-on-primary-container);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: transform var(--wl-dur-component) var(--wl-ease-product), background-color var(--wl-dur-component) var(--wl-ease-product);
+}
+
+.wl-kpi-card:hover .wl-kpi-icon {
+  transform: scale(1.06);
+  background: var(--wl-primary-container);
+}
+
+.wl-kpi-label {
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--wl-on-surface-variant);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.wl-kpi-value {
+  font-size: 24px;
+  line-height: 32px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--wl-on-surface);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: flex;
+  align-items: center;
+  min-height: 32px;
+}
+
+.wl-kpi-value.is-sm {
+  font-size: 16px;
+  line-height: 24px;
+  word-break: break-word;
+  white-space: normal;
+}
+
+.wl-kpi-value.is-mono {
+  font-size: 13px;
+  line-height: 20px;
+  word-break: break-all;
+  white-space: normal;
+}
+
+.wl-kpi-sub {
+  font-size: var(--wl-text-xs);
+  line-height: 18px;
+  color: var(--wl-on-surface-variant);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.wl-kpi-sub.is-wrap {
+  white-space: normal;
+  word-break: break-word;
+}
+
+/* Dashboard shortcut nav cards */
+.wl-shortcut-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.wl-shortcut-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 18px;
+  border-radius: var(--wl-r-md);
+  background: color-mix(in srgb, var(--wl-panel-bg) 80%, var(--wl-surface));
+  border: 1px solid color-mix(in srgb, var(--wl-outline-variant) 70%, transparent);
+  color: var(--wl-on-surface);
+  text-decoration: none;
+  transition: transform var(--wl-dur-component) var(--wl-ease-product), border-color var(--wl-dur-exit) var(--wl-ease-product), background-color var(--wl-dur-exit) var(--wl-ease-product), box-shadow var(--wl-dur-component) var(--wl-ease-product);
+}
+
+.wl-shortcut-card:hover {
+  text-decoration: none;
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--wl-primary) 42%, var(--wl-outline-variant));
+  background: var(--wl-card-bg);
+  box-shadow: var(--wl-shadow-card-hover);
+}
+
+.wl-shortcut-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--wl-primary-container) 76%, var(--wl-surface));
+  color: var(--wl-on-primary-container);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: transform var(--wl-dur-component) var(--wl-ease-product);
+}
+
+.wl-shortcut-card:hover .wl-shortcut-icon {
+  transform: scale(1.06);
+}
+
+.wl-shortcut-body {
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.wl-shortcut-title {
+  font-size: var(--wl-text-body);
+  line-height: 20px;
+  font-weight: 600;
+  color: var(--wl-on-surface);
+}
+
+.wl-shortcut-desc {
+  font-size: var(--wl-text-xs);
+  line-height: 18px;
+  color: var(--wl-on-surface-variant);
+}
+
+.wl-shortcut-arrow {
+  position: absolute;
+  top: 18px;
+  right: 16px;
+  color: var(--wl-on-surface-variant);
+  opacity: 0.65;
+  flex-shrink: 0;
+  transition: transform var(--wl-dur-component) var(--wl-ease-product), color var(--wl-dur-exit) var(--wl-ease-product), opacity var(--wl-dur-component) var(--wl-ease-product);
+}
+
+.wl-shortcut-card:hover .wl-shortcut-arrow {
+  transform: translateX(3px);
+  opacity: 1;
+  color: var(--wl-primary);
+}
+
+
+/* ============================================================================
+   WlBadge
+   ============================================================================ */
+.wl-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: var(--wl-r-pill);
+  font-size: var(--wl-text-xs);
+  line-height: 18px;
+  white-space: nowrap;
+  transition: background-color var(--wl-dur-exit) var(--wl-ease-product), color var(--wl-dur-exit) var(--wl-ease-product);
+}
+
+.wl-badge-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  flex-shrink: 0;
+}
+
+.wl-badge-success { background: var(--wl-success-bg); color: var(--wl-success-fg); }
+.wl-badge-primary { background: var(--wl-primary-container); color: var(--wl-on-primary-container); }
+.wl-badge-neutral { background: var(--wl-surface-container); color: var(--wl-on-surface-variant); }
+.wl-badge-warning { background: var(--wl-warning-bg); color: var(--wl-warning-fg); }
+.wl-badge-info { background: var(--wl-info-bg); color: var(--wl-info-fg); }
+.wl-badge-error { background: var(--wl-error-container); color: var(--wl-on-error-container); }
+
+
+/* ============================================================================
+   WlTable
+   ============================================================================ */
+.wl-table-shell {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.wl-table-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.wl-table-search {
+  flex: 1;
+  min-width: 200px;
+  max-width: 380px;
+}
+
+.wl-table-wrap {
+  overflow-x: auto;
+  overflow-y: auto;
+  border: 1px solid color-mix(in srgb, var(--wl-outline-variant) 75%, transparent);
+  border-radius: var(--wl-r-md);
+  background: var(--wl-surface);
+}
+
+.wl-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--wl-text-sm);
+}
+
+.wl-table th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--wl-surface-container-low);
+  color: var(--wl-on-surface-variant);
+  font-weight: inherit;
+  font-size: var(--wl-text-xs);
+  text-align: left;
+  padding: 11px 16px;
+  letter-spacing: 0.02em;
+  border-bottom: 1px solid color-mix(in srgb, var(--wl-outline-variant) 80%, transparent);
+  white-space: nowrap;
+}
+
+.wl-table th.is-sortable {
+  cursor: pointer;
+  user-select: none;
+  transition: color var(--wl-dur-fast) var(--wl-ease-product), background-color var(--wl-dur-fast) var(--wl-ease-product);
+}
+
+.wl-table th.is-sortable:hover {
+  color: var(--wl-on-surface);
+  background: var(--wl-surface-container);
+}
+
+.wl-th-inner {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.wl-table th.is-right {
+  text-align: right;
+}
+
+.wl-table th.is-right .wl-th-inner {
+  flex-direction: row-reverse;
+}
+
+.wl-table th.is-center {
+  text-align: center;
+}
+
+.wl-sort-icon {
+  display: inline-flex;
+  color: var(--wl-outline);
+  opacity: 0.55;
+  transition: transform var(--wl-dur-exit) var(--wl-ease-product), color var(--wl-dur-fast) var(--wl-ease-product), opacity var(--wl-dur-fast) var(--wl-ease-product);
+}
+
+.wl-sort-icon.is-active {
+  color: var(--wl-primary);
+  opacity: 1;
+}
+
+.wl-sort-icon.is-asc {
+  transform: rotate(180deg);
+}
+
+.wl-table td {
+  padding: 12px 16px;
+  border-bottom: 1px solid color-mix(in srgb, var(--wl-outline-variant) 46%, transparent);
+  color: var(--wl-on-surface);
+  vertical-align: middle;
+  font-variant-numeric: tabular-nums;
+  transition: background-color var(--wl-dur-fast) var(--wl-ease-product);
+}
+
+.wl-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.wl-table tbody tr.is-clickable {
+  cursor: pointer;
+}
+
+.wl-table tbody tr:hover td {
+  background: color-mix(in srgb, var(--wl-primary) 5%, transparent);
+}
+
+.wl-table td.is-right {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.wl-table td.is-center {
+  text-align: center;
+}
+
+.wl-table td.wl-mono {
+  white-space: nowrap;
+  word-break: normal;
+}
+
+.wl-table-empty-cell {
+  padding: 12px !important;
+  background: transparent !important;
+}
+
+.wl-table-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.wl-table-pagination {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.wl-table-page-info {
+  font-size: var(--wl-text-xs);
+  color: var(--wl-on-surface-variant);
+  font-variant-numeric: tabular-nums;
+  min-width: 56px;
+  text-align: center;
+}

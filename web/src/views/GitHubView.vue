@@ -1,190 +1,57 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, shallowRef } from 'vue'
 import WlmReport from '../components/WlmReport.vue'
-import {
-  WlBadge,
-  WlButton,
-  WlEmptyState,
-  WlErrorState,
-  WlInput,
-  WlKpiCard,
-  WlPageHeader,
-  WlSkeleton,
-  WlTable,
-  type TableColumn,
-} from '../components/ui'
-import { postJson } from '../api/client'
+import { WlBadge, WlButton, WlEmptyState, WlErrorState, WlInput, WlKpiCard, WlPageHeader, WlSkeleton, WlTable, WlVerticalTabs, type TableColumn } from '../components/ui'
+import { api } from '../api/services'
+import type { ManifestInspection } from '../api/types'
+import { errorMessage } from '../api/client'
+import { useAsyncTask } from '../composables/useAsyncTask'
+import { validateGitHubUrl } from '../features/github/validateUrl'
 import { formatBytes, formatTime } from '../utils/format'
 
 const url = ref('')
-const loading = ref(false)
-const error = ref('')
-const result = ref<any>(null)
-const selectedReport = ref<any>(null)
-
+const sourceUrl = ref('')
+const validationError = ref('')
+const resource = useAsyncTask((signal, value: string) => api.github(value, signal))
+const result = resource.data
+const loading = resource.pending
+const error = computed(() => validationError.value || resource.error.value)
+const selectedReport = shallowRef<ManifestInspection | null>(null)
+const activeTab = ref('releases')
 const releases = computed(() => result.value?.releases || [])
-const releaseColumns: TableColumn[] = [
-  { key: 'tagName', label: 'Tag', sortable: true },
-  { key: 'name', label: 'Release' },
-  { key: 'publishedAt', label: '发布时间', sortable: true, format: (value) => formatTime(value) },
-  { key: 'assets', label: '资产数', align: 'right', format: (value) => String((value || []).length) },
-  { key: 'manifestInspection', label: 'manifest.wlm' },
-]
-
-const assets = computed(() => {
-  const list: any[] = []
-  for (const release of releases.value) {
-    for (const asset of release.assets || []) list.push({ ...asset, tagName: release.tagName })
-  }
-  return list
-})
-
-const assetColumns: TableColumn[] = [
-  { key: 'tagName', label: 'Release' },
-  { key: 'name', label: '文件', sortable: true },
-  { key: 'size', label: '大小', align: 'right', sortable: true, format: (value) => formatBytes(value) },
-  { key: 'contentType', label: '类型' },
-  { key: 'downloadUrl', label: '下载' },
-]
-
+const assets = computed(() => releases.value.flatMap((release) => release.assets.map((asset) => ({ ...asset, tagName: release.tagName }))))
+const tabItems = computed(() => [{ id: 'releases', label: 'Releases', icon: 'tag', count: releases.value.length }, { id: 'assets', label: 'Release 资产', icon: 'package', count: assets.value.length }, { id: 'manifest', label: 'manifest 报告', icon: 'manifest' }])
+const releaseColumns: TableColumn[] = [{ key: 'tagName', label: 'Tag', sortable: true }, { key: 'name', label: 'Release' }, { key: 'publishedAt', label: '发布时间', format: (value) => formatTime(value) }, { key: 'assets', label: '资产数', align: 'right', format: (value) => String(value?.length || 0) }, { key: 'manifestInspection', label: 'manifest.wlm' }]
+const assetColumns: TableColumn[] = [{ key: 'tagName', label: 'Release' }, { key: 'name', label: '文件', sortable: true }, { key: 'size', label: '大小', align: 'right', sortable: true, format: (value) => formatBytes(value) }, { key: 'contentType', label: '类型' }, { key: 'downloadUrl', label: '下载' }]
 async function resolve() {
-  if (!url.value.trim()) return
-  loading.value = true
-  error.value = ''
-  result.value = null
-  selectedReport.value = null
+  if (loading.value) return
+  validationError.value = ''
   try {
-    result.value = await postJson('/api/github/resolve', { url: url.value.trim() })
-    if (result.value.manifestInspection) selectedReport.value = result.value.manifestInspection
-    const first = (result.value.releases || []).find((release: any) => release.manifestInspection)
-    if (!selectedReport.value && first) selectedReport.value = first.manifestInspection
-  } catch (err) {
-    error.value = err instanceof Error ? err.message : String(err)
-  } finally {
-    loading.value = false
-  }
+    const value = validateGitHubUrl(url.value)
+    if (value !== sourceUrl.value) { resource.reset(); selectedReport.value = null }
+    const response = await resource.run(value)
+    if (!response.ok) return
+    sourceUrl.value = value
+    selectedReport.value = response.value.manifestInspection || response.value.releases?.find((release) => release.manifestInspection)?.manifestInspection || null
+    activeTab.value = selectedReport.value ? 'manifest' : 'releases'
+  } catch (cause) { validationError.value = errorMessage(cause) }
 }
-
-function inspectRelease(release: any) {
-  if (release.manifestInspection) selectedReport.value = release.manifestInspection
-}
+function select(inspection: ManifestInspection) { selectedReport.value = inspection; activeTab.value = 'manifest' }
 </script>
 
 <template>
-  <WlPageHeader
-    eyebrow="GitHub Resolver"
-    title="GitHub 仓库解析"
-    description="解析 GitHub 仓库、Release、Release 资产或 raw URL，读取 manifest.wlm 并展示签名与兼容性；仅允许 HTTPS GitHub 域名，限制重定向与响应大小。"
-  />
-
-  <WlErrorState v-if="error" title="GitHub 解析失败" :message="error" @retry="resolve" />
-
-  <section class="wl-card wl-card-spaced">
-    <div class="wl-section-head">
-      <div class="wl-section-head-main">
-        <h2 class="wl-section-title">输入 GitHub URL</h2>
-        <span class="wl-section-sub">支持仓库主页 / releases/tag / releases/download / blob / raw 链接</span>
-      </div>
-    </div>
-
-    <div class="wl-row">
-      <div class="wl-row-grow">
-        <WlInput
-          v-model="url"
-          prefix-icon="github"
-          clearable
-          placeholder="https://github.com/owner/repo/releases/tag/v1.0.0"
-          aria-label="GitHub URL"
-          :disabled="loading"
-          @enter="resolve"
-        />
-      </div>
-      <WlButton variant="primary" icon="search" :loading="loading" :disabled="!url.trim()" @click="resolve">
-        {{ loading ? '解析中…' : '解析' }}
-      </WlButton>
-    </div>
-
-    <div class="wl-info-box">
-      私有仓库请在服务端配置 <code>GITHUB_TOKEN</code> 或 <code>WASMLINE_UI_GITHUB_TOKEN</code>；单次响应大小上限 2 MiB。
-    </div>
-  </section>
-
-  <template v-if="loading && !result">
-    <WlSkeleton variant="kpi" :count="4" />
-    <WlSkeleton variant="card" :count="4" />
-  </template>
-
-  <Transition name="wl-page" mode="out-in">
-    <WlEmptyState
-      v-if="!loading && !result"
-      key="github-empty"
-      icon="github"
-      title="输入 GitHub 地址开始解析"
-      description="支持仓库地址、指定 Tag 的 Release、Release Asset 下载链接或 raw.githubusercontent.com 文件链接。"
-    />
-    <div v-else-if="result" key="github-result" class="wl-stack-lg">
-      <div class="wl-kpi-grid">
-        <WlKpiCard
-          label="资源类型"
-          icon="github"
-          :value="result.kind || '—'"
-          size="sm"
-          :sub="result.repositoryUrl || result.rawUrl || result.downloadUrl || '—'"
-        />
-        <WlKpiCard
-          label="Owner / Repo"
-          icon="folder"
-          :value="`${result.owner || '—'} / ${result.repo || '—'}`"
-          size="sm"
-          sub="GitHub 仓库"
-        />
-        <WlKpiCard label="Releases" icon="tag" :value="releases.length" sub="最多展示最近 5 个" />
-        <WlKpiCard label="资产数量" icon="package" :value="assets.length" :sub="result.assetName || 'Release 附件汇总'" />
-      </div>
-
-      <section v-if="releases.length" class="wl-card wl-card-spaced">
-        <div class="wl-section-head">
-          <div class="wl-section-head-main">
-            <h2 class="wl-section-title">Releases</h2>
-            <span class="wl-section-sub">{{ releases.length }} 条记录</span>
-          </div>
-        </div>
-        <WlTable :columns="releaseColumns" :rows="releases" row-key="tagName" empty-text="没有发现 Release">
-          <template #cell-manifestInspection="{ row }">
-            <WlButton v-if="row.manifestInspection" variant="tonal" size="sm" icon="manifest" @click="inspectRelease(row)">
-              查看解析
-            </WlButton>
-            <WlBadge v-else variant="neutral">未发现</WlBadge>
-          </template>
-        </WlTable>
-      </section>
-
-      <section v-if="assets.length" class="wl-card wl-card-spaced">
-        <div class="wl-section-head">
-          <div class="wl-section-head-main">
-            <h2 class="wl-section-title">Release 资产</h2>
-            <span class="wl-section-sub">{{ assets.length }} 个附件</span>
-          </div>
-        </div>
-        <WlTable :columns="assetColumns" :rows="assets" row-key="downloadUrl" searchable search-placeholder="搜索文件名或 Release" empty-text="没有资产文件">
-          <template #cell-downloadUrl="{ row }">
-            <WlButton
-              v-if="row.downloadUrl"
-              variant="tonal"
-              size="sm"
-              icon="external"
-              :href="row.downloadUrl"
-              target="_blank"
-              rel="noreferrer"
-            >
-              下载
-            </WlButton>
-            <span v-else class="wl-muted">—</span>
-          </template>
-        </WlTable>
-      </section>
-
-      <WlmReport :report="selectedReport" />
-    </div>
-  </Transition>
+  <WlPageHeader eyebrow="GitHub Resolver" title="GitHub 解析" description="解析仓库、Release、资产或 raw 文件地址，读取 manifest 签名与兼容信息。" />
+  <WlErrorState v-if="error" title="GitHub 解析失败" :message="error" :show-retry="!!resource.error.value" @retry="resolve" />
+  <section class="wl-card wl-card-spaced"><div class="wl-section-head-main"><h2 class="wl-section-title">输入 GitHub 地址</h2><span class="wl-section-sub">支持仓库、releases/tag、releases/download、blob 与 raw 链接</span></div><div class="wl-row"><div class="wl-row-grow"><WlInput v-model="url" prefix-icon="github" clearable aria-label="GitHub URL" placeholder="https://github.com/owner/repo/releases/tag/v1.0.0" :disabled="loading" @enter="resolve" /></div><WlButton variant="primary" icon="search" :loading="loading" @click="resolve">解析地址</WlButton></div><p class="wl-info-box">私有仓库与更高请求额度通过服务端 <code>--github-token</code> 或 <code>WASMLINE_UI_GITHUB_TOKEN</code> 配置。签名密钥和 GitHub token 不传到浏览器。</p></section>
+  <WlSkeleton v-if="loading && !result" variant="card" :count="4" />
+  <WlEmptyState v-else-if="!result" icon="github" title="输入地址开始解析" description="此处只展示服务端实际返回的 Release、资产和 manifest 报告。" />
+  <div v-if="result" class="wl-stack-lg">
+    <div class="wl-kpi-grid"><WlKpiCard label="资源类型" icon="github" :value="result.kind" size="sm" :sub="sourceUrl" /><WlKpiCard label="Owner / Repo" icon="folder" :value="`${result.owner || '—'} / ${result.repo || '—'}`" size="sm" sub="解析后的仓库信息" /><WlKpiCard label="已读取 Releases" icon="tag" :value="releases.length" sub="仓库地址最多读取最近 5 个" /><WlKpiCard label="Release 资产" icon="package" :value="assets.length" :sub="result.assetName || '已读取的附件数量'" /></div>
+    <p class="wl-info-box">当前显示上次成功解析的结果：<span class="wl-break">{{ sourceUrl }}</span></p>
+    <WlVerticalTabs v-model="activeTab" :items="tabItems" storage-key="wl-github-tabs-collapsed" aria-label="GitHub 解析结果视图">
+      <section v-if="activeTab === 'releases'" class="wl-card wl-card-spaced"><h2 class="wl-section-title">Releases</h2><WlTable :columns="releaseColumns" :rows="releases" row-key="tagName" aria-label="GitHub Releases" empty-text="没有 Release 记录" empty-description="地址可能指向单个文件，或仓库尚未发布 Release。"><template #cell-manifestInspection="{ row }"><WlButton v-if="row.manifestInspection" variant="tonal" size="sm" icon="manifest" @click="select(row.manifestInspection)">查看报告</WlButton><WlBadge v-else variant="neutral">未发现</WlBadge></template></WlTable></section>
+      <section v-else-if="activeTab === 'assets'" class="wl-card wl-card-spaced"><h2 class="wl-section-title">Release 资产</h2><WlTable :columns="assetColumns" :rows="assets" row-key="downloadUrl" searchable :page-size="15" aria-label="Release 资产" search-placeholder="搜索文件或 Release" empty-text="没有 Release 资产"><template #cell-downloadUrl="{ row }"><WlButton v-if="row.downloadUrl" variant="tonal" size="sm" icon="external" :href="row.downloadUrl" target="_blank" rel="noopener noreferrer">在 GitHub 下载</WlButton><span v-else>—</span></template></WlTable></section>
+      <WlmReport v-else :report="selectedReport" />
+    </WlVerticalTabs>
+  </div>
 </template>

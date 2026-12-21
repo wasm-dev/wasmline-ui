@@ -28,6 +28,8 @@ pub struct AppState {
     pub logs_tx: broadcast::Sender<LogEvent>,
     pub cancels: Arc<Mutex<HashMap<String, Arc<AtomicBool>>>>,
     pub build_slots: Arc<Semaphore>,
+    /// Submission and graceful stop share this process-local gate; no DB queue is recovered.
+    pub stopping: Arc<AtomicBool>,
 }
 
 impl AppState {
@@ -52,6 +54,37 @@ impl AppState {
             logs_tx,
             cancels: Arc::new(Mutex::new(HashMap::new())),
             build_slots: Arc::new(Semaphore::new(max_jobs)),
+            stopping: Arc::new(AtomicBool::new(false)),
         })
+    }
+}
+
+/// Isolated regression-test state: one in-memory SQLite connection, no directories
+/// or network requests, and offline mode enabled by default.
+#[cfg(test)]
+pub(crate) async fn test_state() -> AppState {
+    use std::path::PathBuf;
+    use sqlx::sqlite::{SqliteConnectOptions, SqlitePoolOptions};
+    use crate::config::{CommonArgs, ServeArgs};
+
+    let config = Config::from_serve(ServeArgs {
+        host: "127.0.0.1".into(), port: 8787, open: false,
+        common: CommonArgs {
+            wasmline_home: Some(PathBuf::from("/unused/wasmline-ui-regression")),
+            token: Some("test-token".into()), offline: true, max_upload_bytes: 4096,
+            max_concurrent_jobs: 1, ..CommonArgs::default()
+        },
+    });
+    let pool = SqlitePoolOptions::new().max_connections(1)
+        .connect_with(SqliteConnectOptions::new().filename(":memory:").create_if_missing(true)).await.unwrap();
+    crate::db::migrate(&pool).await.unwrap();
+    let lock = wasmline_ui_core::aot::bundled_lock().unwrap();
+    let catalog = lock.release_catalog.clone();
+    let (logs_tx, _) = broadcast::channel(1024);
+    AppState {
+        config: Arc::new(config), pool, lock: Arc::new(lock), catalog: Arc::new(catalog),
+        http: reqwest::Client::builder().build().unwrap(), logs_tx,
+        cancels: Arc::new(Mutex::new(HashMap::new())), build_slots: Arc::new(Semaphore::new(1)),
+        stopping: Arc::new(AtomicBool::new(false)),
     }
 }

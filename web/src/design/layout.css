@@ -1,0 +1,295 @@
+/* ============================================================================
+   Page container, Header, Cards & Panels (4-layer hierarchy)
+   ============================================================================ */
+.wl-page {
+  width: 100%;
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 24px 28px 72px;
+  flex: 1;
+}
+
+.wl-route-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--wl-gap-page);
+  min-width: 0;
+}
+
+/* Page header */
+.wl-page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+
+.wl-page-header-main {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.wl-page-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  width: fit-content;
+  padding: 4px 11px;
+  border-radius: var(--wl-r-pill);
+  background: color-mix(in srgb, var(--wl-primary-container) 55%, transparent);
+  color: var(--wl-primary);
+  font-size: 11px;
+  line-height: 16px;
+  letter-spacing: 0.04em;
+}
+
+.wl-page-eyebrow:has(.wl-page-back) {
+  padding: 0;
+  background: transparent;
+}
+
+.wl-page-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: var(--wl-text-xs);
+  color: var(--wl-primary);
+  text-decoration: none;
+  transition: transform var(--wl-dur-fast) var(--wl-ease-product), opacity var(--wl-dur-fast) var(--wl-ease-product);
+}
+
+.wl-page-back:hover {
+  text-decoration: none;
+  transform: translateX(-2px);
+}
+
+.wl-page-title-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.wl-page-title {
+  font-size: var(--wl-text-page);
+  line-height: 36px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--wl-on-surface);
+}
+
+.wl-page-desc {
+  margin-top: 2px;
+  font-size: var(--wl-text-body);
+  line-height: 22px;
+  color: var(--wl-on-surface-variant);
+  max-width: 78ch;
+}
+
+.wl-page-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+/* Layer 2: Section card */
+.wl-card {
+  background: var(--wl-card-bg);
+  border: 1px solid color-mix(in srgb, var(--wl-outline-variant) 72%, transparent);
+  border-radius: var(--wl-r-lg);
+  padding: 24px;
+  box-shadow: var(--wl-shadow-card);
+  min-width: 0;
+  transition: border-color var(--wl-dur-exit) var(--wl-ease-product), box-shadow var(--wl-dur-component) var(--wl-ease-product);
+}
+
+.wl-card-spaced {
+  display: flex;
+  flex-direction: column;
+  gap: var(--wl-gap-card);
+}
+
+/* Layer 3: Nested panel */
+.wl-panel {
+  background: color-mix(in srgb, var(--wl-panel-bg) 78%, var(--wl-surface));
+  border: 1px solid color-mix(in srgb, var(--wl-outline-variant) 62%, transparent);
+  border-radius: var(--wl-r-md);
+  padding: 18px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* Section head inside cards */
+.wl-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.wl-section-head-main {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.wl-section-title {
+  font-size: var(--wl-text-section);
+  line-height: 24px;
+  font-weight: 600;
+  letter-spacing: -0.005em;
+  color: var(--wl-on-surface);
+}
+
+.wl-section-sub {
+  font-size: var(--wl-text-xs);
+  line-height: 18px;
+  color: var(--wl-on-surface-variant);
+}
+
+/* Toolbars & filter bars */
+.wl-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.wl-filter-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.wl-form-section {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px;
+  border-radius: var(--wl-r-md);
+  background: color-mix(in srgb, var(--wl-panel-bg) 76%, var(--wl-surface));
+  border: 1px solid color-mix(in srgb, var(--wl-outline-variant) 58%, transparent);
+}
+
+.wl-form-section-title {
+  font-size: var(--wl-text-xs);
+  line-height: 18px;
+  font-weight: 600;
+  color: var(--wl-primary);
+  letter-spacing: 0.04em;
+}
+
+/* Grids & responsive layout classes */
+.wl-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.wl-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.wl-grid-4 {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.wl-builds-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.wl-detail-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  gap: 16px;
+  align-items: stretch;
+}
+
+.wl-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--wl-gap-form);
+}
+
+.wl-form-grid-4 {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--wl-gap-form);
+}
+
+.wl-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.wl-stack-lg {
+  display: flex;
+  flex-direction: column;
+  gap: var(--wl-gap-page);
+  min-width: 0;
+}
+
+.wl-row {
+  display: flex;
+  align-items: center;
+  gap: var(--wl-gap-inline);
+  flex-wrap: wrap;
+}
+
+.wl-row-nowrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.wl-row-grow {
+  flex: 1;
+  min-width: 220px;
+}
+
+.wl-spread {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.wl-btn-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.wl-btn-row-tight {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.wl-divider {
+  height: 1px;
+  background: var(--wl-outline-variant);
+  margin: 4px 0;
+}

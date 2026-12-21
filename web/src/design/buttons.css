@@ -1,0 +1,140 @@
+.wl-btn-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+
+/* ============================================================================
+   WlButton
+   ============================================================================ */
+.wl-btn {
+  min-height: var(--wl-ctrl-h);
+  padding: 0 18px;
+  border-radius: var(--wl-r-pill);
+  border: 1px solid transparent;
+  font-size: var(--wl-text-sm);
+  line-height: 20px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  text-decoration: none;
+  white-space: nowrap;
+  user-select: none;
+  transition: background-color var(--wl-dur-fast) var(--wl-ease-product), color var(--wl-dur-fast) var(--wl-ease-product), border-color var(--wl-dur-fast) var(--wl-ease-product), transform var(--wl-dur-fast) var(--wl-ease-product), box-shadow var(--wl-dur-exit) var(--wl-ease-product), opacity var(--wl-dur-fast) var(--wl-ease-product);
+}
+
+.wl-btn:hover {
+  text-decoration: none;
+}
+
+.wl-btn:hover:not(:disabled):not(.is-disabled) {
+  transform: translateY(-1px);
+}
+
+.wl-btn:active:not(:disabled):not(.is-disabled) {
+  transform: translateY(0) scale(0.97);
+}
+
+.wl-btn:disabled,
+.wl-btn.is-disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+.wl-btn-primary {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--wl-primary) 90%, #ffffff), var(--wl-primary));
+  color: var(--wl-on-primary);
+  box-shadow: 0 6px 16px -6px color-mix(in srgb, var(--wl-primary) 55%, transparent);
+}
+
+.wl-btn-primary:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--wl-primary) 88%, var(--wl-on-primary));
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--wl-primary) 28%, transparent);
+}
+
+.wl-btn-tonal {
+  background: var(--wl-secondary-container);
+  color: var(--wl-on-secondary-container);
+}
+
+.wl-btn-tonal:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--wl-secondary-container) 86%, var(--wl-on-secondary-container));
+}
+
+.wl-btn-outlined {
+  background: var(--wl-control-bg);
+  border-color: var(--wl-outline-variant);
+  color: var(--wl-on-surface);
+}
+
+.wl-btn-outlined:hover:not(:disabled) {
+  border-color: var(--wl-primary);
+  color: var(--wl-primary);
+  background: color-mix(in srgb, var(--wl-primary) 6%, var(--wl-control-bg));
+}
+
+.wl-btn-text {
+  background: transparent;
+  color: var(--wl-primary);
+  padding: 0 12px;
+}
+
+.wl-btn-text:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--wl-primary) 10%, transparent);
+}
+
+.wl-btn-danger {
+  background: var(--wl-error-container);
+  color: var(--wl-on-error-container);
+  border-color: color-mix(in srgb, var(--wl-error) 22%, transparent);
+}
+
+.wl-btn-danger:hover:not(:disabled) {
+  background: var(--wl-error);
+  color: var(--wl-on-error);
+  border-color: var(--wl-error);
+}
+
+.wl-btn-icon {
+  width: var(--wl-ctrl-h);
+  min-width: var(--wl-ctrl-h);
+  height: var(--wl-ctrl-h);
+  padding: 0;
+  border-radius: 50%;
+  background: var(--wl-surface-container-low);
+  color: var(--wl-on-surface-variant);
+  border-color: color-mix(in srgb, var(--wl-outline-variant) 80%, transparent);
+}
+
+.wl-btn-icon:hover:not(:disabled) {
+  background: var(--wl-surface-container-high);
+  color: var(--wl-on-surface);
+}
+
+.wl-btn-sm {
+  min-height: var(--wl-ctrl-h-sm);
+  padding: 0 14px;
+  font-size: var(--wl-text-xs);
+  gap: 6px;
+}
+
+.wl-btn-icon.wl-btn-sm {
+  width: var(--wl-ctrl-h-sm);
+  min-width: var(--wl-ctrl-h-sm);
+  height: var(--wl-ctrl-h-sm);
+  padding: 0;
+}
+
+.wl-btn-block {
+  width: 100%;
+}
+
+.wl-spinner {
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  border: 2px solid color-mix(in srgb, currentColor 28%, transparent);
+  border-top-color: currentColor;
+  animation: wl-spin var(--wl-dur-spin) linear infinite;
+  display: inline-block;
+  flex-shrink: 0;
+}

@@ -143,7 +143,9 @@ describe('UI components', () => {
     expect(wrapper.findAll('tbody tr').length).toBe(2)
 
     await wrapper.setProps({ loading: true })
-    expect(wrapper.find('.wl-skeleton-table').exists()).toBe(true)
+    expect(wrapper.find('.wl-skeleton-table').exists()).toBe(false)
+    expect(wrapper.findAll('tbody tr').length).toBe(2)
+    expect(wrapper.attributes('aria-busy')).toBe('true')
 
     await wrapper.setProps({ loading: false, rows: [] })
     expect(wrapper.find('.wl-empty-state').text()).toContain('空列表')
