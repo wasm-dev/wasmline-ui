@@ -140,6 +140,55 @@ pub(crate) fn inspect_status() -> DaemonStatus {
     }
 }
 
+fn rewrite_linux_unit_exec_start(unit_contents: &str, new_exe: &Path) -> Option<String> {
+    let new_exe_str = new_exe.to_string_lossy();
+    let mut changed = false;
+    let mut lines = Vec::new();
+    for line in unit_contents.lines() {
+        if let Some(rest) = line.strip_prefix("ExecStart=") {
+            let trimmed = rest.trim_start();
+            let args = match trimmed.find(char::is_whitespace) {
+                Some(idx) => &trimmed[idx..],
+                None => "",
+            };
+            let updated = format!("ExecStart={new_exe_str}{args}");
+            if updated != line {
+                changed = true;
+            }
+            lines.push(updated);
+        } else {
+            lines.push(line.to_string());
+        }
+    }
+    if !changed {
+        return None;
+    }
+    let mut out = lines.join("\n");
+    if unit_contents.ends_with('\n') {
+        out.push('\n');
+    }
+    Some(out)
+}
+
+#[cfg(target_os = "linux")]
+pub(crate) fn update_unit_executable_if_installed(new_exe: &Path) -> Result<bool> {
+    if cfg!(test) {
+        return Ok(false);
+    }
+    let unit_path = service_unit_path()?;
+    if !unit_path.is_file() {
+        return Ok(false);
+    }
+    let canonical = new_exe.canonicalize().unwrap_or_else(|_| new_exe.to_path_buf());
+    let contents = std::fs::read_to_string(&unit_path)?;
+    if let Some(updated) = rewrite_linux_unit_exec_start(&contents, &canonical) {
+        std::fs::write(&unit_path, updated)?;
+        run_checked("systemctl", &["--user", "daemon-reload"])?;
+        return Ok(true);
+    }
+    Ok(false)
+}
+
 #[cfg(target_os = "linux")]
 pub(crate) fn sync_unit_if_installed(host: &str, port: u16, wasmline_home: &Path) -> Result<bool> {
     sync_unit_if_installed_with_exe(host, port, wasmline_home, None)
@@ -152,6 +201,9 @@ pub(crate) fn sync_unit_if_installed_with_exe(
     wasmline_home: &Path,
     exe_override: Option<&Path>,
 ) -> Result<bool> {
+    if cfg!(test) {
+        return Ok(false);
+    }
     let unit_path = service_unit_path()?;
     if !unit_path.is_file() {
         return Ok(false);
@@ -163,6 +215,9 @@ pub(crate) fn sync_unit_if_installed_with_exe(
 
 #[cfg(target_os = "linux")]
 pub(crate) fn install_service(host: &str, port: u16, wasmline_home: &Path, start_now: bool) -> Result<PathBuf> {
+    if cfg!(test) {
+        bail!("daemon install is disabled during unit tests");
+    }
     let unit_path = write_linux_unit(host, port, wasmline_home, None)?;
     run_checked("systemctl", &["--user", "daemon-reload"])?;
     if start_now {
@@ -175,6 +230,9 @@ pub(crate) fn install_service(host: &str, port: u16, wasmline_home: &Path, start
 
 #[cfg(target_os = "linux")]
 pub(crate) fn uninstall_service() -> Result<()> {
+    if cfg!(test) {
+        return Ok(());
+    }
     let _ = run_quiet("systemctl", &["--user", "disable", "--now", LINUX_UNIT]);
     let path = service_unit_path()?;
     if path.exists() {
@@ -186,16 +244,25 @@ pub(crate) fn uninstall_service() -> Result<()> {
 
 #[cfg(target_os = "linux")]
 pub(crate) fn start_service() -> Result<()> {
+    if cfg!(test) {
+        return Ok(());
+    }
     run_checked("systemctl", &["--user", "start", LINUX_UNIT])
 }
 
 #[cfg(target_os = "linux")]
 pub(crate) fn stop_service() -> Result<()> {
+    if cfg!(test) {
+        return Ok(());
+    }
     run_checked("systemctl", &["--user", "stop", LINUX_UNIT])
 }
 
 #[cfg(target_os = "linux")]
 pub(crate) fn restart_service() -> Result<()> {
+    if cfg!(test) {
+        return Ok(());
+    }
     run_checked("systemctl", &["--user", "restart", LINUX_UNIT])
 }
 
@@ -322,6 +389,41 @@ pub(crate) fn inspect_status() -> DaemonStatus {
 }
 
 #[cfg(target_os = "macos")]
+pub(crate) fn update_unit_executable_if_installed(new_exe: &Path) -> Result<bool> {
+    if cfg!(test) {
+        return Ok(false);
+    }
+    let plist_path = service_plist_path()?;
+    if !plist_path.is_file() {
+        return Ok(false);
+    }
+    let canonical = new_exe.canonicalize().unwrap_or_else(|_| new_exe.to_path_buf());
+    let contents = std::fs::read_to_string(&plist_path)?;
+    let Some(array_pos) = contents.find("<key>ProgramArguments</key>") else {
+        return Ok(false);
+    };
+    let rest = &contents[array_pos..];
+    let Some(start_tag_rel) = rest.find("<string>") else {
+        return Ok(false);
+    };
+    let val_start = array_pos + start_tag_rel + "<string>".len();
+    let Some(end_tag_rel) = contents[val_start..].find("</string>") else {
+        return Ok(false);
+    };
+    let val_end = val_start + end_tag_rel;
+    let escaped = xml_escape(&canonical.to_string_lossy());
+    if &contents[val_start..val_end] == escaped {
+        return Ok(false);
+    }
+    let mut updated = String::with_capacity(contents.len() + 32);
+    updated.push_str(&contents[..val_start]);
+    updated.push_str(&escaped);
+    updated.push_str(&contents[val_end..]);
+    std::fs::write(&plist_path, updated)?;
+    Ok(true)
+}
+
+#[cfg(target_os = "macos")]
 pub(crate) fn sync_unit_if_installed(host: &str, port: u16, wasmline_home: &Path) -> Result<bool> {
     sync_unit_if_installed_with_exe(host, port, wasmline_home, None)
 }
@@ -333,6 +435,9 @@ pub(crate) fn sync_unit_if_installed_with_exe(
     wasmline_home: &Path,
     exe_override: Option<&Path>,
 ) -> Result<bool> {
+    if cfg!(test) {
+        return Ok(false);
+    }
     let plist_path = service_plist_path()?;
     if !plist_path.is_file() {
         return Ok(false);
@@ -343,6 +448,9 @@ pub(crate) fn sync_unit_if_installed_with_exe(
 
 #[cfg(target_os = "macos")]
 pub(crate) fn install_service(host: &str, port: u16, wasmline_home: &Path, start_now: bool) -> Result<PathBuf> {
+    if cfg!(test) {
+        bail!("daemon install is disabled during unit tests");
+    }
     let plist_path = write_macos_plist(host, port, wasmline_home, None)?;
     if start_now {
         let (domain, target) = macos_domains()?;
@@ -355,6 +463,9 @@ pub(crate) fn install_service(host: &str, port: u16, wasmline_home: &Path, start
 
 #[cfg(target_os = "macos")]
 pub(crate) fn uninstall_service() -> Result<()> {
+    if cfg!(test) {
+        return Ok(());
+    }
     let (_, target) = macos_domains()?;
     let _ = run_quiet("launchctl", &["bootout", &target]);
     let path = service_plist_path()?;
@@ -366,6 +477,9 @@ pub(crate) fn uninstall_service() -> Result<()> {
 
 #[cfg(target_os = "macos")]
 pub(crate) fn start_service() -> Result<()> {
+    if cfg!(test) {
+        return Ok(());
+    }
     let (domain, _) = macos_domains()?;
     let plist_string = service_plist_path()?.to_string_lossy().to_string();
     run_checked("launchctl", &["bootstrap", &domain, &plist_string])
@@ -373,12 +487,18 @@ pub(crate) fn start_service() -> Result<()> {
 
 #[cfg(target_os = "macos")]
 pub(crate) fn stop_service() -> Result<()> {
+    if cfg!(test) {
+        return Ok(());
+    }
     let (_, target) = macos_domains()?;
     run_checked("launchctl", &["bootout", &target])
 }
 
 #[cfg(target_os = "macos")]
 pub(crate) fn restart_service() -> Result<()> {
+    if cfg!(test) {
+        return Ok(());
+    }
     let (domain, target) = macos_domains()?;
     let _ = run_quiet("launchctl", &["bootout", &target]);
     let plist_string = service_plist_path()?.to_string_lossy().to_string();
@@ -439,6 +559,11 @@ pub(crate) fn inspect_status() -> DaemonStatus {
 }
 
 #[cfg(not(any(target_os = "linux", target_os = "macos")))]
+pub(crate) fn update_unit_executable_if_installed(_new_exe: &Path) -> Result<bool> {
+    Ok(false)
+}
+
+#[cfg(not(any(target_os = "linux", target_os = "macos")))]
 pub(crate) fn sync_unit_if_installed(_host: &str, _port: u16, _wasmline_home: &Path) -> Result<bool> {
     Ok(false)
 }
@@ -486,4 +611,18 @@ pub(crate) fn daemon_action(_action: DaemonAction) -> Result<()> {
 #[cfg(not(any(target_os = "linux", target_os = "macos")))]
 pub(crate) fn restart_if_active() -> Result<bool> {
     Ok(false)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn rewrites_linux_unit_exec_start_while_preserving_host_port_and_home() {
+        let unit = "[Unit]\nDescription=wasmline-ui\n\n[Service]\nExecStart=/usr/bin/wasmline-ui serve --host 0.0.0.0 --port 9000\nRestart=on-failure\nEnvironment=WASMLINE_HOME=/home/demo/.wasmline\n";
+        let updated = rewrite_linux_unit_exec_start(unit, Path::new("/home/demo/.local/bin/wasmline-ui")).unwrap();
+        assert!(updated.contains("ExecStart=/home/demo/.local/bin/wasmline-ui serve --host 0.0.0.0 --port 9000"));
+        assert!(updated.contains("Environment=WASMLINE_HOME=/home/demo/.wasmline"));
+        assert!(rewrite_linux_unit_exec_start(&updated, Path::new("/home/demo/.local/bin/wasmline-ui")).is_none());
+    }
 }

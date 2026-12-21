@@ -631,6 +631,10 @@ pub async fn run_cli_update(args: UpdateArgs) -> Result<()> {
     )
     .await?;
 
+    if result.updated {
+        let _ = crate::daemon::update_unit_executable_if_installed(Path::new(&result.install_path));
+    }
+
     if result.updated && !args.no_restart {
         if let Ok(restarted) = crate::daemon::restart_if_active() {
             result.restarted_service = restarted;
