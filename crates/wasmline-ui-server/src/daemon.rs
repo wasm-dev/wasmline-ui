@@ -221,7 +221,10 @@ pub(crate) fn install_service(host: &str, port: u16, wasmline_home: &Path, start
     let unit_path = write_linux_unit(host, port, wasmline_home, None)?;
     run_checked("systemctl", &["--user", "daemon-reload"])?;
     if start_now {
-        run_checked("systemctl", &["--user", "enable", "--now", LINUX_UNIT])?;
+        run_checked("systemctl", &["--user", "enable", LINUX_UNIT])?;
+        // Use restart (not just `enable --now`) so an already-running old binary/port
+        // immediately reloads into the newly written ExecStart unit.
+        run_checked("systemctl", &["--user", "restart", LINUX_UNIT])?;
     } else {
         run_checked("systemctl", &["--user", "enable", LINUX_UNIT])?;
     }

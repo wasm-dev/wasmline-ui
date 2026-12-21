@@ -90,7 +90,8 @@ describe('New UI features (motion, update pill/dialog, custom palette studio)', 
     expect(update.dialogOpen).toBe(true)
     expect(document.body.textContent).toContain('在线迁移更新')
     expect(document.body.textContent).not.toContain('Online user migration')
-    expect(document.body.textContent).toContain('迁移并更新到 v0.1.7')
+    expect(document.body.textContent).toContain('强制在线更新到 v0.1.7')
+    expect(document.body.textContent).toContain('yay -Syu wasmline-ui-bin')
 
     // Switching UI locale to English strictly renders English release notes only
     setLocale('en')

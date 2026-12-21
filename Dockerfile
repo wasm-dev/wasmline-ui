@@ -9,6 +9,7 @@ FROM rust:1-bookworm AS server
 WORKDIR /app
 COPY Cargo.toml Cargo.lock ./
 COPY crates ./crates
+COPY changelog ./changelog
 COPY --from=web /app/web/dist ./web/dist
 RUN cargo build --release -p wasmline-ui-server
 
@@ -19,5 +20,5 @@ ENV WASMLINE_HOME=/data
 RUN mkdir -p /data && chown -R wasmline:wasmline /data
 USER wasmline
 VOLUME ["/data"]
-EXPOSE 8787
-ENTRYPOINT ["wasmline-ui", "--host", "0.0.0.0", "--port", "8787"]
+EXPOSE 3475
+ENTRYPOINT ["wasmline-ui", "--host", "0.0.0.0", "--port", "3475"]

@@ -436,10 +436,10 @@ onBeforeUnmount(() => {
         </dl>
 
         <div v-if="update.needsUserMigration && update.info" class="wl-info-box">
-          {{ t(`当前二进制位于系统目录（${update.info.installPath}）。点击「查看并更新」即可直接在线下载安装到用户目录（${update.info.suggestedUserPath || '~/.local/bin/wasmline-ui'}）并自动重启切换；命令行方式：`, `Current binary lives in a system directory (${update.info.installPath}). Click Review & update below to install directly to ${update.info.suggestedUserPath || '~/.local/bin/wasmline-ui'} and restart automatically, or via CLI:`) }}
+          {{ t(`检测到当前通过系统包管理器安装在 ${update.info.installPath}，推荐直接使用包管理器升级以避免与 ~/.local/bin/wasmline-ui 双份冲突；如需立即体验新版本，也可在更新窗口中确认「强制在线更新」：`, `Detected a system package-manager installation at ${update.info.installPath}. Upgrading with your package manager is recommended to avoid duplicate binaries, or choose Force online update inside the update dialog:`) }}
           <div class="wl-row" style="margin-top: 8px;">
-            <code class="wl-mono">{{ update.migrateCommand }}</code>
-            <WlButton variant="outlined" size="sm" icon="copy" @click="copy(update.migrateCommand, t('迁移命令', 'Migration command'))">{{ t('复制命令', 'Copy command') }}</WlButton>
+            <code class="wl-mono">yay -Syu wasmline-ui-bin</code>
+            <WlButton variant="outlined" size="sm" icon="copy" @click="copy('yay -Syu wasmline-ui-bin', t('包管理器升级命令', 'Package upgrade command'))">{{ t('复制命令', 'Copy command') }}</WlButton>
           </div>
         </div>
 

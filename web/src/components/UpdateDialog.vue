@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import { WlBadge, WlButton, WlDialog, WlIcon, WlSkeleton } from './ui'
 import { useClipboard } from '../composables/useClipboard'
+import { useConfirmStore } from '../stores/confirm'
 import { useUpdateStore } from '../stores/update'
 import { formatBytes, formatTime } from '../utils/format'
 import { locale, t } from '../i18n'
@@ -18,7 +19,9 @@ interface NotesBlock {
 }
 
 const update = useUpdateStore()
+const confirm = useConfirmStore()
 const copy = useClipboard()
+const aurUpgradeCommand = 'yay -Syu wasmline-ui-bin'
 
 function parseLocaleSections(raw: string): Record<string, string> {
   const markerPattern = /<!--\s*lang:([a-zA-Z0-9_-]+)\s*-->/g
@@ -141,10 +144,28 @@ const primaryActionLabel = computed(() => {
   if (update.restarting) return t('正在重启服务…', 'Restarting server…')
   if (update.isDownloading || update.applying) return t('下载更新中…', 'Updating…')
   if (update.needsUserMigration) {
-    return t(`迁移并更新到 v${update.info.latestVersion}`, `Migrate & update to v${update.info.latestVersion}`)
+    return t(`强制在线更新到 v${update.info.latestVersion}`, `Force online update to v${update.info.latestVersion}`)
   }
   return t(`立即更新到 v${update.info.latestVersion}`, `Update to v${update.info.latestVersion}`)
 })
+
+async function triggerUpdate() {
+  if (!update.info) return
+  if (update.needsUserMigration) {
+    const ok = await confirm.ask({
+      title: t('强制在线更新（将与系统包并存）', 'Force online update (side-by-side install)'),
+      message: t(
+        `当前程序由系统包管理器安装在 ${update.info.installPath}。强制在线更新会将 v${update.info.latestVersion} 安装到 ${update.info.suggestedUserPath || '~/.local/bin/wasmline-ui'}，同步后台服务并重启切换；原有的 /usr/bin/wasmline-ui 仍会保留，建议后续执行 yay -R wasmline-ui-bin 或仅通过包管理器更新以避免冲突。`,
+        `Current binary is managed by the system package manager at ${update.info.installPath}. Forcing an online update installs v${update.info.latestVersion} into ${update.info.suggestedUserPath || '~/.local/bin/wasmline-ui'}, syncs the user daemon, and restarts into it while leaving the system package in place.`,
+      ),
+      confirmText: t('确认强制更新', 'Force update'),
+      cancelText: t('取消', 'Cancel'),
+      variant: 'primary',
+    })
+    if (!ok) return
+  }
+  await update.applyUpdate()
+}
 </script>
 
 <template>
@@ -272,13 +293,13 @@ const primaryActionLabel = computed(() => {
         <div v-if="update.needsUserMigration" class="wl-info-box">
           {{
             t(
-              `当前运行于只读系统目录（${update.info.installPath}）。点击下方更新按钮即可直接在线下载安装到用户目录（${update.info.suggestedUserPath}），同步后台服务并自动重启切换；如需命令行迁移可复制：`,
-              `Currently running from a read-only system path (${update.info.installPath}). Click Update below to download directly into ${update.info.suggestedUserPath}, sync your user daemon, and restart automatically — or use the CLI command:`,
+              `检测到当前通过系统包管理器（如 AUR / yay）安装于 ${update.info.installPath}。推荐直接通过包管理器升级以避免与用户目录产生双份冲突；若仍需立即在线更新，可点击下方「强制在线更新」将新版本写入 ${update.info.suggestedUserPath} 并重启切换：`,
+              `Detected a system package-manager installation at ${update.info.installPath}. Upgrading via your package manager is recommended to avoid duplicate binaries, or use Force online update below to install into ${update.info.suggestedUserPath}:`,
             )
           }}
           <div class="wl-row" style="margin-top: 8px;">
-            <code class="wl-mono">{{ update.migrateCommand }}</code>
-            <WlButton variant="outlined" size="sm" icon="copy" @click="copy(update.migrateCommand, t('迁移命令', 'Migration command'))">{{ t('复制命令', 'Copy command') }}</WlButton>
+            <code class="wl-mono">{{ aurUpgradeCommand }}</code>
+            <WlButton variant="outlined" size="sm" icon="copy" @click="copy(aurUpgradeCommand, t('包管理器升级命令', 'Package upgrade command'))">{{ t('复制升级命令', 'Copy command') }}</WlButton>
           </div>
         </div>
 
@@ -370,7 +391,7 @@ const primaryActionLabel = computed(() => {
             <WlButton variant="outlined" @click="update.closeDialog">
               {{ t('稍后更新', 'Later') }}
             </WlButton>
-            <WlButton variant="primary" icon="download" @click="update.applyUpdate">
+            <WlButton :variant="update.needsUserMigration ? 'tonal' : 'primary'" icon="download" @click="triggerUpdate">
               {{ primaryActionLabel }}
             </WlButton>
           </template>
