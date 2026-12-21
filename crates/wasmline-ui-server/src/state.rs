@@ -1,7 +1,9 @@
 use std::collections::HashMap;
+use std::path::PathBuf;
 use std::sync::atomic::AtomicBool;
 use std::sync::Arc;
 
+use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use sqlx::SqlitePool;
 use tokio::sync::{broadcast, Mutex, Notify, Semaphore};
@@ -32,6 +34,9 @@ pub struct AppState {
     pub stopping: Arc<AtomicBool>,
     pub shutdown_notify: Arc<Notify>,
     pub restart_requested: Arc<AtomicBool>,
+    pub restart_endpoint: Arc<Mutex<Option<(String, u16)>>>,
+    pub restart_executable: Arc<Mutex<Option<PathBuf>>>,
+    pub started_at: DateTime<Utc>,
 }
 
 impl AppState {
@@ -59,6 +64,9 @@ impl AppState {
             stopping: Arc::new(AtomicBool::new(false)),
             shutdown_notify: Arc::new(Notify::new()),
             restart_requested: Arc::new(AtomicBool::new(false)),
+            restart_endpoint: Arc::new(Mutex::new(None)),
+            restart_executable: Arc::new(Mutex::new(None)),
+            started_at: Utc::now(),
         })
     }
 }
@@ -72,7 +80,9 @@ pub(crate) async fn test_state() -> AppState {
     use crate::config::{CommonArgs, ServeArgs};
 
     let config = Config::from_serve(ServeArgs {
-        host: "127.0.0.1".into(), port: 8787, open: false,
+        host: Some("127.0.0.1".into()),
+        port: Some(8787),
+        open: false,
         common: CommonArgs {
             wasmline_home: Some(PathBuf::from("/unused/wasmline-ui-regression")),
             token: Some("test-token".into()), offline: true, max_upload_bytes: 4096,
@@ -92,5 +102,8 @@ pub(crate) async fn test_state() -> AppState {
         stopping: Arc::new(AtomicBool::new(false)),
         shutdown_notify: Arc::new(Notify::new()),
         restart_requested: Arc::new(AtomicBool::new(false)),
+        restart_endpoint: Arc::new(Mutex::new(None)),
+        restart_executable: Arc::new(Mutex::new(None)),
+        started_at: Utc::now(),
     }
 }

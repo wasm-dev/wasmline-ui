@@ -12,6 +12,7 @@ pub(crate) mod error;
 mod integrations;
 mod maintenance;
 mod manifests;
+mod service;
 mod settings;
 mod status;
 mod update;
@@ -50,6 +51,10 @@ pub fn router(state: AppState) -> Router {
         .route("/api/wlm/packages/{sha256}/download", get(manifests::package_download))
         .route("/api/github/resolve", post(integrations::github_resolve))
         .route("/api/settings", get(settings::settings_get).put(settings::settings_put))
+        .route("/api/service", get(service::service_get))
+        .route("/api/service/config", axum::routing::put(service::service_config_put))
+        .route("/api/service/restart", post(service::service_restart))
+        .route("/api/service/daemon", post(service::service_daemon))
         .route("/api/maintenance/storage", get(maintenance::storage_overview))
         .route("/api/maintenance/cleanup", post(maintenance::cleanup))
         .route("/api/update/check", get(update::update_check))

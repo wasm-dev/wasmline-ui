@@ -1,5 +1,6 @@
 use std::path::{Path, PathBuf};
 use std::process::Command as ProcessCommand;
+use std::sync::{Mutex, OnceLock};
 
 use anyhow::{anyhow, bail, Context, Result};
 use serde::{Deserialize, Serialize};
@@ -45,7 +46,7 @@ pub struct ApplyUpdateResult {
     pub message: String,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 struct GitHubReleasePayload {
     tag_name: String,
     html_url: String,
@@ -57,12 +58,25 @@ struct GitHubReleasePayload {
     assets: Vec<GitHubAssetPayload>,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 struct GitHubAssetPayload {
     name: String,
     browser_download_url: String,
     #[serde(default)]
     size: Option<u64>,
+}
+
+#[derive(Debug, Clone)]
+struct CachedReleaseEntry {
+    repo: String,
+    etag: String,
+    release: GitHubReleasePayload,
+}
+
+static RELEASE_ETAG_CACHE: OnceLock<Mutex<Option<CachedReleaseEntry>>> = OnceLock::new();
+
+fn release_cache() -> &'static Mutex<Option<CachedReleaseEntry>> {
+    RELEASE_ETAG_CACHE.get_or_init(|| Mutex::new(None))
 }
 
 pub fn current_target() -> Result<(&'static str, &'static str)> {
@@ -237,9 +251,18 @@ pub async fn check_latest(
     let (target, ext) = current_target()?;
     let repo = update_repo();
     let api_url = format!("https://api.github.com/repos/{repo}/releases/latest");
+    let cached = release_cache()
+        .lock()
+        .ok()
+        .and_then(|guard| guard.clone())
+        .filter(|entry| entry.repo == repo);
+
     let mut request = http
         .get(&api_url)
         .header(reqwest::header::ACCEPT, "application/vnd.github+json");
+    if let Some(entry) = &cached {
+        request = request.header(reqwest::header::IF_NONE_MATCH, &entry.etag);
+    }
     if let Some(token) = github_token.map(str::trim).filter(|value| !value.is_empty()) {
         request = request.bearer_auth(token);
     }
@@ -248,14 +271,34 @@ pub async fn check_latest(
         .await
         .with_context(|| format!("failed to query GitHub Releases ({api_url})"))?;
     let status = response.status();
-    if !status.is_success() {
+    let release = if status == reqwest::StatusCode::NOT_MODIFIED {
+        cached
+            .map(|entry| entry.release)
+            .ok_or_else(|| anyhow!("GitHub Releases API returned 304 without cached release"))?
+    } else if status.is_success() {
+        let etag = response
+            .headers()
+            .get(reqwest::header::ETAG)
+            .and_then(|value| value.to_str().ok())
+            .map(ToString::to_string);
+        let payload: GitHubReleasePayload = response
+            .json()
+            .await
+            .context("failed to decode GitHub release metadata")?;
+        if let Some(etag) = etag {
+            if let Ok(mut guard) = release_cache().lock() {
+                *guard = Some(CachedReleaseEntry {
+                    repo: repo.clone(),
+                    etag,
+                    release: payload.clone(),
+                });
+            }
+        }
+        payload
+    } else {
         let body = response.text().await.unwrap_or_default();
         bail!("GitHub Releases API returned {status}: {}", body.trim());
-    }
-    let release: GitHubReleasePayload = response
-        .json()
-        .await
-        .context("failed to decode GitHub release metadata")?;
+    };
 
     let latest_version = release.tag_name.trim().trim_start_matches(['v', 'V']).to_string();
     let expected_asset = format!("wasmline-ui-{}-{target}.{ext}", release.tag_name.trim());
@@ -628,60 +671,103 @@ pub async fn run_cli_update(args: UpdateArgs) -> Result<()> {
     Ok(())
 }
 
-/// Re-exec the updated binary in place after graceful HTTP shutdown.
-#[cfg(unix)]
-pub fn exec_restart_current_process() -> Result<()> {
-    use std::os::unix::process::CommandExt;
-
-    let exe = std::env::current_exe().context("cannot determine current executable for restart")?;
-    let raw_args: Vec<std::ffi::OsString> = std::env::args_os().skip(1).collect();
-    let mut next_args: Vec<std::ffi::OsString> = Vec::with_capacity(raw_args.len() + 1);
+fn build_restart_args(
+    raw_args: &[std::ffi::OsString],
+    override_endpoint: Option<(&str, u16)>,
+) -> Vec<std::ffi::OsString> {
+    let mut next_args: Vec<std::ffi::OsString> = Vec::with_capacity(raw_args.len() + 4);
     let is_web = raw_args
         .first()
         .and_then(|value| value.to_str())
         .map(|value| value == "web")
         .unwrap_or(false);
+
     let mut has_no_open = false;
-    for arg in raw_args {
-        if arg == "--open" {
+    let mut i = 0;
+    while i < raw_args.len() {
+        let arg = &raw_args[i];
+        let arg_str = arg.to_str().unwrap_or("");
+        if arg_str == "--open" {
+            i += 1;
             continue;
         }
-        if arg == "--no-open" {
+        if arg_str == "--no-open" {
             has_no_open = true;
+            next_args.push(arg.clone());
+            i += 1;
+            continue;
         }
-        next_args.push(arg);
+        if override_endpoint.is_some() {
+            if matches!(arg_str, "--host" | "--port" | "--addr") {
+                i += 2;
+                continue;
+            }
+            if arg_str.starts_with("--host=")
+                || arg_str.starts_with("--port=")
+                || arg_str.starts_with("--addr=")
+                || arg_str == "--lan"
+            {
+                i += 1;
+                continue;
+            }
+        }
+        next_args.push(arg.clone());
+        i += 1;
     }
+
+    if let Some((host, port)) = override_endpoint {
+        if is_web {
+            let formatted = if host.contains(':') && !host.starts_with('[') {
+                format!("[{host}]:{port}")
+            } else {
+                format!("{host}:{port}")
+            };
+            next_args.push(std::ffi::OsString::from("--addr"));
+            next_args.push(std::ffi::OsString::from(formatted));
+        } else {
+            next_args.push(std::ffi::OsString::from("--host"));
+            next_args.push(std::ffi::OsString::from(host));
+            next_args.push(std::ffi::OsString::from("--port"));
+            next_args.push(std::ffi::OsString::from(port.to_string()));
+        }
+    }
+
     if is_web && !has_no_open {
         next_args.push(std::ffi::OsString::from("--no-open"));
     }
+    next_args
+}
+
+/// Re-exec the current (or updated/migrated) binary in place after graceful HTTP shutdown.
+#[cfg(unix)]
+pub fn exec_restart_current_process(
+    override_exe: Option<&Path>,
+    override_endpoint: Option<(&str, u16)>,
+) -> Result<()> {
+    use std::os::unix::process::CommandExt;
+
+    let exe = match override_exe {
+        Some(path) => path.to_path_buf(),
+        None => std::env::current_exe().context("cannot determine current executable for restart")?,
+    };
+    let raw_args: Vec<std::ffi::OsString> = std::env::args_os().skip(1).collect();
+    let next_args = build_restart_args(&raw_args, override_endpoint);
 
     let err = ProcessCommand::new(&exe).args(&next_args).exec();
     Err(err).with_context(|| format!("failed to exec {}", exe.display()))
 }
 
 #[cfg(not(unix))]
-pub fn exec_restart_current_process() -> Result<()> {
-    let exe = std::env::current_exe().context("cannot determine current executable for restart")?;
+pub fn exec_restart_current_process(
+    override_exe: Option<&Path>,
+    override_endpoint: Option<(&str, u16)>,
+) -> Result<()> {
+    let exe = match override_exe {
+        Some(path) => path.to_path_buf(),
+        None => std::env::current_exe().context("cannot determine current executable for restart")?,
+    };
     let raw_args: Vec<std::ffi::OsString> = std::env::args_os().skip(1).collect();
-    let mut next_args: Vec<std::ffi::OsString> = Vec::with_capacity(raw_args.len() + 1);
-    let is_web = raw_args
-        .first()
-        .and_then(|value| value.to_str())
-        .map(|value| value == "web")
-        .unwrap_or(false);
-    let mut has_no_open = false;
-    for arg in raw_args {
-        if arg == "--open" {
-            continue;
-        }
-        if arg == "--no-open" {
-            has_no_open = true;
-        }
-        next_args.push(arg);
-    }
-    if is_web && !has_no_open {
-        next_args.push(std::ffi::OsString::from("--no-open"));
-    }
+    let next_args = build_restart_args(&raw_args, override_endpoint);
     ProcessCommand::new(&exe)
         .args(&next_args)
         .spawn()
@@ -703,6 +789,36 @@ mod tests {
         assert!(!is_newer_version("0.1.3", "0.1.3"));
         assert!(!is_newer_version("v0.1.2", "0.1.3"));
         assert!(!is_newer_version("0.1.4-rc1", "0.1.4"));
+    }
+
+    #[test]
+    fn rewrites_restart_arguments_for_web_and_serve_modes() {
+        let web_raw: Vec<std::ffi::OsString> = ["web", "--addr", "127.0.0.1:8787", "--lan"]
+            .into_iter()
+            .map(Into::into)
+            .collect();
+        let web_next = build_restart_args(&web_raw, Some(("0.0.0.0", 9090)));
+        assert_eq!(
+            web_next,
+            vec!["web", "--addr", "0.0.0.0:9090", "--no-open"]
+                .into_iter()
+                .map(std::ffi::OsString::from)
+                .collect::<Vec<_>>()
+        );
+
+        let serve_raw: Vec<std::ffi::OsString> =
+            ["serve", "--host=127.0.0.1", "--port", "8787", "--open"]
+                .into_iter()
+                .map(Into::into)
+                .collect();
+        let serve_next = build_restart_args(&serve_raw, Some(("127.0.0.1", 8888)));
+        assert_eq!(
+            serve_next,
+            vec!["serve", "--host", "127.0.0.1", "--port", "8888"]
+                .into_iter()
+                .map(std::ffi::OsString::from)
+                .collect::<Vec<_>>()
+        );
     }
 
     #[test]

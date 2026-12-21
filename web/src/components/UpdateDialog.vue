@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { WlBadge, WlButton, WlDialog, WlIcon } from './ui'
 import { useClipboard } from '../composables/useClipboard'
 import { useUpdateStore } from '../stores/update'
 import { formatBytes, formatTime } from '../utils/format'
-import { t } from '../i18n'
+import { locale, t } from '../i18n'
 
 interface InlineSegment {
   kind: 'text' | 'bold' | 'code'
@@ -19,6 +19,65 @@ interface NotesBlock {
 
 const update = useUpdateStore()
 const copy = useClipboard()
+const selectedNotesLang = ref<string>('auto')
+
+watch(() => update.info?.tagName, () => {
+  selectedNotesLang.value = 'auto'
+})
+
+function parseLocaleSections(raw: string): Record<string, string> {
+  const markerPattern = /<!--\s*lang:([a-zA-Z0-9_-]+)\s*-->/g
+  const matches: Array<{ lang: string; start: number; end: number }> = []
+  let match: RegExpExecArray | null = markerPattern.exec(raw)
+  while (match) {
+    matches.push({
+      lang: match[1].toLowerCase(),
+      start: match.index,
+      end: match.index + match[0].length,
+    })
+    match = markerPattern.exec(raw)
+  }
+  if (!matches.length) return {}
+
+  const sections: Record<string, string> = {}
+  for (let i = 0; i < matches.length; i++) {
+    const current = matches[i]
+    const nextStart = i + 1 < matches.length ? matches[i + 1].start : raw.length
+    const body = raw.slice(current.end, nextStart).trim()
+    if (body) sections[current.lang] = body
+  }
+  return sections
+}
+
+const notesSections = computed(() => parseLocaleSections(update.info?.releaseNotes || ''))
+const availableNotesLangs = computed(() => Object.keys(notesSections.value))
+
+const activeNotesLang = computed(() => {
+  const langs = availableNotesLangs.value
+  if (!langs.length) return ''
+  if (selectedNotesLang.value !== 'auto' && langs.includes(selectedNotesLang.value)) {
+    return selectedNotesLang.value
+  }
+  const preferred = locale.value === 'zh' ? ['zh', 'zh-cn', 'en'] : ['en', 'zh', 'zh-cn']
+  for (const candidate of preferred) {
+    if (langs.includes(candidate)) return candidate
+  }
+  return langs[0]
+})
+
+const effectiveReleaseNotes = computed(() => {
+  const raw = update.info?.releaseNotes?.trim() || ''
+  if (!raw) return ''
+  const lang = activeNotesLang.value
+  if (lang && notesSections.value[lang]) return notesSections.value[lang]
+  return raw
+})
+
+function langLabel(code: string): string {
+  if (code === 'zh' || code === 'zh-cn') return '中文'
+  if (code === 'en') return 'EN'
+  return code.toUpperCase()
+}
 
 function parseInline(text: string): InlineSegment[] {
   const segments: InlineSegment[] = []
@@ -45,12 +104,12 @@ function parseInline(text: string): InlineSegment[] {
 }
 
 const parsedNotes = computed<NotesBlock[]>(() => {
-  const raw = update.info?.releaseNotes?.trim() || ''
+  const raw = effectiveReleaseNotes.value
   if (!raw) return []
   const blocks: NotesBlock[] = []
   for (const line of raw.split(/\r?\n/)) {
     const trimmed = line.trim()
-    if (!trimmed) continue
+    if (!trimmed || trimmed.startsWith('<!--')) continue
     const headingMatch = /^(#{1,4})\s+(.+)$/.exec(trimmed)
     if (headingMatch) {
       blocks.push({ kind: 'heading', level: headingMatch[1].length, segments: parseInline(headingMatch[2]) })
@@ -65,6 +124,16 @@ const parsedNotes = computed<NotesBlock[]>(() => {
   }
   return blocks
 })
+
+const primaryActionLabel = computed(() => {
+  if (!update.info) return ''
+  if (update.restarting) return t('正在重启服务…', 'Restarting server…')
+  if (update.applying) return t('正在下载并安装…', 'Downloading & installing…')
+  if (update.needsUserMigration) {
+    return t(`迁移并更新到 v${update.info.latestVersion}`, `Migrate & update to v${update.info.latestVersion}`)
+  }
+  return t(`立即更新到 v${update.info.latestVersion}`, `Update to v${update.info.latestVersion}`)
+})
 </script>
 
 <template>
@@ -73,7 +142,7 @@ const parsedNotes = computed<NotesBlock[]>(() => {
     :title="update.info?.updateAvailable ? t('发现新版本', 'Update available') : t('版本更新说明', 'Release notes')"
     icon="arrow-up"
     :persistent="update.applying || update.restarting"
-    wide
+    large
     @close="update.closeDialog"
   >
     <template v-if="update.info">
@@ -89,7 +158,21 @@ const parsedNotes = computed<NotesBlock[]>(() => {
       <div class="wl-update-notes-card">
         <div class="wl-update-notes-head">
           <span class="wl-form-section-title">{{ t('本次更新内容（Changelog）', 'What changed (Changelog)') }}</span>
-          <span class="wl-section-sub wl-mono">{{ update.info.tagName }}</span>
+          <div class="wl-row">
+            <div v-if="availableNotesLangs.length > 1" class="wl-notes-lang-switch" role="group" :aria-label="t('更新说明语言', 'Release notes language')">
+              <button
+                v-for="code in availableNotesLangs"
+                :key="code"
+                type="button"
+                class="wl-notes-lang-btn"
+                :class="{ 'is-active': activeNotesLang === code }"
+                @click="selectedNotesLang = code"
+              >
+                {{ langLabel(code) }}
+              </button>
+            </div>
+            <span class="wl-section-sub wl-mono">{{ update.info.tagName }}</span>
+          </div>
         </div>
         <div v-if="parsedNotes.length" class="wl-update-notes-body">
           <template v-for="(block, index) in parsedNotes" :key="index">
@@ -127,12 +210,17 @@ const parsedNotes = computed<NotesBlock[]>(() => {
       <dl class="wl-kv wl-update-meta">
         <dt>{{ t('目标资产', 'Asset') }}</dt>
         <dd class="wl-mono">{{ update.info.assetName }}<template v-if="update.info.assetSize"> · {{ formatBytes(update.info.assetSize) }}</template></dd>
-        <dt>{{ t('安装位置', 'Install path') }}</dt>
+        <dt>{{ t('当前安装位置', 'Current binary') }}</dt>
         <dd class="wl-mono">{{ update.info.installPath }}</dd>
       </dl>
 
-      <div v-if="!update.info.canSelfReplace" class="wl-info-box">
-        {{ t(`当前二进制位于系统目录（${update.info.installPath}），普通用户无写权限。在终端执行一次以下命令迁移到用户目录（${update.info.suggestedUserPath || '~/.local/bin/wasmline-ui'}），之后即可在网页一键自更新：`, `Current binary lives in a system directory (${update.info.installPath}) and is not user-writable. Run the command below once to migrate to ${update.info.suggestedUserPath || '~/.local/bin/wasmline-ui'}:`) }}
+      <div v-if="update.needsUserMigration" class="wl-info-box">
+        {{
+          t(
+            `当前运行于只读系统目录（${update.info.installPath}）。点击下方按钮即可直接在线下载并安装到用户目录（${update.info.suggestedUserPath}），同步后台服务并自动重启至新版本，无需手动终端操作；如需命令行迁移可复制：`,
+            `Currently running from a read-only system path (${update.info.installPath}). Click Update below to download directly into ${update.info.suggestedUserPath}, sync your user daemon, and restart automatically — or use the CLI command:`,
+          )
+        }}
         <div class="wl-row" style="margin-top: 8px;">
           <code class="wl-mono">{{ update.migrateCommand }}</code>
           <WlButton variant="outlined" size="sm" icon="copy" @click="copy(update.migrateCommand, t('迁移命令', 'Migration command'))">{{ t('复制命令', 'Copy command') }}</WlButton>
@@ -153,13 +241,13 @@ const parsedNotes = computed<NotesBlock[]>(() => {
             {{ t('稍后更新', 'Later') }}
           </WlButton>
           <WlButton
-            v-if="update.info?.updateAvailable && update.info.canSelfReplace"
+            v-if="update.canOnlineUpdate && update.info"
             variant="primary"
             icon="download"
             :loading="update.applying || update.restarting"
             @click="update.applyUpdate"
           >
-            {{ update.restarting ? t('正在重启服务…', 'Restarting…') : t(`立即更新到 v${update.info.latestVersion}`, `Update to v${update.info.latestVersion}`) }}
+            {{ primaryActionLabel }}
           </WlButton>
         </div>
       </div>

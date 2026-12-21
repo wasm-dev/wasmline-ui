@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
-import { WlBadge, WlButton, WlCheckGroup, WlEmptyState, WlErrorState, WlIcon, WlInput, WlPageHeader, WlPasswordInput, WlSkeleton, WlSwitch, WlTextTransition, WlVerticalTabs } from '../components/ui'
+import { WlBadge, WlButton, WlCheckGroup, WlEmptyState, WlErrorState, WlIcon, WlInput, WlPageHeader, WlPasswordInput, WlSelect, WlSkeleton, WlSwitch, WlTextTransition, WlVerticalTabs } from '../components/ui'
 import AotGenerationSelector from '../components/AotGenerationSelector.vue'
 import CustomPaletteDialog from '../components/CustomPaletteDialog.vue'
 import MemoryCachePanel from '../components/MemoryCachePanel.vue'
 import MotionSettingsPanel from '../components/MotionSettingsPanel.vue'
+import ServiceControlPanel from '../components/ServiceControlPanel.vue'
 import { api } from '../api/services'
 import { joinErrorMessages } from '../api/client'
 import { useAsyncTask } from '../composables/useAsyncTask'
@@ -50,7 +51,7 @@ const tabItems = computed(() => [
   { id: 'auth', label: t('API 认证', 'API auth'), icon: 'shield' },
   { id: 'defaults', label: t('构建预设', 'Build presets'), icon: 'build' },
   { id: 'storage', label: t('内存与缓存', 'Memory & cache'), icon: 'database' },
-  { id: 'service', label: t('服务信息', 'Service info'), icon: 'server' },
+  { id: 'service', label: t('服务与端口', 'Service & port'), icon: 'server' },
 ])
 
 const appearanceSummary = computed(() => {
@@ -121,14 +122,34 @@ function pickPalette(id: string, event: MouseEvent) {
   theme.setAppearance(id, theme.tone, { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 })
 }
 
+const updateIntervalOptions = computed(() => [
+  { label: t('30 秒（高频测试）', '30 seconds (Fast testing)'), value: '30' },
+  { label: t('1 分钟（推荐默认 · 实时）', '1 minute (Default · Live)'), value: '60' },
+  { label: t('5 分钟（平衡）', '5 minutes (Balanced)'), value: '300' },
+  { label: t('15 分钟', '15 minutes'), value: '900' },
+  { label: t('30 分钟', '30 minutes'), value: '1800' },
+  { label: t('1 小时', '1 hour'), value: '3600' },
+])
+
 function toggleAutoUpdateCheck(enabled: boolean) {
   update.setAutoCheckEnabled(enabled)
   if (enabled) {
-    toast.show(t('已开启更新检查，正在检测最新版本…', 'Update check enabled; checking latest release…'))
+    toast.show(t('已开启实时更新检查，正在检测最新版本…', 'Live update check enabled; checking latest release…'))
     void update.checkUpdates({ silent: true })
   } else {
     toast.show(t('已关闭自动更新检查', 'Automatic update check disabled'))
   }
+}
+
+function changeUpdateInterval(raw: string | number) {
+  const seconds = Number(raw)
+  if (!Number.isFinite(seconds) || seconds < 15) return
+  update.setCheckIntervalSeconds(seconds)
+  toast.show(
+    seconds < 60
+      ? t(`更新检查频率已调整为每 ${seconds} 秒`, `Update check interval set to every ${seconds}s`)
+      : t(`更新检查频率已调整为每 ${Math.round(seconds / 60)} 分钟`, `Update check interval set to every ${Math.round(seconds / 60)} min`),
+  )
 }
 
 onMounted(load)
@@ -216,13 +237,14 @@ onMounted(load)
     <MemoryCachePanel v-else-if="activeTab === 'storage'" @cleaned="load" />
 
     <template v-else>
-      <WlSkeleton v-if="loading && !settings" variant="card" :count="5" />
+      <ServiceControlPanel @updated="load" />
+      <WlSkeleton v-if="loading && !settings" variant="card" :count="4" />
       <template v-if="settings">
         <section class="wl-card wl-card-spaced">
           <div class="wl-section-head">
             <div class="wl-section-head-main">
-              <h2 class="wl-section-title">{{ t('软件更新（自更新）', 'Software update (self-update)') }}</h2>
-              <span class="wl-section-sub">{{ t('默认关闭自动检查。开启并检测到新版本时，右上角会显示更新提示胶囊，点击可查看 Changelog 并决定是否更新。', 'Auto-check is OFF by default. When enabled and a new version is found, an update pill appears in the top-right corner with changelog preview.') }}</span>
+              <h2 class="wl-section-title">{{ t('软件更新（在线自更新）', 'Software update (self-update)') }}</h2>
+              <span class="wl-section-sub">{{ t('默认开启实时检测（基于服务端 ETag 304 缓存，不消耗额外 GitHub API 配额）。发现新版本后右上角显示更新胶囊，点击即可在线更新并重启。', 'Live check is ON by default (backed by server-side GitHub ETag 304 caching). When a new release appears, click the top-right update pill to install and restart online.') }}</span>
             </div>
             <WlBadge v-if="update.info" :variant="update.info.updateAvailable ? 'primary' : 'success'" dot>
               {{ update.info.updateAvailable ? t(`可更新至 v${update.info.latestVersion}`, `Update to v${update.info.latestVersion}`) : t('已是最新', 'Up to date') }}
@@ -232,27 +254,40 @@ onMounted(load)
           <div class="wl-form-section">
             <WlSwitch
               :model-value="update.autoCheckEnabled"
-              :label="t('启用自动检查新版本（默认关闭）', 'Check for updates automatically (off by default)')"
-              :description="t('仅检测版本与拉取更新日志，不会未经确认自动替换或重启程序。', 'Only checks for new releases and changelog notes; never installs without your confirmation.')"
+              :label="t('启用实时自动检测更新（默认开启）', 'Enable live automatic update checks (on by default)')"
+              :description="t('按设定频率检测新版本并拉取更新日志，不会未经确认自动替换或重启程序。', 'Checks for releases at the configured interval; never installs or restarts without your confirmation.')"
               :disabled="settings.service.offline"
               @update:model-value="toggleAutoUpdateCheck"
             />
-            <div class="wl-field">
-              <label class="wl-field-label">{{ t('GitHub 下载镜像前缀（可选）', 'GitHub download mirror prefix (optional)') }}</label>
-              <WlInput :model-value="update.mirror" :aria-label="t('GitHub 下载镜像前缀', 'GitHub download mirror prefix')" placeholder="https://ghfast.top/" clearable :disabled="update.checking || update.applying || update.restarting" @update:model-value="update.setMirror(String($event))" />
-              <span class="wl-field-hint">{{ t('留空直连 GitHub；填写后会拼接在下载链接前，下载后仍按 Release 提供的 SHA-256 校验。', 'Leave blank to download directly from GitHub; when set, prepended to download URLs while still verifying SHA-256 checksums.') }}</span>
+            <div class="wl-form-grid">
+              <div class="wl-field">
+                <label class="wl-field-label">{{ t('检测频率', 'Check interval') }}</label>
+                <WlSelect
+                  :model-value="String(update.checkIntervalSeconds)"
+                  :options="updateIntervalOptions"
+                  :disabled="!update.autoCheckEnabled || settings.service.offline"
+                  :aria-label="t('更新检测频率', 'Update check interval')"
+                  @update:model-value="changeUpdateInterval"
+                />
+                <span class="wl-field-hint">{{ t('服务端使用 GitHub If-None-Match (ETag 304) 条件缓存，默认 1 分钟既可近实时感知发版又不会触发 60 次/小时 API 限流。', 'Server uses GitHub If-None-Match (ETag 304) caching, so 1-minute checks stay fast without exhausting the 60 req/hr rate limit.') }}</span>
+              </div>
+              <div class="wl-field">
+                <label class="wl-field-label">{{ t('GitHub 下载镜像前缀（可选）', 'GitHub download mirror prefix (optional)') }}</label>
+                <WlInput :model-value="update.mirror" :aria-label="t('GitHub 下载镜像前缀', 'GitHub download mirror prefix')" placeholder="https://ghfast.top/" clearable :disabled="update.checking || update.applying || update.restarting" @update:model-value="update.setMirror(String($event))" />
+                <span class="wl-field-hint">{{ t('留空直连 GitHub；填写后会拼接在下载链接前，下载后仍按 Release 提供的 SHA-256 校验。', 'Leave blank for direct GitHub downloads; prepended to download URLs while still verifying SHA-256 checksums.') }}</span>
+              </div>
             </div>
           </div>
 
           <dl v-if="update.info" class="wl-kv">
             <dt>{{ t('当前 / 最新版本', 'Current / Latest') }}</dt><dd>v{{ update.info.currentVersion }} → v{{ update.info.latestVersion }}</dd>
-            <dt>{{ t('安装路径', 'Install path') }}</dt><dd class="wl-mono">{{ update.info.installPath }}</dd>
+            <dt>{{ t('当前安装路径', 'Current path') }}</dt><dd class="wl-mono">{{ update.info.installPath }}</dd>
             <dt>{{ t('目标平台资产', 'Release asset') }}</dt><dd class="wl-mono">{{ update.info.assetName }}<template v-if="update.info.assetSize"> · {{ formatBytes(update.info.assetSize) }}</template></dd>
             <dt v-if="update.info.publishedAt">{{ t('发布时间', 'Published') }}</dt><dd v-if="update.info.publishedAt">{{ formatTime(update.info.publishedAt) }}</dd>
           </dl>
 
-          <div v-if="update.info && !update.info.canSelfReplace" class="wl-info-box">
-            {{ t(`当前二进制位于系统目录（${update.info.installPath}），普通用户无写权限。在终端执行一次以下命令迁移到用户目录（${update.info.suggestedUserPath || '~/.local/bin/wasmline-ui'}），之后即可在终端或网页一键自更新：`, `Current binary lives in a system directory (${update.info.installPath}) and is not user-writable. Run the command below once to install into your user bin (${update.info.suggestedUserPath || '~/.local/bin/wasmline-ui'}):`) }}
+          <div v-if="update.needsUserMigration && update.info" class="wl-info-box">
+            {{ t(`当前二进制位于系统目录（${update.info.installPath}）。点击「查看并更新」即可直接在线下载安装到用户目录（${update.info.suggestedUserPath || '~/.local/bin/wasmline-ui'}）并自动重启切换，无需手动运行命令；命令行方式：`, `Current binary lives in a system directory (${update.info.installPath}). Click Review & update below to install directly to ${update.info.suggestedUserPath || '~/.local/bin/wasmline-ui'} and restart automatically, or via CLI:`) }}
             <div class="wl-row" style="margin-top: 8px;">
               <code class="wl-mono">{{ update.migrateCommand }}</code>
               <WlButton variant="outlined" size="sm" icon="copy" @click="copy(update.migrateCommand, t('迁移命令', 'Migration command'))">{{ t('复制命令', 'Copy command') }}</WlButton>
@@ -266,7 +301,7 @@ onMounted(load)
             </div>
             <div class="wl-btn-row">
               <WlButton variant="outlined" icon="refresh" :loading="update.checking" :disabled="settings.service.offline || update.applying || update.restarting" @click="update.checkUpdates()">{{ t('手动检查更新', 'Check for updates') }}</WlButton>
-              <WlButton v-if="update.info?.updateAvailable && update.info.canSelfReplace" variant="primary" icon="download" :loading="update.applying || update.restarting" @click="update.openDialog">{{ t(`查看并更新到 v${update.info.latestVersion}`, `Review & update to v${update.info.latestVersion}`) }}</WlButton>
+              <WlButton v-if="update.canOnlineUpdate && update.info" variant="primary" icon="download" :loading="update.applying || update.restarting" @click="update.openDialog">{{ t(`查看并更新到 v${update.info.latestVersion}`, `Review & update to v${update.info.latestVersion}`) }}</WlButton>
             </div>
           </div>
         </section>

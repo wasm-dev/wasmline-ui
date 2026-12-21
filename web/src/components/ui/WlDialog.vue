@@ -6,8 +6,8 @@ import { useModalFocus } from '../../composables/useModalFocus'
 import { t } from '../../i18n'
 
 const props = withDefaults(defineProps<{
-  open: boolean; title: string; icon?: string; variant?: 'primary' | 'danger'; persistent?: boolean; hideClose?: boolean; wide?: boolean
-}>(), { variant: 'primary', persistent: false, hideClose: false, wide: false })
+  open: boolean; title: string; icon?: string; variant?: 'primary' | 'danger'; persistent?: boolean; hideClose?: boolean; wide?: boolean; large?: boolean
+}>(), { variant: 'primary', persistent: false, hideClose: false, wide: false, large: false })
 const emit = defineEmits<{ (event: 'close'): void }>()
 const titleId = `wl-dialog-title-${useId()}`
 const panelRef = ref<HTMLElement | null>(null)
@@ -19,7 +19,7 @@ useModalFocus(computed(() => props.open), panelRef, requestClose)
   <Teleport to="body">
     <Transition name="wl-dialog">
       <div v-if="open" class="wl-dialog-backdrop" @click.self="requestClose">
-        <div ref="panelRef" class="wl-dialog-panel" :class="{ 'is-wide': wide }" role="dialog" aria-modal="true" :aria-labelledby="titleId" tabindex="-1">
+        <div ref="panelRef" class="wl-dialog-panel" :class="{ 'is-wide': wide, 'is-large': large }" role="dialog" aria-modal="true" :aria-labelledby="titleId" tabindex="-1">
           <div class="wl-dialog-header">
             <div class="wl-dialog-title-wrap">
               <span v-if="icon" class="wl-dialog-icon" :class="`is-${variant}`" aria-hidden="true"><WlIcon :name="icon" :size="18" /></span>

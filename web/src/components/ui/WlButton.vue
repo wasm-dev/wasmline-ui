@@ -14,19 +14,23 @@ interface ButtonRipple {
 const props = withDefaults(defineProps<{
   variant?: 'primary' | 'tonal' | 'outlined' | 'text' | 'danger' | 'icon'; size?: 'sm' | 'md'
   icon?: string; iconRight?: string; loading?: boolean; disabled?: boolean; block?: boolean
+  minLoadingMs?: number
   type?: 'button' | 'submit' | 'reset'; to?: string; href?: string; target?: string; rel?: string
   ariaLabel?: string; title?: string
-}>(), { variant: 'outlined', size: 'md', loading: false, disabled: false, block: false, type: 'button' })
+}>(), { variant: 'outlined', size: 'md', loading: false, disabled: false, block: false, minLoadingMs: 360, type: 'button' })
 
 const rootRef = ref<HTMLElement | { $el: HTMLElement } | null>(null)
-const width = ref<number>()
+const minWidth = ref<number>()
 const ripples = ref<ButtonRipple[]>([])
 const isPressed = ref(false)
 const isFocused = ref(false)
+const displayLoading = ref(props.loading)
 let nextRippleId = 1
+let loadingStartedAt = props.loading ? performance.now() : 0
+let releaseLoadingTimer: number | undefined
 const cleanupTimers = new Set<number>()
 
-const isDisabled = computed(() => props.disabled || props.loading)
+const isDisabled = computed(() => props.disabled || props.loading || displayLoading.value)
 const iconSize = computed(() => props.size === 'sm' ? 14 : 16)
 const classes = computed(() => [
   'wl-btn',
@@ -34,10 +38,11 @@ const classes = computed(() => [
   props.size === 'sm' ? 'wl-btn-sm' : '',
   props.block ? 'wl-btn-block' : '',
   isDisabled.value ? 'is-disabled' : '',
+  displayLoading.value ? 'is-loading' : '',
   isPressed.value ? 'is-pressed' : '',
   isFocused.value ? 'is-focused' : '',
 ])
-const loadingStyle = computed(() => width.value ? { width: `${width.value}px`, maxWidth: '100%' } : undefined)
+const loadingStyle = computed(() => minWidth.value ? { minWidth: `${minWidth.value}px` } : undefined)
 
 function resolveRootEl(): HTMLElement | null {
   if (!rootRef.value) return null
@@ -50,15 +55,41 @@ function prefersReducedMotion(): boolean {
     && window.matchMedia('(prefers-reduced-motion: reduce)').matches
 }
 
-watch(() => props.loading, (loading) => {
-  const root = resolveRootEl()
-  width.value = loading && root ? root.getBoundingClientRect().width || undefined : undefined
+// Smooth minimum loading hold prevents rapid icon/text thrashing when fast actions settle in <50ms.
+watch(() => props.loading, (nextLoading) => {
+  if (releaseLoadingTimer !== undefined && typeof window !== 'undefined') {
+    window.clearTimeout(releaseLoadingTimer)
+    releaseLoadingTimer = undefined
+  }
+  if (nextLoading) {
+    const root = resolveRootEl()
+    if (root) {
+      const measured = root.getBoundingClientRect().width
+      if (measured > 0) minWidth.value = Math.ceil(measured)
+    }
+    loadingStartedAt = performance.now()
+    displayLoading.value = true
+    return
+  }
+  const elapsed = performance.now() - loadingStartedAt
+  const hold = !prefersReducedMotion() && props.minLoadingMs > 0
+    ? Math.max(0, Math.round(props.minLoadingMs - elapsed))
+    : 0
+  if (hold > 16 && typeof window !== 'undefined') {
+    releaseLoadingTimer = window.setTimeout(() => {
+      releaseLoadingTimer = undefined
+      displayLoading.value = false
+      minWidth.value = undefined
+    }, hold)
+  } else {
+    displayLoading.value = false
+    minWidth.value = undefined
+  }
 }, { flush: 'sync' })
 
 watch(isDisabled, (disabled) => {
   if (disabled) {
     isPressed.value = false
-    ripples.value = []
   }
 })
 
@@ -76,7 +107,6 @@ function spawnRipple(clientX?: number, clientY?: number) {
   const size = Math.ceil(Math.hypot(maxDistX, maxDistY) * 2.15)
   const id = nextRippleId++
 
-  // Cap simultaneous ripples to avoid unbounded buildup during rapid clicks.
   if (ripples.value.length >= 4) {
     ripples.value.shift()
   }
@@ -138,6 +168,9 @@ function preventDisabled(event: MouseEvent) {
 }
 
 onBeforeUnmount(() => {
+  if (releaseLoadingTimer !== undefined && typeof window !== 'undefined') {
+    window.clearTimeout(releaseLoadingTimer)
+  }
   for (const timer of cleanupTimers) {
     window.clearTimeout(timer)
   }
@@ -147,7 +180,7 @@ onBeforeUnmount(() => {
 
 <template>
   <RouterLink v-if="to" ref="rootRef" :to="to" :class="classes" :style="loadingStyle"
-    :aria-label="ariaLabel" :aria-disabled="isDisabled || undefined" :aria-busy="loading || undefined"
+    :aria-label="ariaLabel" :aria-disabled="isDisabled || undefined" :aria-busy="displayLoading || undefined"
     :tabindex="isDisabled ? -1 : undefined" :data-wl-tooltip="title"
     @click.capture="preventDisabled"
     @pointerdown="onPointerDown" @pointerup="releaseRipples" @pointercancel="releaseRipples" @pointerleave="releaseRipples"
@@ -161,11 +194,11 @@ onBeforeUnmount(() => {
         :style="{ left: `${ripple.x}px`, top: `${ripple.y}px`, width: `${ripple.size}px`, height: `${ripple.size}px` }"
       ></span>
     </span>
-    <WlButtonContent :loading="loading" :icon="icon" :icon-right="iconRight" :icon-size="iconSize"><slot /></WlButtonContent>
+    <WlButtonContent :loading="displayLoading" :icon="icon" :icon-right="iconRight" :icon-size="iconSize"><slot /></WlButtonContent>
   </RouterLink>
   <a v-else-if="href" ref="rootRef" :href="href" :target="target" :rel="rel || (target === '_blank' ? 'noopener noreferrer' : undefined)"
     :class="classes" :style="loadingStyle" :aria-label="ariaLabel" :aria-disabled="isDisabled || undefined"
-    :aria-busy="loading || undefined" :tabindex="isDisabled ? -1 : undefined" :data-wl-tooltip="title"
+    :aria-busy="displayLoading || undefined" :tabindex="isDisabled ? -1 : undefined" :data-wl-tooltip="title"
     @click.capture="preventDisabled"
     @pointerdown="onPointerDown" @pointerup="releaseRipples" @pointercancel="releaseRipples" @pointerleave="releaseRipples"
     @keydown="onKeyDown" @keyup="onKeyUp" @focus="onFocus" @blur="onBlur">
@@ -178,10 +211,10 @@ onBeforeUnmount(() => {
         :style="{ left: `${ripple.x}px`, top: `${ripple.y}px`, width: `${ripple.size}px`, height: `${ripple.size}px` }"
       ></span>
     </span>
-    <WlButtonContent :loading="loading" :icon="icon" :icon-right="iconRight" :icon-size="iconSize"><slot /></WlButtonContent>
+    <WlButtonContent :loading="displayLoading" :icon="icon" :icon-right="iconRight" :icon-size="iconSize"><slot /></WlButtonContent>
   </a>
   <button v-else ref="rootRef" :type="type" :class="classes" :style="loadingStyle" :disabled="isDisabled"
-    :aria-label="ariaLabel" :aria-busy="loading || undefined" :data-wl-tooltip="title"
+    :aria-label="ariaLabel" :aria-busy="displayLoading || undefined" :data-wl-tooltip="title"
     @click.capture="preventDisabled"
     @pointerdown="onPointerDown" @pointerup="releaseRipples" @pointercancel="releaseRipples" @pointerleave="releaseRipples"
     @keydown="onKeyDown" @keyup="onKeyUp" @focus="onFocus" @blur="onBlur">
@@ -194,6 +227,6 @@ onBeforeUnmount(() => {
         :style="{ left: `${ripple.x}px`, top: `${ripple.y}px`, width: `${ripple.size}px`, height: `${ripple.size}px` }"
       ></span>
     </span>
-    <WlButtonContent :loading="loading" :icon="icon" :icon-right="iconRight" :icon-size="iconSize"><slot /></WlButtonContent>
+    <WlButtonContent :loading="displayLoading" :icon="icon" :icon-right="iconRight" :icon-size="iconSize"><slot /></WlButtonContent>
   </button>
 </template>

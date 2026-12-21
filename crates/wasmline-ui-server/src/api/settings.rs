@@ -13,6 +13,8 @@ pub async fn settings_get(State(state): State<AppState>) -> ApiResult<Json<Value
         "service": {
             "name": "wasmline-ui",
             "version": env!("CARGO_PKG_VERSION"),
+            "host": state.config.host,
+            "port": state.config.port,
             "buildHost": state.config.build_host,
             "offline": state.config.offline,
             "authEnabled": state.config.auth_token.is_some(),

@@ -59,6 +59,7 @@ import {
   PanelLeft,
   Play,
   Plus,
+  Power,
   Puzzle,
   RefreshCw,
   RotateCcw,
@@ -69,6 +70,7 @@ import {
   ShieldCheck,
   SlidersHorizontal,
   Sparkles,
+  Square,
   SquareTerminal,
   Sun,
   Tag,
@@ -77,6 +79,7 @@ import {
   Upload,
   User,
   Wand2,
+  Wifi,
   X,
 } from 'lucide-vue-next'
 
@@ -168,6 +171,9 @@ const ICONS: Record<string, Component> = {
   bell: Bell,
   eraser: Eraser,
   play: Play,
+  power: Power,
+  stop: Square,
+  wifi: Wifi,
   reset: RotateCcw,
   sliders: SlidersHorizontal,
   wand: Wand2,

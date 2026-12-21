@@ -8,11 +8,13 @@ use crate::compiler_cache::is_installed;
 use crate::state::AppState;
 use super::error::ApiResult;
 
-pub async fn health() -> Json<Value> {
+pub async fn health(State(state): State<AppState>) -> Json<Value> {
     Json(json!({
         "status": "ok",
         "service": "wasmline-ui",
         "version": env!("CARGO_PKG_VERSION"),
+        "pid": std::process::id(),
+        "startedAt": state.started_at.to_rfc3339(),
     }))
 }
 

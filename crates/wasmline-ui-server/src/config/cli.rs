@@ -70,12 +70,12 @@ pub struct CommonArgs {
 
 #[derive(Args, Debug, Clone, Default)]
 pub struct ServeArgs {
-    /// Listen host (default 127.0.0.1)
-    #[arg(long, env = "WASMLINE_UI_HOST", default_value = "127.0.0.1")]
-    pub host: String,
-    /// Listen port (default 8787)
-    #[arg(long, env = "WASMLINE_UI_PORT", default_value_t = 8787)]
-    pub port: u16,
+    /// Listen host (defaults to saved server.json or 127.0.0.1)
+    #[arg(long, env = "WASMLINE_UI_HOST")]
+    pub host: Option<String>,
+    /// Listen port (defaults to saved server.json or 8787)
+    #[arg(long, env = "WASMLINE_UI_PORT")]
+    pub port: Option<u16>,
     /// Open the browser after the server starts
     #[arg(long)]
     pub open: bool,
@@ -85,9 +85,9 @@ pub struct ServeArgs {
 
 #[derive(Args, Debug, Clone)]
 pub struct WebArgs {
-    /// Listen address, e.g. 127.0.0.1:8787
-    #[arg(long, value_name = "HOST:PORT", default_value = "127.0.0.1:8787")]
-    pub addr: String,
+    /// Listen address, e.g. 127.0.0.1:8787 (defaults to saved server.json or 127.0.0.1:8787)
+    #[arg(long, value_name = "HOST:PORT")]
+    pub addr: Option<String>,
     /// Bind all interfaces (0.0.0.0) instead of localhost
     #[arg(long)]
     pub lan: bool,
@@ -122,12 +122,12 @@ pub enum DaemonAction {
 
 #[derive(Args, Debug, Clone)]
 pub struct ServiceOptions {
-    /// Listen host for the service (default 127.0.0.1)
-    #[arg(long, default_value = "127.0.0.1")]
-    pub host: String,
-    /// Listen port for the service (default 8787)
-    #[arg(long, default_value_t = 8787)]
-    pub port: u16,
+    /// Listen host for the service (defaults to saved server.json or 127.0.0.1)
+    #[arg(long)]
+    pub host: Option<String>,
+    /// Listen port for the service (defaults to saved server.json or 8787)
+    #[arg(long)]
+    pub port: Option<u16>,
     /// Default wasmline home passed to the service
     #[arg(long, env = "WASMLINE_HOME")]
     pub wasmline_home: Option<PathBuf>,
@@ -135,9 +135,9 @@ pub struct ServiceOptions {
 
 #[derive(Args, Debug, Clone)]
 pub struct StatusArgs {
-    /// Server address to probe
-    #[arg(long, default_value = "127.0.0.1:8787")]
-    pub addr: String,
+    /// Server address to probe (auto-discovers from runtime.json / server.json if omitted)
+    #[arg(long)]
+    pub addr: Option<String>,
     /// Print JSON
     #[arg(long)]
     pub json: bool,

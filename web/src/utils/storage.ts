@@ -6,6 +6,7 @@ export const STORAGE_KEYS = {
   locale: 'wasmline_ui_locale',
   motion: 'wasmline_ui_motion',
   autoCheckUpdates: 'wasmline_ui_auto_check_updates',
+  updateCheckInterval: 'wasmline_ui_update_check_interval',
   updateMirror: 'wasmline_ui_update_mirror',
   sidebar: 'wl-sidebar-collapsed',
 } as const

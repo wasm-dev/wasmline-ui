@@ -602,11 +602,12 @@
   display: flex;
   flex-direction: column;
   gap: 10px;
-  padding: 14px 16px;
+  padding: 16px 18px;
   border-radius: var(--wl-r-md);
   background: var(--wl-surface-container-low);
   border: 1px solid color-mix(in srgb, var(--wl-outline-variant) 70%, transparent);
-  max-height: 300px;
+  min-height: 210px;
+  max-height: min(50vh, 460px);
   overflow-y: auto;
 }
 
@@ -615,6 +616,38 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+  flex-wrap: wrap;
+}
+
+.wl-notes-lang-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border-radius: var(--wl-r-pill);
+  background: var(--wl-surface-container);
+  border: 1px solid color-mix(in srgb, var(--wl-outline-variant) 70%, transparent);
+}
+
+.wl-notes-lang-btn {
+  border: 0;
+  border-radius: var(--wl-r-pill);
+  padding: 2px 9px;
+  background: transparent;
+  color: var(--wl-on-surface-variant);
+  font-size: 11px;
+  line-height: 16px;
+  cursor: pointer;
+  transition: background-color var(--wl-dur-fast) var(--wl-ease-product), color var(--wl-dur-fast) var(--wl-ease-product);
+}
+
+.wl-notes-lang-btn:hover {
+  color: var(--wl-on-surface);
+}
+
+.wl-notes-lang-btn.is-active {
+  background: var(--wl-primary-container);
+  color: var(--wl-on-primary-container);
 }
 
 .wl-update-notes-body {
@@ -841,6 +874,58 @@
   line-height: 20px;
   font-weight: 600;
   color: var(--wl-on-surface);
+}
+
+/* ============================================================================
+   Service & Port Control Panel (Magpie-inspired)
+   ============================================================================ */
+.wl-service-mode-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.wl-port-chips {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 2px;
+}
+
+.wl-port-chip {
+  padding: 2px 9px;
+  border-radius: var(--wl-r-pill);
+  border: 1px solid color-mix(in srgb, var(--wl-outline-variant) 80%, transparent);
+  background: var(--wl-surface);
+  color: var(--wl-on-surface-variant);
+  font-size: 11px;
+  line-height: 17px;
+  cursor: pointer;
+  transition:
+    background-color var(--wl-dur-fast) var(--wl-ease-product),
+    border-color var(--wl-dur-fast) var(--wl-ease-product),
+    color var(--wl-dur-fast) var(--wl-ease-product),
+    transform var(--wl-dur-fast) var(--wl-ease-product);
+}
+
+.wl-port-chip:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--wl-primary) 55%, var(--wl-outline-variant));
+  color: var(--wl-primary);
+  transform: translateY(-1px);
+}
+
+.wl-port-chip.is-active {
+  background: var(--wl-primary-container);
+  border-color: color-mix(in srgb, var(--wl-primary) 45%, transparent);
+  color: var(--wl-on-primary-container);
+}
+
+.wl-port-chip:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 
 /* ============================================================================

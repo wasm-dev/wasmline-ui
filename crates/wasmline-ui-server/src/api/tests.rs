@@ -44,6 +44,8 @@ async fn every_registered_api_except_health_requires_the_token() {
         ("POST", "/api/wlm/inspect"), ("POST", "/api/wlm/sign"), ("GET", "/api/wlm/packages"),
         ("GET", "/api/wlm/packages/digest/download"), ("POST", "/api/github/resolve"),
         ("GET", "/api/settings"), ("PUT", "/api/settings"),
+        ("GET", "/api/service"), ("PUT", "/api/service/config"),
+        ("POST", "/api/service/restart"), ("POST", "/api/service/daemon"),
         ("GET", "/api/maintenance/storage"), ("POST", "/api/maintenance/cleanup"),
         ("GET", "/api/update/check"), ("POST", "/api/update/apply"),
     ];
@@ -257,4 +259,86 @@ async fn maintenance_storage_and_cleanup_clear_analysis_cache_and_reject_bad_tar
     assert_eq!(body["ok"], true);
     assert_eq!(body["storage"]["database"]["analysisCount"], 0);
     assert!(body["freedBytes"].as_u64().unwrap() > 0);
+}
+
+#[tokio::test]
+async fn service_endpoints_inspect_validate_and_persist_endpoint_config() {
+    let temp = std::env::temp_dir().join(format!("wasmline-ui-service-test-{}", uuid::Uuid::new_v4()));
+    std::fs::create_dir_all(&temp).unwrap();
+    let mut state = test_state().await;
+    let mut cfg = (*state.config).clone();
+    cfg.data_dir = temp.clone();
+    state.config = std::sync::Arc::new(cfg);
+    let app = router(state.clone());
+
+    let get_resp = app
+        .clone()
+        .oneshot(request("GET", "/api/service", Body::empty(), None, true))
+        .await
+        .unwrap();
+    assert_eq!(get_resp.status(), StatusCode::OK);
+    let info = json_body(get_resp).await;
+    assert_eq!(info["host"], "127.0.0.1");
+    assert_eq!(info["port"], 8787);
+    assert_eq!(info["pendingRestart"], false);
+
+    // Reject invalid host or port 0
+    let bad_port = app
+        .clone()
+        .oneshot(request(
+            "PUT",
+            "/api/service/config",
+            Body::from(json!({ "host": "127.0.0.1", "port": 0 }).to_string()),
+            Some("application/json"),
+            true,
+        ))
+        .await
+        .unwrap();
+    assert_eq!(bad_port.status(), StatusCode::BAD_REQUEST);
+
+    let bad_host = app
+        .clone()
+        .oneshot(request(
+            "PUT",
+            "/api/service/config",
+            Body::from(json!({ "host": "not a valid host", "port": 8788 }).to_string()),
+            Some("application/json"),
+            true,
+        ))
+        .await
+        .unwrap();
+    assert_eq!(bad_host.status(), StatusCode::BAD_REQUEST);
+
+    // Save same endpoint without restarting succeeds and persists server.json
+    let save_resp = app
+        .clone()
+        .oneshot(request(
+            "PUT",
+            "/api/service/config",
+            Body::from(json!({ "host": "localhost", "port": 8787, "restart": false }).to_string()),
+            Some("application/json"),
+            true,
+        ))
+        .await
+        .unwrap();
+    assert_eq!(save_resp.status(), StatusCode::OK);
+    let saved_json = json_body(save_resp).await;
+    assert_eq!(saved_json["ok"], true);
+    assert_eq!(saved_json["host"], "127.0.0.1");
+    assert_eq!(saved_json["port"], 8787);
+    assert!(temp.join("server.json").is_file());
+
+    // Reject unsupported daemon action
+    let bad_daemon = app
+        .oneshot(request(
+            "POST",
+            "/api/service/daemon",
+            Body::from(json!({ "action": "bogus" }).to_string()),
+            Some("application/json"),
+            true,
+        ))
+        .await
+        .unwrap();
+    assert_eq!(bad_daemon.status(), StatusCode::BAD_REQUEST);
+    let _ = std::fs::remove_dir_all(&temp);
 }

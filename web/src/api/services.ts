@@ -1,9 +1,11 @@
 import { deleteJson, downloadBlob, getJson, postJson, putJson, uploadForm } from './client'
 import type {
   AnalysisReport, ApplyUpdateResult, Artifact, BuildJob, BuildRequest, CatalogResponse, CleanupResult,
-  CleanupTarget, CompilerAsset, CompilerList, GitHubResult, ManifestInspection, ManifestInspectResponse,
-  ManifestPackage, MatrixEntry, ServiceStatus, SettingsResponse, SignedManifest, SignManifestRequest,
-  StorageOverview, UiPreferences, UpdateCheckResult,
+  CleanupTarget, CompilerAsset, CompilerList, DaemonControlRequest, DaemonControlResult, GitHubResult,
+  HealthInfo, ManifestInspection, ManifestInspectResponse, ManifestPackage, MatrixEntry,
+  ServiceConfigUpdateRequest, ServiceConfigUpdateResult, ServiceOverview, ServiceRestartResult,
+  ServiceStatus, SettingsResponse, SignedManifest, SignManifestRequest, StorageOverview, UiPreferences,
+  UpdateCheckResult,
 } from './types'
 
 const segment = encodeURIComponent
@@ -69,13 +71,21 @@ export const api = {
     get: (signal?: AbortSignal) => getJson<SettingsResponse>('/api/settings', { signal }),
     save: (preferences: UiPreferences, signal?: AbortSignal) => putJson('/api/settings', preferences, { signal }),
   },
+  service: {
+    get: (signal?: AbortSignal) => getJson<ServiceOverview>('/api/service', { signal }),
+    updateConfig: (payload: ServiceConfigUpdateRequest, signal?: AbortSignal) =>
+      putJson<ServiceConfigUpdateResult>('/api/service/config', payload, { signal }),
+    restart: (signal?: AbortSignal) => postJson<ServiceRestartResult>('/api/service/restart', {}, { signal }),
+    daemon: (payload: DaemonControlRequest, signal?: AbortSignal) =>
+      postJson<DaemonControlResult>('/api/service/daemon', payload, { signal }),
+  },
   maintenance: {
     storage: (signal?: AbortSignal) => getJson<StorageOverview>('/api/maintenance/storage', { signal }),
     cleanup: (targets: CleanupTarget[], signal?: AbortSignal) => postJson<CleanupResult>('/api/maintenance/cleanup', { targets }, { signal }),
   },
-  health: (signal?: AbortSignal) => getJson<{ status: string; service: string; version: string }>('/api/health', { signal }),
+  health: (signal?: AbortSignal) => getJson<HealthInfo>('/api/health', { signal }),
   update: {
     check: (mirror?: string, signal?: AbortSignal) => getJson<UpdateCheckResult>(query('/api/update/check', { mirror }), { signal }),
-    apply: (payload: { mirror?: string; force?: boolean }, signal?: AbortSignal) => postJson<ApplyUpdateResult>('/api/update/apply', payload, { signal }),
+    apply: (payload: { mirror?: string; force?: boolean; installToUser?: boolean }, signal?: AbortSignal) => postJson<ApplyUpdateResult>('/api/update/apply', payload, { signal }),
   },
 }

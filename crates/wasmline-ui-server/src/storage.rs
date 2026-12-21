@@ -154,7 +154,7 @@ mod tests {
 
     fn config() -> Config {
         Config::from_serve(ServeArgs {
-            host: "127.0.0.1".into(), port: 8787, open: false,
+            host: Some("127.0.0.1".into()), port: Some(8787), open: false,
             common: CommonArgs {
                 wasmline_home: Some(PathBuf::from("/unused/wasmline-storage-tests")),
                 ..CommonArgs::default()
@@ -199,7 +199,7 @@ mod tests {
             let root = std::env::temp_dir().join(format!("wasmline-ui-storage-test-{}", uuid::Uuid::new_v4()));
             std::fs::create_dir(&root).unwrap();
             let config = Config::from_serve(ServeArgs {
-                host: "127.0.0.1".into(), port: 8787, open: false,
+                host: Some("127.0.0.1".into()), port: Some(8787), open: false,
                 common: CommonArgs { wasmline_home: Some(root.clone()), ..CommonArgs::default() },
             });
             config.ensure_dirs().unwrap();

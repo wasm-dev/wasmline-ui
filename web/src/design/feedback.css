@@ -31,6 +31,11 @@
   max-width: 640px;
 }
 
+.wl-dialog-panel.is-large {
+  max-width: 780px;
+  max-height: min(92vh, 880px);
+}
+
 .wl-dialog-header {
   display: flex;
   align-items: center;

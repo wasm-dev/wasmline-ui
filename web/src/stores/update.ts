@@ -7,30 +7,90 @@ import { useToastStore } from './toast'
 import { readStored, STORAGE_KEYS, writeStored } from '../utils/storage'
 import { t } from '../i18n'
 
+export const UPDATE_CHECK_INTERVAL_OPTIONS = [30, 60, 300, 900, 1800, 3600] as const
+export const DEFAULT_UPDATE_CHECK_INTERVAL_SECONDS = 60
+
+function loadIntervalSeconds(): number {
+  const raw = Number(readStored(STORAGE_KEYS.updateCheckInterval, String(DEFAULT_UPDATE_CHECK_INTERVAL_SECONDS)))
+  if (!Number.isFinite(raw) || raw < 15 || raw > 86400) return DEFAULT_UPDATE_CHECK_INTERVAL_SECONDS
+  return Math.round(raw)
+}
+
 export const useUpdateStore = defineStore('update', () => {
-  const autoCheckEnabled = ref(readStored(STORAGE_KEYS.autoCheckUpdates, '0') === '1')
+  // Real-time update checking is ON by default (stored '0' explicitly disables it).
+  const autoCheckEnabled = ref(readStored(STORAGE_KEYS.autoCheckUpdates, '1') !== '0')
+  const checkIntervalSeconds = ref(loadIntervalSeconds())
   const mirror = ref(readStored(STORAGE_KEYS.updateMirror, ''))
-  const appVersion = ref(typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '0.1.6')
+  const appVersion = ref(typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '0.1.7')
   const info = ref<UpdateCheckResult | null>(null)
   const checking = ref(false)
   const applying = ref(false)
   const restarting = ref(false)
   const error = ref('')
   const dialogOpen = ref(false)
+  const lastCheckedAt = ref<number | null>(null)
+
   let initialized = false
+  let pollTimer: number | undefined
+  let visibilityBound = false
 
   const hasUpdate = computed(() => Boolean(info.value?.updateAvailable))
+  const canOnlineUpdate = computed(() =>
+    Boolean(info.value?.updateAvailable && (info.value.canSelfReplace || info.value.suggestedUserPath)),
+  )
+  const needsUserMigration = computed(() =>
+    Boolean(info.value && !info.value.canSelfReplace && info.value.suggestedUserPath),
+  )
   const migrateCommand = computed(() => {
     const trimmed = mirror.value.trim()
     return trimmed ? `wasmline-ui update --user --mirror ${trimmed}` : 'wasmline-ui update --user'
   })
 
+  function stopPolling() {
+    if (pollTimer !== undefined && typeof window !== 'undefined') {
+      window.clearInterval(pollTimer)
+      pollTimer = undefined
+    }
+  }
+
+  function startPolling() {
+    stopPolling()
+    if (!autoCheckEnabled.value || typeof window === 'undefined') return
+    const intervalMs = Math.max(15_000, checkIntervalSeconds.value * 1000)
+    pollTimer = window.setInterval(() => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return
+      if (checking.value || applying.value || restarting.value) return
+      void checkUpdates({ silent: true })
+    }, intervalMs)
+  }
+
+  function handleVisibilityChange() {
+    if (!autoCheckEnabled.value || typeof document === 'undefined' || document.visibilityState !== 'visible') return
+    if (checking.value || applying.value || restarting.value) return
+    const staleMs = Math.max(15_000, checkIntervalSeconds.value * 1000)
+    if (!lastCheckedAt.value || Date.now() - lastCheckedAt.value >= staleMs) {
+      void checkUpdates({ silent: true })
+    }
+  }
+
   function setAutoCheckEnabled(enabled: boolean) {
     autoCheckEnabled.value = enabled
     writeStored(STORAGE_KEYS.autoCheckUpdates, enabled ? '1' : '0')
-    if (!enabled) {
+    if (enabled) {
+      startPolling()
+    } else {
+      stopPolling()
       info.value = null
       dialogOpen.value = false
+    }
+  }
+
+  function setCheckIntervalSeconds(seconds: number) {
+    const clamped = Math.max(15, Math.min(86400, Math.round(seconds)))
+    checkIntervalSeconds.value = clamped
+    writeStored(STORAGE_KEYS.updateCheckInterval, String(clamped))
+    if (autoCheckEnabled.value) {
+      startPolling()
     }
   }
 
@@ -68,6 +128,7 @@ export const useUpdateStore = defineStore('update', () => {
     try {
       const result = await api.update.check(trimmedMirror || undefined)
       info.value = result
+      lastCheckedAt.value = Date.now()
       if (result.currentVersion) appVersion.value = result.currentVersion
       if (!silent) {
         if (result.updateAvailable) {
@@ -91,7 +152,7 @@ export const useUpdateStore = defineStore('update', () => {
     restarting.value = true
     const deadline = Date.now() + 45_000
     while (Date.now() < deadline) {
-      await new Promise((resolve) => window.setTimeout(resolve, 900))
+      await new Promise((resolve) => window.setTimeout(resolve, 800))
       try {
         const health = await api.health()
         if (health.version === expectedVersion) {
@@ -113,15 +174,23 @@ export const useUpdateStore = defineStore('update', () => {
     applying.value = true
     error.value = ''
     const trimmedMirror = mirror.value.trim()
+    const installToUser = Boolean(info.value && !info.value.canSelfReplace)
     writeStored(STORAGE_KEYS.updateMirror, trimmedMirror || null)
 
     try {
-      const result = await api.update.apply({ mirror: trimmedMirror || undefined })
+      const result = await api.update.apply({
+        mirror: trimmedMirror || undefined,
+        installToUser,
+      })
       if (!result.updated) {
         toast.show(result.message)
         return false
       }
-      toast.show(t(`已下载并安装 v${result.newVersion}，正在重启服务…`, `Installed v${result.newVersion}, restarting server…`))
+      toast.show(
+        installToUser
+          ? t(`已安装 v${result.newVersion} 至 ${result.installPath}，正在重启服务…`, `Installed v${result.newVersion} to ${result.installPath}, restarting…`)
+          : t(`已下载并安装 v${result.newVersion}，正在重启服务…`, `Installed v${result.newVersion}, restarting server…`),
+      )
       if (result.restarting) {
         void waitForRestartedVersion(result.newVersion)
       }
@@ -138,14 +207,19 @@ export const useUpdateStore = defineStore('update', () => {
     if (initialized) return
     initialized = true
     await refreshAppVersion()
-    // Self-update checking is opt-in and OFF by default; only check silently when user enabled it.
+    if (typeof document !== 'undefined' && !visibilityBound) {
+      visibilityBound = true
+      document.addEventListener('visibilitychange', handleVisibilityChange)
+    }
     if (autoCheckEnabled.value) {
       void checkUpdates({ silent: true })
+      startPolling()
     }
   }
 
   return {
     autoCheckEnabled,
+    checkIntervalSeconds,
     mirror,
     appVersion,
     info,
@@ -154,14 +228,19 @@ export const useUpdateStore = defineStore('update', () => {
     restarting,
     error,
     dialogOpen,
+    lastCheckedAt,
     hasUpdate,
+    canOnlineUpdate,
+    needsUserMigration,
     migrateCommand,
     setAutoCheckEnabled,
+    setCheckIntervalSeconds,
     setMirror,
     openDialog,
     closeDialog,
     checkUpdates,
     applyUpdate,
     init,
+    stopPolling,
   }
 })

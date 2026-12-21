@@ -3,8 +3,10 @@ import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import AboutDialog from '../components/AboutDialog.vue'
 import CustomPaletteDialog from '../components/CustomPaletteDialog.vue'
+import ServiceControlPanel from '../components/ServiceControlPanel.vue'
 import ThemeControls from '../components/ThemeControls.vue'
 import UpdateDialog from '../components/UpdateDialog.vue'
+import { api } from '../api/services'
 import { WlButton, WlCheckGroup, WlTextTransition } from '../components/ui'
 import { useAboutStore } from '../stores/about'
 import { useMotionStore } from '../stores/motion'
@@ -36,16 +38,17 @@ describe('New UI features (motion, update pill/dialog, custom palette studio)', 
     vi.restoreAllMocks()
   })
 
-  it('defaults theme palette to softer teal and self-update auto-check to off', () => {
+  it('defaults theme palette to softer teal and real-time self-update check to on (60s)', () => {
     const theme = useThemeStore()
     const update = useUpdateStore()
     expect(theme.palette).toBe('teal')
     expect(theme.scheme.primary).toBe('#0E7471')
-    expect(update.autoCheckEnabled).toBe(false)
+    expect(update.autoCheckEnabled).toBe(true)
+    expect(update.checkIntervalSeconds).toBe(60)
     expect(update.hasUpdate).toBe(false)
   })
 
-  it('shows top-right update button only when an update exists and opens changelog dialog', async () => {
+  it('shows online update button even from /usr/bin via user migration and switches bilingual changelog', async () => {
     const update = useUpdateStore()
     const controls = mount(ThemeControls, { attachTo: document.body })
     const dialog = mount(UpdateDialog, { attachTo: document.body })
@@ -53,34 +56,43 @@ describe('New UI features (motion, update pill/dialog, custom palette studio)', 
     expect(controls.find('.wl-update-trigger').exists()).toBe(false)
 
     update.info = {
-      currentVersion: '0.1.4',
-      latestVersion: '0.1.5',
-      tagName: 'v0.1.5',
+      currentVersion: '0.1.6',
+      latestVersion: '0.1.7',
+      tagName: 'v0.1.7',
       updateAvailable: true,
       publishedAt: '2026-12-21T10:00:00Z',
-      releaseUrl: 'https://github.com/wasm-dev/wasmline-ui/releases/tag/v0.1.5',
-      releaseNotes: '### 新功能\n- **点阵粒子动效**：支持点阵模糊淡入\n- 支持自定义调色盘',
+      releaseUrl: 'https://github.com/wasm-dev/wasmline-ui/releases/tag/v0.1.7',
+      releaseNotes: '<!-- lang:zh -->\n### 新功能\n- **在线迁移更新**：支持从系统目录一键更新\n<!-- lang:en -->\n### Features\n- **Online user migration**: One-click update from system path',
       target: 'x86_64-unknown-linux-gnu',
-      assetName: 'wasmline-ui-v0.1.5-x86_64-unknown-linux-gnu.tar.gz',
+      assetName: 'wasmline-ui-v0.1.7-x86_64-unknown-linux-gnu.tar.gz',
       downloadUrl: 'https://example.invalid/wasmline-ui.tar.gz',
       checksumUrl: null,
       assetSize: 4200000,
-      installPath: '/home/user/.local/bin/wasmline-ui',
-      canSelfReplace: true,
-      managedByPackageManager: false,
+      installPath: '/usr/bin/wasmline-ui',
+      canSelfReplace: false,
+      managedByPackageManager: true,
       suggestedUserPath: '/home/user/.local/bin/wasmline-ui',
     }
     await controls.vm.$nextTick()
 
     const trigger = controls.find('.wl-update-trigger')
     expect(trigger.exists()).toBe(true)
-    expect(trigger.text()).toContain('0.1.5')
+    expect(trigger.text()).toContain('0.1.7')
+    expect(update.canOnlineUpdate).toBe(true)
+    expect(update.needsUserMigration).toBe(true)
 
     await trigger.trigger('click')
     await dialog.vm.$nextTick()
     expect(update.dialogOpen).toBe(true)
-    expect(document.body.textContent).toContain('点阵粒子动效')
-    expect(document.body.textContent).toContain('支持自定义调色盘')
+    expect(document.body.textContent).toContain('在线迁移更新')
+    expect(document.body.textContent).toContain('迁移并更新到 v0.1.7')
+
+    // Switch changelog language pill to EN
+    const langButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('.wl-notes-lang-btn'))
+    expect(langButtons).toHaveLength(2)
+    langButtons[1].click()
+    await dialog.vm.$nextTick()
+    expect(document.body.textContent).toContain('Online user migration')
 
     controls.unmount()
     dialog.unmount()
@@ -249,5 +261,68 @@ describe('New UI features (motion, update pill/dialog, custom palette studio)', 
 
     controls.unmount()
     dialog.unmount()
+  })
+
+  it('renders ServiceControlPanel, toggles LAN/quick ports, and saves endpoint config', async () => {
+    const sampleOverview = {
+      name: 'wasmline-ui',
+      version: '0.1.6',
+      pid: 4242,
+      host: '127.0.0.1',
+      port: 8787,
+      url: 'http://127.0.0.1:8787/',
+      lanEnabled: false,
+      configuredHost: '127.0.0.1',
+      configuredPort: 8787,
+      pendingRestart: false,
+      startedAt: '2026-12-21T10:00:00Z',
+      uptimeSeconds: 125,
+      executablePath: '/home/user/.local/bin/wasmline-ui',
+      configPath: '/home/user/.wasmline/ui/server.json',
+      activeJobs: 0,
+      daemon: {
+        supported: true,
+        manager: 'systemd',
+        unitName: 'wasmline-ui.service',
+        unitPath: '/home/user/.config/systemd/user/wasmline-ui.service',
+        installed: true,
+        active: true,
+        enabled: true,
+        runningUnderDaemon: true,
+        detail: 'systemd --user service is active and enabled at login',
+      },
+    }
+    vi.spyOn(api.service, 'get').mockResolvedValue(sampleOverview)
+    const updateSpy = vi.spyOn(api.service, 'updateConfig').mockResolvedValue({
+      ok: true,
+      host: '0.0.0.0',
+      port: 9000,
+      targetUrl: 'http://127.0.0.1:9000/',
+      daemonSynced: true,
+      restarting: false,
+      service: { ...sampleOverview, configuredHost: '0.0.0.0', configuredPort: 9000, pendingRestart: true },
+    })
+
+    const wrapper = mount(ServiceControlPanel, { attachTo: document.body })
+    await Promise.resolve()
+    await wrapper.vm.$nextTick()
+
+    expect(wrapper.text()).toContain('127.0.0.1:8787')
+    expect(wrapper.text()).toContain('PID 4242')
+    expect(wrapper.text()).toContain('wasmline-ui.service')
+
+    // Switch to LAN mode and pick port 9000
+    const modeButtons = wrapper.findAll('.wl-batch-toggle-btn')
+    await modeButtons[1].trigger('click')
+    const portChips = wrapper.findAll('.wl-port-chip')
+    await portChips[2].trigger('click')
+
+    const saveOnlyBtn = wrapper.findAll('button').find((btn) => btn.text().includes('仅保存配置'))
+    expect(saveOnlyBtn).toBeDefined()
+    await saveOnlyBtn!.trigger('click')
+    await Promise.resolve()
+
+    expect(updateSpy).toHaveBeenCalledWith({ host: '0.0.0.0', port: 9000, restart: false }, expect.any(AbortSignal))
+    wrapper.unmount()
   })
 })

@@ -364,6 +364,8 @@ export interface UiPreferences {
 export interface SettingsResponse {
   service: {
     version: string
+    host?: string
+    port?: number
     buildHost: string
     offline: boolean
     authEnabled: boolean
@@ -372,6 +374,88 @@ export interface SettingsResponse {
   }
   paths: { wasmlineHome: string; dataDir: string; cacheDir: string; artifactsDir: string; packagesDir: string }
   ui?: unknown
+}
+
+export interface HealthInfo {
+  status: string
+  service: string
+  version: string
+  pid?: number
+  startedAt?: string
+}
+
+export interface DaemonStatus {
+  supported: boolean
+  manager: 'systemd' | 'launchd' | 'unsupported' | string
+  unitName: string
+  unitPath?: string | null
+  installed: boolean
+  active: boolean
+  enabled: boolean
+  runningUnderDaemon: boolean
+  detail: string
+}
+
+export interface ServiceOverview {
+  name: string
+  version: string
+  pid: number
+  host: string
+  port: number
+  url: string
+  lanEnabled: boolean
+  configuredHost: string
+  configuredPort: number
+  pendingRestart: boolean
+  startedAt: string
+  uptimeSeconds: number
+  executablePath: string
+  configPath: string
+  activeJobs: number
+  daemon: DaemonStatus
+}
+
+export interface ServiceConfigUpdateRequest {
+  host: string
+  port: number
+  restart?: boolean
+}
+
+export interface ServiceConfigUpdateResult {
+  ok: boolean
+  host: string
+  port: number
+  targetUrl: string
+  daemonSynced: boolean
+  restarting: boolean
+  service: ServiceOverview
+}
+
+export interface ServiceRestartResult {
+  ok: boolean
+  restarting: boolean
+  mode: 'daemon' | 'exec' | string
+  daemonSynced: boolean
+  host: string
+  port: number
+  targetUrl: string
+}
+
+export type DaemonAction = 'install' | 'uninstall' | 'start' | 'stop' | 'restart'
+
+export interface DaemonControlRequest {
+  action: DaemonAction
+  host?: string
+  port?: number
+}
+
+export interface DaemonControlResult {
+  ok: boolean
+  action: DaemonAction
+  restarting?: boolean
+  stopping?: boolean
+  message: string
+  daemon: DaemonStatus
 }
 
 export interface UpdateCheckResult {

@@ -67,10 +67,30 @@
 }
 
 .wl-btn > .wl-icon,
-.wl-btn > .wl-spinner {
+.wl-btn > .wl-spinner,
+.wl-btn-icon-slot {
   position: relative;
   z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
   transition: transform var(--wl-dur-component) var(--wl-ease-product);
+}
+
+.wl-btn-icon-swap-enter-active,
+.wl-btn-icon-swap-leave-active {
+  transition: opacity 150ms var(--wl-ease-product), transform 170ms var(--wl-ease-product);
+}
+
+.wl-btn-icon-swap-enter-from {
+  opacity: 0;
+  transform: scale(0.58) rotate(-22deg);
+}
+
+.wl-btn-icon-swap-leave-to {
+  opacity: 0;
+  transform: scale(0.58) rotate(22deg);
 }
 
 .wl-btn:hover {
@@ -85,7 +105,8 @@
   opacity: 0.08;
 }
 
-.wl-btn:hover:not(:disabled):not(.is-disabled) > .wl-icon {
+.wl-btn:hover:not(:disabled):not(.is-disabled) > .wl-icon,
+.wl-btn:hover:not(:disabled):not(.is-disabled) > .wl-btn-icon-slot {
   transform: scale(1.07);
 }
 
@@ -110,7 +131,9 @@
 }
 
 .wl-btn:active:not(:disabled):not(.is-disabled) > .wl-icon,
-.wl-btn.is-pressed:not(:disabled):not(.is-disabled) > .wl-icon {
+.wl-btn.is-pressed:not(:disabled):not(.is-disabled) > .wl-icon,
+.wl-btn:active:not(:disabled):not(.is-disabled) > .wl-btn-icon-slot,
+.wl-btn.is-pressed:not(:disabled):not(.is-disabled) > .wl-btn-icon-slot {
   transform: scale(0.94);
 }
 
