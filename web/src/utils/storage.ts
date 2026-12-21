@@ -4,6 +4,7 @@ export const STORAGE_KEYS = {
   tone: 'wasmline_ui_tone',
   customSeeds: 'wasmline_ui_custom_seeds',
   locale: 'wasmline_ui_locale',
+  updateMirror: 'wasmline_ui_update_mirror',
   sidebar: 'wl-sidebar-collapsed',
 } as const
 

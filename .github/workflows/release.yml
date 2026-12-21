@@ -67,6 +67,11 @@ jobs:
           cp "target/${{ matrix.target }}/release/wasmline-ui" dist/package/wasmline-ui
           chmod +x dist/package/wasmline-ui
           tar -C dist/package -czf "dist/wasmline-ui-${GITHUB_REF_NAME}-${{ matrix.target }}.tar.gz" wasmline-ui
+          if command -v sha256sum >/dev/null 2>&1; then
+            (cd dist && sha256sum "wasmline-ui-${GITHUB_REF_NAME}-${{ matrix.target }}.tar.gz" > "wasmline-ui-${GITHUB_REF_NAME}-${{ matrix.target }}.tar.gz.sha256")
+          else
+            (cd dist && shasum -a 256 "wasmline-ui-${GITHUB_REF_NAME}-${{ matrix.target }}.tar.gz" > "wasmline-ui-${GITHUB_REF_NAME}-${{ matrix.target }}.tar.gz.sha256")
+          fi
 
       - name: Package (Windows)
         if: runner.os == 'Windows'
@@ -74,7 +79,10 @@ jobs:
         run: |
           New-Item -ItemType Directory -Force -Path dist/package | Out-Null
           Copy-Item "target/${{ matrix.target }}/release/wasmline-ui.exe" dist/package/wasmline-ui.exe
-          Compress-Archive -Path dist/package/wasmline-ui.exe -DestinationPath "dist/wasmline-ui-$env:GITHUB_REF_NAME-${{ matrix.target }}.zip"
+          $archive = "wasmline-ui-$env:GITHUB_REF_NAME-${{ matrix.target }}.zip"
+          Compress-Archive -Path dist/package/wasmline-ui.exe -DestinationPath "dist/$archive"
+          $hash = (Get-FileHash -Algorithm SHA256 "dist/$archive").Hash.ToLowerInvariant()
+          Set-Content -NoNewline -Path "dist/$archive.sha256" -Value "$hash  $archive`n"
 
       - name: Publish GitHub Release asset
         uses: softprops/action-gh-release@v2

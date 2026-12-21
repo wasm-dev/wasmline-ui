@@ -27,6 +27,8 @@ pub enum Command {
     Daemon(DaemonArgs),
     /// Check whether the local server is reachable
     Status(StatusArgs),
+    /// Check for or install the latest GitHub Release binary in place
+    Update(UpdateArgs),
 }
 
 #[derive(Args, Debug, Clone, Default)]
@@ -139,4 +141,40 @@ pub struct StatusArgs {
     /// Print JSON
     #[arg(long)]
     pub json: bool,
+}
+
+#[derive(Args, Debug, Clone)]
+pub struct UpdateArgs {
+    #[command(subcommand)]
+    pub action: Option<UpdateAction>,
+    /// GitHub download mirror prefix, e.g. https://ghfast.top/
+    #[arg(long, env = "WASMLINE_UI_UPDATE_MIRROR")]
+    pub mirror: Option<String>,
+    /// HTTP(S) proxy URL for update requests
+    #[arg(long)]
+    pub proxy: Option<String>,
+    /// GitHub token for private repositories / higher API limits
+    #[arg(long, env = "WASMLINE_UI_GITHUB_TOKEN")]
+    pub github_token: Option<String>,
+    /// Install to user-local ~/.local/bin/wasmline-ui (no root / package manager needed)
+    #[arg(long)]
+    pub user: bool,
+    /// Explicit destination path for the downloaded binary
+    #[arg(long)]
+    pub to: Option<PathBuf>,
+    /// Reinstall even when already on the latest version
+    #[arg(long)]
+    pub force: bool,
+    /// Do not automatically restart the active user service after updating
+    #[arg(long)]
+    pub no_restart: bool,
+    /// Print JSON
+    #[arg(long)]
+    pub json: bool,
+}
+
+#[derive(Subcommand, Debug, Clone)]
+pub enum UpdateAction {
+    /// Only check whether a newer release is available
+    Check,
 }

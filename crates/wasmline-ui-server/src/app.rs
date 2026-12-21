@@ -63,10 +63,21 @@ pub(crate) async fn run_server(config: Config) -> Result<()> {
     println!("wasmline-ui listening on {url}");
     if host == "0.0.0.0" || host == "::" { println!("LAN mode: bind address is {address}"); }
     if open { open_browser(&url); }
-    axum::serve(listener, app).with_graceful_shutdown(async move {
-        let _ = tokio::signal::ctrl_c().await;
-        crate::build::request_shutdown(&state).await;
-    }).await?;
+    let shutdown_state = state.clone();
+    axum::serve(listener, app)
+        .with_graceful_shutdown(async move {
+            tokio::select! {
+                _ = tokio::signal::ctrl_c() => {}
+                _ = shutdown_state.shutdown_notify.notified() => {}
+            }
+            crate::build::request_shutdown(&shutdown_state).await;
+        })
+        .await?;
+    drop(_pid);
+    if state.restart_requested.load(std::sync::atomic::Ordering::SeqCst) {
+        tracing::info!("restarting wasmline-ui into updated binary");
+        crate::update::exec_restart_current_process()?;
+    }
     Ok(())
 }
 

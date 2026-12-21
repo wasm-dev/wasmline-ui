@@ -15,15 +15,33 @@ wasmline-ui 是 wasmline 的 AOT 构建、兼容矩阵、`manifest.wlm` 检查�
 ```bash
 # Linux x86_64
 curl -fL -o wasmline-ui.tar.gz \
-  https://github.com/wasm-dev/wasmline-ui/releases/latest/download/wasmline-ui-v0.1.3-x86_64-unknown-linux-gnu.tar.gz
+  https://github.com/wasm-dev/wasmline-ui/releases/latest/download/wasmline-ui-v0.1.4-x86_64-unknown-linux-gnu.tar.gz
 tar -xzf wasmline-ui.tar.gz wasmline-ui
 chmod +x wasmline-ui
 ./wasmline-ui web --addr 127.0.0.1:8787 --no-open
 ```
 
-macOS 使用 `wasmline-ui-v0.1.3-aarch64-apple-darwin.tar.gz` / `wasmline-ui-v0.1.3-x86_64-apple-darwin.tar.gz`，Windows 使用 `wasmline-ui-v0.1.3-x86_64-pc-windows-msvc.zip`。也可以先 `mv wasmline-ui ~/.local/bin/` 安装到 PATH。仓库为 private 时需要先登录有权限的 GitHub 账号或用 `gh release download`。
+macOS 使用 `wasmline-ui-v0.1.4-aarch64-apple-darwin.tar.gz` / `wasmline-ui-v0.1.4-x86_64-apple-darwin.tar.gz`，Windows 使用 `wasmline-ui-v0.1.4-x86_64-pc-windows-msvc.zip`。也可以先 `mv wasmline-ui ~/.local/bin/` 安装到 PATH。仓库为 private 时需要先登录有权限的 GitHub 账号或用 `gh release download`。
 
 二进制内嵌前端和 API，启动后访问 `http://127.0.0.1:8787/`；`wasmline-ui web` 默认自动打开浏览器。
+
+## 自更新（无需 yay / 包管理器）
+
+将单文件二进制安装在用户可写目录（如 `~/.local/bin/wasmline-ui`）后，可直接通过 CLI 或 Web 界面「设置 → 服务信息 → 软件更新」一键自更新并平滑重启：
+
+```bash
+# 仅检查是否有新版本
+wasmline-ui update check
+
+# 下载最新 Release、校验 SHA-256、原子替换当前可执行文件并重启运行中的 daemon
+wasmline-ui update
+
+# 通过 GitHub 镜像加速下载（仍按 Release SHA-256 校验）
+wasmline-ui update --mirror https://ghfast.top/
+
+# 如果当前是从 AUR/pacman 安装在 /usr/bin/wasmline-ui，可一键迁移到 ~/.local/bin/wasmline-ui
+wasmline-ui update --user
+```
 
 ## 从 AUR 安装（Arch Linux）
 

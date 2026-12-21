@@ -13,6 +13,7 @@ mod integrations;
 mod manifests;
 mod settings;
 mod status;
+mod update;
 mod upload;
 
 use axum::extract::DefaultBodyLimit;
@@ -48,6 +49,8 @@ pub fn router(state: AppState) -> Router {
         .route("/api/wlm/packages/{sha256}/download", get(manifests::package_download))
         .route("/api/github/resolve", post(integrations::github_resolve))
         .route("/api/settings", get(settings::settings_get).put(settings::settings_put))
+        .route("/api/update/check", get(update::update_check))
+        .route("/api/update/apply", post(update::update_apply))
         .route_layer(middleware::from_fn_with_state(
             state.clone(),
             auth::auth_middleware,

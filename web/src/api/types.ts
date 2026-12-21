@@ -373,3 +373,34 @@ export interface SettingsResponse {
   paths: { wasmlineHome: string; dataDir: string; cacheDir: string; artifactsDir: string; packagesDir: string }
   ui?: unknown
 }
+
+export interface UpdateCheckResult {
+  currentVersion: string
+  latestVersion: string
+  tagName: string
+  updateAvailable: boolean
+  publishedAt?: string
+  releaseUrl: string
+  releaseNotes: string
+  target: string
+  assetName: string
+  downloadUrl: string
+  checksumUrl?: string | null
+  assetSize?: number | null
+  installPath: string
+  canSelfReplace: boolean
+  managedByPackageManager: boolean
+  suggestedUserPath?: string | null
+}
+
+export interface ApplyUpdateResult {
+  updated: boolean
+  previousVersion: string
+  newVersion: string
+  tagName: string
+  installPath: string
+  checksumVerified: boolean
+  restarting: boolean
+  restartedService: boolean
+  message: string
+}

@@ -86,6 +86,21 @@ pub(crate) fn daemon_action(action: DaemonAction) -> Result<()> {
     Ok(())
 }
 
+#[cfg(target_os = "linux")]
+pub(crate) fn restart_if_active() -> Result<bool> {
+    const UNIT: &str = "wasmline-ui.service";
+    let active = ProcessCommand::new("systemctl")
+        .args(["--user", "is-active", "--quiet", UNIT])
+        .status()
+        .map(|status| status.success())
+        .unwrap_or(false);
+    if !active {
+        return Ok(false);
+    }
+    run_checked("systemctl", &["--user", "restart", UNIT])?;
+    Ok(true)
+}
+
 #[cfg(target_os = "macos")]
 fn service_plist_path() -> Result<PathBuf> {
     let home = std::env::var_os("HOME").ok_or_else(|| anyhow!("HOME is not set"))?;
@@ -168,7 +183,32 @@ pub(crate) fn daemon_action(action: DaemonAction) -> Result<()> {
     Ok(())
 }
 
+#[cfg(target_os = "macos")]
+pub(crate) fn restart_if_active() -> Result<bool> {
+    const LABEL: &str = "dev.wasmline.ui";
+    let uid_output = ProcessCommand::new("id").arg("-u").output()?;
+    let uid = String::from_utf8_lossy(&uid_output.stdout).trim().to_string();
+    let domain_target = format!("gui/{uid}/{LABEL}");
+    let active = ProcessCommand::new("launchctl")
+        .args(["print", &domain_target])
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .status()
+        .map(|status| status.success())
+        .unwrap_or(false);
+    if !active {
+        return Ok(false);
+    }
+    daemon_action(DaemonAction::Restart)?;
+    Ok(true)
+}
+
 #[cfg(not(any(target_os = "linux", target_os = "macos")))]
 pub(crate) fn daemon_action(_action: DaemonAction) -> Result<()> {
     bail!("daemon management is currently supported on Linux (systemd --user) and macOS (launchd)");
+}
+
+#[cfg(not(any(target_os = "linux", target_os = "macos")))]
+pub(crate) fn restart_if_active() -> Result<bool> {
+    Ok(false)
 }

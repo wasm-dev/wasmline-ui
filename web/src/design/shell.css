@@ -139,14 +139,11 @@
   min-height: 0;
   overflow-y: auto;
   overflow-x: hidden;
+  overscroll-behavior: contain;
   padding: 14px 12px;
   display: flex;
   flex-direction: column;
   gap: 16px;
-}
-
-.wl-sidebar.is-collapsed .wl-sidebar-nav {
-  overflow-x: visible;
 }
 
 .wl-sidebar-indicator {
@@ -307,8 +304,8 @@
 
 .wl-sidebar-tooltip {
   position: absolute;
-  left: calc(100% + 12px);
-  top: 50%;
+  left: calc(100% + 10px);
+  top: 0;
   transform: translateY(-50%) translateX(-4px);
   padding: 6px 10px;
   border-radius: var(--wl-r-xs);
@@ -324,14 +321,9 @@
   transition: opacity var(--wl-dur-fast) var(--wl-ease-product), transform var(--wl-dur-fast) var(--wl-ease-product);
 }
 
-.wl-sidebar.is-collapsed .wl-sidebar-item:hover .wl-sidebar-tooltip,
-.wl-sidebar.is-collapsed .wl-sidebar-item:focus-visible .wl-sidebar-tooltip {
+.wl-sidebar-tooltip.is-visible {
   opacity: 1;
   transform: translateY(-50%) translateX(0);
-}
-
-.wl-sidebar:not(.is-collapsed) .wl-sidebar-tooltip {
-  display: none;
 }
 
 .wl-sidebar-footer {

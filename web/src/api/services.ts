@@ -1,8 +1,8 @@
 import { deleteJson, downloadBlob, getJson, postJson, putJson, uploadForm } from './client'
 import type {
-  AnalysisReport, Artifact, BuildJob, BuildRequest, CatalogResponse, CompilerAsset, CompilerList,
+  AnalysisReport, ApplyUpdateResult, Artifact, BuildJob, BuildRequest, CatalogResponse, CompilerAsset, CompilerList,
   GitHubResult, ManifestInspection, ManifestInspectResponse, ManifestPackage, MatrixEntry,
-  ServiceStatus, SettingsResponse, SignedManifest, SignManifestRequest, UiPreferences,
+  ServiceStatus, SettingsResponse, SignedManifest, SignManifestRequest, UiPreferences, UpdateCheckResult,
 } from './types'
 
 const segment = encodeURIComponent
@@ -67,5 +67,10 @@ export const api = {
   settings: {
     get: (signal?: AbortSignal) => getJson<SettingsResponse>('/api/settings', { signal }),
     save: (preferences: UiPreferences, signal?: AbortSignal) => putJson('/api/settings', preferences, { signal }),
+  },
+  health: (signal?: AbortSignal) => getJson<{ status: string; service: string; version: string }>('/api/health', { signal }),
+  update: {
+    check: (mirror?: string, signal?: AbortSignal) => getJson<UpdateCheckResult>(query('/api/update/check', { mirror }), { signal }),
+    apply: (payload: { mirror?: string; force?: boolean }, signal?: AbortSignal) => postJson<ApplyUpdateResult>('/api/update/apply', payload, { signal }),
   },
 }

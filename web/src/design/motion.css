@@ -12,12 +12,6 @@
   initial-value: 0px;
 }
 
-@property --wl-vt-wipe {
-  syntax: "<percentage>";
-  inherits: false;
-  initial-value: -18%;
-}
-
 ::view-transition-old(root),
 ::view-transition-new(root) {
   animation: none;
@@ -37,60 +31,23 @@
   animation: wl-vt-contract var(--wl-dur-theme-reveal) var(--wl-ease-theme-reveal) both;
 }
 
-/* Locale switch soft wipe-out / wipe-in reveal */
-:root[data-vt="locale-ltr"]::view-transition-old(root) {
-  mask-image: linear-gradient(90deg, transparent calc(var(--wl-vt-wipe) - 6%), #000 calc(var(--wl-vt-wipe) + 12%));
-  animation: wl-vt-wipe-ltr 380ms var(--wl-ease-nav) both;
+/* Per-text erase-out / wipe-in locale transition overlay */
+.wl-locale-ghost-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 260;
+  pointer-events: none;
+  overflow: hidden;
+  contain: layout style paint;
 }
 
-:root[data-vt="locale-ltr"]::view-transition-new(root) {
-  mask-image: linear-gradient(90deg, #000 calc(var(--wl-vt-wipe) - 6%), transparent calc(var(--wl-vt-wipe) + 12%));
-  animation: wl-vt-wipe-ltr 380ms var(--wl-ease-nav) both;
-}
-
-:root[data-vt="locale-rtl"]::view-transition-old(root) {
-  mask-image: linear-gradient(270deg, transparent calc(var(--wl-vt-wipe) - 6%), #000 calc(var(--wl-vt-wipe) + 12%));
-  animation: wl-vt-wipe-ltr 380ms var(--wl-ease-nav) both;
-}
-
-:root[data-vt="locale-rtl"]::view-transition-new(root) {
-  mask-image: linear-gradient(270deg, #000 calc(var(--wl-vt-wipe) - 6%), transparent calc(var(--wl-vt-wipe) + 12%));
-  animation: wl-vt-wipe-ltr 380ms var(--wl-ease-nav) both;
-}
-
-@keyframes wl-vt-wipe-ltr {
-  from { --wl-vt-wipe: -12%; }
-  to { --wl-vt-wipe: 112%; }
-}
-
-@keyframes wl-locale-fallback-ltr {
-  from {
-    opacity: 0.65;
-    clip-path: inset(0 100% 0 0);
-  }
-  to {
-    opacity: 1;
-    clip-path: inset(0 0 0 0);
-  }
-}
-
-@keyframes wl-locale-fallback-rtl {
-  from {
-    opacity: 0.65;
-    clip-path: inset(0 0 0 100%);
-  }
-  to {
-    opacity: 1;
-    clip-path: inset(0 0 0 0);
-  }
-}
-
-:root.wl-locale-wipe-ltr .wl-app-shell {
-  animation: wl-locale-fallback-ltr 360ms var(--wl-ease-nav) both;
-}
-
-:root.wl-locale-wipe-rtl .wl-app-shell {
-  animation: wl-locale-fallback-rtl 360ms var(--wl-ease-nav) both;
+.wl-locale-ghost {
+  position: fixed;
+  margin: 0;
+  padding: 0;
+  pointer-events: none;
+  user-select: none;
+  will-change: clip-path, opacity, filter, transform;
 }
 
 @keyframes wl-vt-expand {

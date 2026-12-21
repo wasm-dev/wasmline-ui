@@ -9,6 +9,7 @@ mod db;
 mod github;
 mod state;
 mod storage;
+mod update;
 mod wlm;
 
 use anyhow::anyhow;
@@ -50,6 +51,9 @@ async fn main() -> anyhow::Result<()> {
         }
         Some(Command::Status(args)) => {
             app::probe_status(args).await?;
+        }
+        Some(Command::Update(args)) => {
+            update::run_cli_update(args).await?;
         }
     }
     Ok(())

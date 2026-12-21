@@ -44,6 +44,7 @@ async fn every_registered_api_except_health_requires_the_token() {
         ("POST", "/api/wlm/inspect"), ("POST", "/api/wlm/sign"), ("GET", "/api/wlm/packages"),
         ("GET", "/api/wlm/packages/digest/download"), ("POST", "/api/github/resolve"),
         ("GET", "/api/settings"), ("PUT", "/api/settings"),
+        ("GET", "/api/update/check"), ("POST", "/api/update/apply"),
     ];
     for (method, path) in routes {
         let response = app.clone().oneshot(request(method, path, Body::empty(), None, false)).await.unwrap();
@@ -182,4 +183,29 @@ async fn missing_jobs_and_idempotent_cancel_keep_existing_statuses() {
         let body = json_body(response).await;
         if status == StatusCode::OK { assert_eq!(body, json!({ "ok": true })); } else { assert!(body["error"].is_string()); }
     }
+}
+
+#[tokio::test]
+async fn update_endpoints_respect_offline_mode() {
+    let app = router(test_state().await);
+    let check = app
+        .clone()
+        .oneshot(request("GET", "/api/update/check", Body::empty(), None, true))
+        .await
+        .unwrap();
+    assert_eq!(check.status(), StatusCode::BAD_REQUEST);
+    assert!(json_body(check).await["error"].as_str().unwrap().contains("offline"));
+
+    let apply = app
+        .oneshot(request(
+            "POST",
+            "/api/update/apply",
+            Body::from("{}"),
+            Some("application/json"),
+            true,
+        ))
+        .await
+        .unwrap();
+    assert_eq!(apply.status(), StatusCode::BAD_REQUEST);
+    assert!(json_body(apply).await["error"].as_str().unwrap().contains("offline"));
 }

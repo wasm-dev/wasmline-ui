@@ -4,7 +4,7 @@ use std::sync::Arc;
 
 use serde::{Deserialize, Serialize};
 use sqlx::SqlitePool;
-use tokio::sync::{broadcast, Mutex, Semaphore};
+use tokio::sync::{broadcast, Mutex, Notify, Semaphore};
 
 use wasmline_ui_core::aot::{AotCompatibilityCatalog, AotCompatibilityLock};
 
@@ -30,6 +30,8 @@ pub struct AppState {
     pub build_slots: Arc<Semaphore>,
     /// Submission and graceful stop share this process-local gate; no DB queue is recovered.
     pub stopping: Arc<AtomicBool>,
+    pub shutdown_notify: Arc<Notify>,
+    pub restart_requested: Arc<AtomicBool>,
 }
 
 impl AppState {
@@ -39,7 +41,7 @@ impl AppState {
         let lock = wasmline_ui_core::aot::bundled_lock()?;
         let catalog = lock.release_catalog.clone();
         let http = reqwest::Client::builder()
-            .user_agent("wasmline-ui/0.1.0")
+            .user_agent(concat!("wasmline-ui/", env!("CARGO_PKG_VERSION")))
             .timeout(std::time::Duration::from_secs(180))
             .redirect(reqwest::redirect::Policy::limited(6))
             .build()?;
@@ -55,6 +57,8 @@ impl AppState {
             cancels: Arc::new(Mutex::new(HashMap::new())),
             build_slots: Arc::new(Semaphore::new(max_jobs)),
             stopping: Arc::new(AtomicBool::new(false)),
+            shutdown_notify: Arc::new(Notify::new()),
+            restart_requested: Arc::new(AtomicBool::new(false)),
         })
     }
 }
@@ -86,5 +90,7 @@ pub(crate) async fn test_state() -> AppState {
         http: reqwest::Client::builder().build().unwrap(), logs_tx,
         cancels: Arc::new(Mutex::new(HashMap::new())), build_slots: Arc::new(Semaphore::new(1)),
         stopping: Arc::new(AtomicBool::new(false)),
+        shutdown_notify: Arc::new(Notify::new()),
+        restart_requested: Arc::new(AtomicBool::new(false)),
     }
 }

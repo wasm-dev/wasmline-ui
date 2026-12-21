@@ -17,6 +17,7 @@ const uid = `wl-sidebar-${useId()}`
 const sidebarId = computed(() => props.id || uid)
 const asideRef = ref<HTMLElement | null>(null)
 const navRef = ref<HTMLElement | null>(null)
+const hoveredTooltip = ref<{ label: string; top: number } | null>(null)
 const mobile = useMediaQuery('(max-width: 900px)')
 const modalOpen = computed(() => mobile.value && props.mobileOpen)
 useModalFocus(modalOpen, asideRef, () => emit('close-mobile'))
@@ -25,8 +26,20 @@ function isItemActive(to: string) {
   const active = typeof route.meta.activeNav === 'string' ? route.meta.activeNav : ''
   return active ? active === to : to === '/' ? route.path === '/' : route.path === to || route.path.startsWith(`${to}/`)
 }
-watch(() => route.fullPath, () => { if (props.mobileOpen) emit('close-mobile') })
-watch(mobile, (value) => { if (!value && props.mobileOpen) emit('close-mobile') })
+function showTooltip(label: string, event: MouseEvent | FocusEvent) {
+  if (!props.collapsed || mobile.value || !asideRef.value) return
+  const item = event.currentTarget as HTMLElement | null
+  if (!item) return
+  const asideRect = asideRef.value.getBoundingClientRect()
+  const itemRect = item.getBoundingClientRect()
+  hoveredTooltip.value = { label, top: itemRect.top - asideRect.top + itemRect.height / 2 }
+}
+function hideTooltip() {
+  hoveredTooltip.value = null
+}
+watch(() => props.collapsed, (value) => { if (!value) hideTooltip() })
+watch(() => route.fullPath, () => { hideTooltip(); if (props.mobileOpen) emit('close-mobile') })
+watch(mobile, (value) => { hideTooltip(); if (!value && props.mobileOpen) emit('close-mobile') })
 </script>
 
 <template>
@@ -43,17 +56,19 @@ watch(mobile, (value) => { if (!value && props.mobileOpen) emit('close-mobile') 
       </RouterLink>
       <WlButton class="wl-sidebar-mobile-close" variant="icon" size="sm" icon="close" :aria-label="t('关闭导航菜单', 'Close navigation menu')" @click="emit('close-mobile')" />
     </div>
-    <nav ref="navRef" class="wl-sidebar-nav" :aria-label="t('主导航', 'Main navigation')">
+    <nav ref="navRef" class="wl-sidebar-nav" :aria-label="t('主导航', 'Main navigation')" @scroll="hideTooltip">
       <div class="wl-sidebar-indicator" :class="{ 'is-visible': visible }" :style="{ transform: `translateY(${top}px)`, height: `${height}px` }" aria-hidden="true"></div>
       <div v-for="group in groups" :key="group.id" class="wl-sidebar-group">
         <div class="wl-sidebar-group-header"><span class="wl-sidebar-group-label">{{ group.label }}</span><span class="wl-sidebar-group-divider" aria-hidden="true"></span></div>
         <RouterLink v-for="item in group.items" :key="item.to" :to="item.to" class="wl-sidebar-item" :class="{ 'is-active': isItemActive(item.to) }"
-          :aria-current="isItemActive(item.to) ? 'page' : undefined" :aria-label="item.label" :title="collapsed ? item.label : undefined">
+          :aria-current="isItemActive(item.to) ? 'page' : undefined" :aria-label="item.label" :title="collapsed ? item.label : undefined"
+          @mouseenter="showTooltip(item.label, $event)" @mouseleave="hideTooltip" @focus="showTooltip(item.label, $event)" @blur="hideTooltip">
           <span class="wl-sidebar-item-icon" aria-hidden="true"><WlIcon :name="item.icon" :size="18" /></span>
-          <span class="wl-sidebar-item-label">{{ item.label }}</span><span class="wl-sidebar-tooltip" aria-hidden="true">{{ item.label }}</span>
+          <span class="wl-sidebar-item-label">{{ item.label }}</span>
         </RouterLink>
       </div>
     </nav>
+    <div v-if="collapsed && hoveredTooltip" class="wl-sidebar-tooltip is-visible" :style="{ top: `${hoveredTooltip.top}px` }" aria-hidden="true">{{ hoveredTooltip.label }}</div>
     <div class="wl-sidebar-footer">
       <button class="wl-sidebar-toggle" type="button" :aria-expanded="!collapsed" :aria-label="collapsed ? t('展开侧边栏', 'Expand sidebar') : t('收起侧边栏', 'Collapse sidebar')"
         :title="collapsed ? t('展开侧边栏', 'Expand sidebar') : t('收起侧边栏', 'Collapse sidebar')" @click="emit('toggle-collapse')">
