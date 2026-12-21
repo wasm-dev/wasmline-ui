@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { WlBadge, WlButton, WlDialog, WlIcon, WlSkeleton } from './ui'
 import { useClipboard } from '../composables/useClipboard'
 import { useConfirmStore } from '../stores/confirm'
+import { getMotionSettings } from '../stores/motion'
 import { useUpdateStore } from '../stores/update'
 import { formatBytes, formatTime } from '../utils/format'
 import { locale, t } from '../i18n'
@@ -22,6 +23,44 @@ const update = useUpdateStore()
 const confirm = useConfirmStore()
 const copy = useClipboard()
 const aurUpgradeCommand = 'yay -Syu wasmline-ui-bin'
+const tabStageRef = ref<HTMLElement | null>(null)
+const tabTransitionName = ref<'wl-htab-next' | 'wl-htab-prev'>('wl-htab-next')
+
+function switchDialogTab(next: 'latest' | 'history') {
+  if (update.dialogTab === next) return
+  tabTransitionName.value = next === 'history' ? 'wl-htab-next' : 'wl-htab-prev'
+  update.dialogTab = next
+  if (next === 'history') {
+    void update.loadHistory()
+  }
+}
+
+function clearStageHeight() {
+  const stage = tabStageRef.value
+  if (!stage) return
+  stage.style.height = ''
+  stage.style.overflow = ''
+}
+
+function onTabBeforeLeave() {
+  const stage = tabStageRef.value
+  if (!stage || !getMotionSettings().layoutEnabled) return
+  const h = stage.getBoundingClientRect().height
+  if (h > 0) {
+    stage.style.height = `${Math.round(h)}px`
+    stage.style.overflow = 'hidden'
+  }
+}
+
+function onTabEnter(el: Element) {
+  const stage = tabStageRef.value
+  if (!stage || !getMotionSettings().layoutEnabled) return
+  const nextHeight = (el as HTMLElement).getBoundingClientRect().height
+  if (nextHeight > 0) {
+    void stage.offsetHeight
+    stage.style.height = `${Math.round(nextHeight)}px`
+  }
+}
 
 function parseLocaleSections(raw: string): Record<string, string> {
   const markerPattern = /<!--\s*lang:([a-zA-Z0-9_-]+)\s*-->/g
@@ -191,7 +230,7 @@ async function triggerUpdate() {
           class="wl-batch-toggle-btn"
           :class="{ 'is-active': update.dialogTab === 'latest' }"
           :aria-selected="update.dialogTab === 'latest'"
-          @click="update.dialogTab = 'latest'"
+          @click="switchDialogTab('latest')"
         >
           <WlIcon name="arrow-up" :size="13" />
           <span>{{ t('本次更新', 'Latest update') }}</span>
@@ -202,7 +241,7 @@ async function triggerUpdate() {
           class="wl-batch-toggle-btn"
           :class="{ 'is-active': update.dialogTab === 'history' }"
           :aria-selected="update.dialogTab === 'history'"
-          @click="update.dialogTab = 'history'; update.loadHistory()"
+          @click="switchDialogTab('history')"
         >
           <WlIcon name="clock" :size="13" />
           <span>{{ t('全部版本历史', 'Version history') }}</span>
@@ -211,7 +250,16 @@ async function triggerUpdate() {
       <WlBadge variant="neutral">v{{ update.appVersion }}</WlBadge>
     </div>
 
-    <Transition name="wl-panel" mode="out-in">
+    <div ref="tabStageRef" class="wl-dialog-tab-stage">
+      <Transition
+        :name="tabTransitionName"
+        mode="out-in"
+        @before-leave="onTabBeforeLeave"
+        @enter="onTabEnter"
+        @after-enter="clearStageHeight"
+        @enter-cancelled="clearStageHeight"
+        @leave-cancelled="clearStageHeight"
+      >
       <!-- Tab 1: Latest Update -->
       <div v-if="update.dialogTab === 'latest' && update.info" key="tab-latest" class="wl-stack">
         <div class="wl-update-banner">
@@ -358,7 +406,8 @@ async function triggerUpdate() {
         </template>
         <p v-else class="wl-section-sub">{{ t('暂未加载到版本更新历史，可前往 GitHub Releases 查看。', 'No version history loaded yet; view full releases on GitHub.') }}</p>
       </div>
-    </Transition>
+      </Transition>
+    </div>
 
     <template #footer>
       <div class="wl-spread" style="width: 100%;">
@@ -371,34 +420,39 @@ async function triggerUpdate() {
         >
           GitHub Releases
         </WlButton>
-        <div class="wl-btn-row">
-          <template v-if="update.dialogTab === 'latest' && (update.isDownloading || update.restarting)">
-            <WlButton
-              v-if="update.canCancelDownload"
-              variant="danger"
-              size="sm"
-              icon="close"
-              :loading="update.cancelling"
-              @click="update.cancelUpdate"
-            >
-              {{ t('取消下载', 'Cancel download') }}
+        <Transition name="wl-panel" mode="out-in">
+          <div
+            :key="update.dialogTab === 'latest' && (update.isDownloading || update.restarting) ? 'dl' : update.dialogTab === 'latest' && update.canOnlineUpdate && update.info ? 'ready' : 'close'"
+            class="wl-btn-row"
+          >
+            <template v-if="update.dialogTab === 'latest' && (update.isDownloading || update.restarting)">
+              <WlButton
+                v-if="update.canCancelDownload"
+                variant="danger"
+                size="sm"
+                icon="close"
+                :loading="update.cancelling"
+                @click="update.cancelUpdate"
+              >
+                {{ t('取消下载', 'Cancel download') }}
+              </WlButton>
+              <WlButton variant="tonal" size="sm" @click="update.minimizeToBackground">
+                {{ t('放到后台更新', 'Run in background') }}
+              </WlButton>
+            </template>
+            <template v-else-if="update.dialogTab === 'latest' && update.canOnlineUpdate && update.info">
+              <WlButton variant="outlined" @click="update.closeDialog">
+                {{ t('稍后更新', 'Later') }}
+              </WlButton>
+              <WlButton :variant="update.needsUserMigration ? 'tonal' : 'primary'" icon="download" @click="triggerUpdate">
+                {{ primaryActionLabel }}
+              </WlButton>
+            </template>
+            <WlButton v-else variant="primary" @click="update.closeDialog">
+              {{ t('关闭', 'Close') }}
             </WlButton>
-            <WlButton variant="tonal" size="sm" @click="update.minimizeToBackground">
-              {{ t('放到后台更新', 'Run in background') }}
-            </WlButton>
-          </template>
-          <template v-else-if="update.dialogTab === 'latest' && update.canOnlineUpdate && update.info">
-            <WlButton variant="outlined" @click="update.closeDialog">
-              {{ t('稍后更新', 'Later') }}
-            </WlButton>
-            <WlButton :variant="update.needsUserMigration ? 'tonal' : 'primary'" icon="download" @click="triggerUpdate">
-              {{ primaryActionLabel }}
-            </WlButton>
-          </template>
-          <WlButton v-else variant="primary" @click="update.closeDialog">
-            {{ t('关闭', 'Close') }}
-          </WlButton>
-        </div>
+          </div>
+        </Transition>
       </div>
     </template>
   </WlDialog>

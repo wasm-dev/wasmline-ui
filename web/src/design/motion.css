@@ -515,6 +515,26 @@
   opacity: 0;
 }
 
+/* Horizontal directional tab transitions inside dialogs (e.g. Latest <-> Version history) */
+.wl-dialog-tab-stage {
+  min-width: 0;
+  transition: height var(--wl-dur-layout, 260ms) var(--wl-ease-layout, var(--wl-ease-product));
+}
+
+.wl-htab-next-enter-active,
+.wl-htab-next-leave-active,
+.wl-htab-prev-enter-active,
+.wl-htab-prev-leave-active {
+  transition:
+    opacity var(--wl-dur-ui, 240ms) var(--wl-ease-product),
+    transform var(--wl-dur-ui, 240ms) var(--wl-ease-layout, var(--wl-ease-product));
+}
+
+.wl-htab-next-enter-from { opacity: 0; transform: translateX(18px); }
+.wl-htab-next-leave-to { opacity: 0; transform: translateX(-14px); }
+.wl-htab-prev-enter-from { opacity: 0; transform: translateX(-18px); }
+.wl-htab-prev-leave-to { opacity: 0; transform: translateX(14px); }
+
 /* Vertical tab directional content transitions */
 .wl-vtab-down-enter-active,
 .wl-vtab-down-leave-active,
@@ -593,6 +613,10 @@
   .wl-vtab-down-leave-to,
   .wl-vtab-up-enter-from,
   .wl-vtab-up-leave-to,
+  .wl-htab-next-enter-from,
+  .wl-htab-next-leave-to,
+  .wl-htab-prev-enter-from,
+  .wl-htab-prev-leave-to,
   .wl-toast-enter-from,
   .wl-toast-leave-to {
     transform: none !important;

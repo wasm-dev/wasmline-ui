@@ -2,6 +2,7 @@
 import { computed, ref, useId } from 'vue'
 import WlButton from './WlButton.vue'
 import WlIcon from './WlIcon.vue'
+import WlTextTransition from './WlTextTransition.vue'
 import { useModalFocus } from '../../composables/useModalFocus'
 import { t } from '../../i18n'
 
@@ -22,8 +23,12 @@ useModalFocus(computed(() => props.open), panelRef, requestClose)
         <div ref="panelRef" class="wl-dialog-panel" :class="{ 'is-wide': wide, 'is-large': large }" role="dialog" aria-modal="true" :aria-labelledby="titleId" tabindex="-1">
           <div class="wl-dialog-header">
             <div class="wl-dialog-title-wrap">
-              <span v-if="icon" class="wl-dialog-icon" :class="`is-${variant}`" aria-hidden="true"><WlIcon :name="icon" :size="18" /></span>
-              <h2 :id="titleId" class="wl-dialog-title">{{ title }}</h2>
+              <span v-if="icon" class="wl-dialog-icon" :class="`is-${variant}`" aria-hidden="true">
+                <Transition name="wl-icon-swap" mode="out-in">
+                  <WlIcon :key="icon" :name="icon" :size="18" />
+                </Transition>
+              </span>
+              <h2 :id="titleId" class="wl-dialog-title"><WlTextTransition :text="title" /></h2>
             </div>
             <WlButton v-if="!hideClose" variant="icon" size="sm" icon="close" :aria-label="t('关闭对话框', 'Close dialog')" :disabled="persistent" @click="requestClose" />
           </div>
