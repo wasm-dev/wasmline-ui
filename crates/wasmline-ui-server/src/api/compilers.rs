@@ -3,7 +3,9 @@ use serde::Deserialize;
 use serde_json::{json, Value};
 use wasmline_ui_core::aot::{compiler_asset_for, profile_matrix};
 
-use crate::compiler_cache::{cache_dir, ensure_compiler, executable_path, is_installed, remove_compiler};
+use crate::compiler_cache::{
+    cache_dir, cancel_compiler_download, ensure_compiler, executable_path, is_installed, remove_compiler,
+};
 use crate::state::AppState;
 use super::error::{ApiError, ApiResult};
 
@@ -101,6 +103,16 @@ pub async fn compiler_install(
 pub async fn compiler_downloads(State(state): State<AppState>) -> ApiResult<Json<Value>> {
     let items: Vec<_> = state.compiler_downloads.lock().await.values().cloned().collect();
     Ok(Json(json!({ "downloads": items })))
+}
+
+pub async fn compiler_cancel(
+    State(state): State<AppState>,
+    Path(profile_id): Path<String>,
+    Query(query): Query<BuildHostQuery>,
+) -> ApiResult<Json<Value>> {
+    let build_host = query.build_host.unwrap_or_else(|| state.config.build_host.clone());
+    let cancelled = cancel_compiler_download(&state, &profile_id, &build_host).await;
+    Ok(Json(json!({ "ok": true, "cancelled": cancelled })))
 }
 
 pub async fn compiler_delete(

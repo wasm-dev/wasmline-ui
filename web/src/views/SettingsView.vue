@@ -445,8 +445,8 @@ onBeforeUnmount(() => {
 
         <div class="wl-form-actions">
           <div class="wl-btn-row">
-            <WlButton v-if="update.info" variant="text" icon="info" @click="update.openDialog">{{ t('查看更新日志弹窗', 'View changelog dialog') }}</WlButton>
-            <WlButton v-if="update.info?.releaseUrl" variant="text" icon="external" :href="update.info.releaseUrl" target="_blank">{{ t('GitHub Release', 'GitHub Release') }}</WlButton>
+            <WlButton variant="text" icon="clock" @click="update.openHistory">{{ t('版本更新历史', 'Release history') }}</WlButton>
+            <WlButton :href="update.info?.releaseUrl || 'https://github.com/wasm-dev/wasmline-ui/releases'" variant="text" icon="external" target="_blank">GitHub Releases</WlButton>
           </div>
           <div class="wl-btn-row">
             <WlButton variant="outlined" icon="refresh" :loading="update.checking" :disabled="settings.service.offline || update.isDownloading || update.restarting" @click="update.checkUpdates()">{{ t('手动检查更新', 'Check for updates') }}</WlButton>

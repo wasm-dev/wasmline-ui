@@ -229,11 +229,38 @@ pub(crate) fn install_service(host: &str, port: u16, wasmline_home: &Path, start
 }
 
 #[cfg(target_os = "linux")]
-pub(crate) fn uninstall_service() -> Result<()> {
+pub(crate) fn set_autostart(enabled: bool) -> Result<()> {
     if cfg!(test) {
         return Ok(());
     }
-    let _ = run_quiet("systemctl", &["--user", "disable", "--now", LINUX_UNIT]);
+    if enabled {
+        run_checked("systemctl", &["--user", "enable", LINUX_UNIT])
+    } else {
+        run_checked("systemctl", &["--user", "disable", LINUX_UNIT])
+    }
+}
+
+#[cfg(target_os = "linux")]
+pub(crate) fn uninstall_service() -> Result<()> {
+    uninstall_service_with_stop(true)
+}
+
+#[cfg(target_os = "linux")]
+pub(crate) fn uninstall_service_keep_running() -> Result<()> {
+    uninstall_service_with_stop(false)
+}
+
+#[cfg(target_os = "linux")]
+fn uninstall_service_with_stop(stop_now: bool) -> Result<()> {
+    if cfg!(test) {
+        return Ok(());
+    }
+    if stop_now {
+        let _ = run_quiet("systemctl", &["--user", "disable", "--now", LINUX_UNIT]);
+    } else {
+        // Remove autostart & unit file WITHOUT killing the currently running wasmline-ui process.
+        let _ = run_quiet("systemctl", &["--user", "disable", LINUX_UNIT]);
+    }
     let path = service_unit_path()?;
     if path.exists() {
         std::fs::remove_file(path)?;
@@ -490,12 +517,43 @@ pub(crate) fn install_service(host: &str, port: u16, wasmline_home: &Path, start
 }
 
 #[cfg(target_os = "macos")]
+pub(crate) fn set_autostart(enabled: bool) -> Result<()> {
+    if cfg!(test) {
+        return Ok(());
+    }
+    let path = service_plist_path()?;
+    if !path.is_file() {
+        bail!("launchd plist is not installed");
+    }
+    let content = std::fs::read_to_string(&path)?;
+    let next = if enabled {
+        content.replace("<key>RunAtLoad</key><false/>", "<key>RunAtLoad</key><true/>")
+    } else {
+        content.replace("<key>RunAtLoad</key><true/>", "<key>RunAtLoad</key><false/>")
+    };
+    std::fs::write(&path, next)?;
+    Ok(())
+}
+
+#[cfg(target_os = "macos")]
 pub(crate) fn uninstall_service() -> Result<()> {
     if cfg!(test) {
         return Ok(());
     }
     let (_, target) = macos_domains()?;
     let _ = run_quiet("launchctl", &["bootout", &target]);
+    let path = service_plist_path()?;
+    if path.exists() {
+        std::fs::remove_file(path)?;
+    }
+    Ok(())
+}
+
+#[cfg(target_os = "macos")]
+pub(crate) fn uninstall_service_keep_running() -> Result<()> {
+    if cfg!(test) {
+        return Ok(());
+    }
     let path = service_plist_path()?;
     if path.exists() {
         std::fs::remove_file(path)?;
@@ -612,7 +670,17 @@ pub(crate) fn install_service(_host: &str, _port: u16, _wasmline_home: &Path, _s
 }
 
 #[cfg(not(any(target_os = "linux", target_os = "macos")))]
+pub(crate) fn set_autostart(_enabled: bool) -> Result<()> {
+    bail!("daemon management is currently supported on Linux (systemd --user) and macOS (launchd)")
+}
+
+#[cfg(not(any(target_os = "linux", target_os = "macos")))]
 pub(crate) fn uninstall_service() -> Result<()> {
+    bail!("daemon management is currently supported on Linux (systemd --user) and macOS (launchd)")
+}
+
+#[cfg(not(any(target_os = "linux", target_os = "macos")))]
+pub(crate) fn uninstall_service_keep_running() -> Result<()> {
     bail!("daemon management is currently supported on Linux (systemd --user) and macOS (launchd)")
 }
 

@@ -67,6 +67,58 @@ fn schedule_restart_into(state: AppState, installed_path: PathBuf) -> bool {
     restart_via_daemon
 }
 
+const CHANGELOG_1_0: &str = include_str!("../../../../changelog/1/0/CHANGELOG.md");
+const CHANGELOG_0_1: &str = include_str!("../../../../changelog/0/1/CHANGELOG.md");
+
+fn parse_changelog_entries(markdown: &str) -> Vec<Value> {
+    let mut entries = Vec::new();
+    let mut current_tag: Option<String> = None;
+    let mut current_lines: Vec<&str> = Vec::new();
+
+    let flush = |entries: &mut Vec<Value>, tag: Option<String>, lines: &mut Vec<&str>| {
+        if let Some(tag_name) = tag {
+            let body = lines.join("\n").trim().to_string();
+            let version = tag_name.trim_start_matches(['v', 'V']).to_string();
+            entries.push(json!({
+                "tagName": tag_name,
+                "version": version,
+                "body": body,
+            }));
+        }
+        lines.clear();
+    };
+
+    for line in markdown.lines() {
+        if let Some(rest) = line.strip_prefix("## ") {
+            let heading = rest.split_whitespace().next().unwrap_or("").trim();
+            if !heading.is_empty() {
+                flush(&mut entries, current_tag.take(), &mut current_lines);
+                let normalized = if heading.starts_with('v') || heading.starts_with('V') {
+                    heading.to_string()
+                } else {
+                    format!("v{heading}")
+                };
+                current_tag = Some(normalized);
+                continue;
+            }
+        }
+        if current_tag.is_some() {
+            current_lines.push(line);
+        }
+    }
+    flush(&mut entries, current_tag, &mut current_lines);
+    entries
+}
+
+pub async fn changelog_history() -> ApiResult<Json<Value>> {
+    let mut releases = parse_changelog_entries(CHANGELOG_1_0);
+    releases.extend(parse_changelog_entries(CHANGELOG_0_1));
+    Ok(Json(json!({
+        "currentVersion": env!("CARGO_PKG_VERSION"),
+        "releases": releases,
+    })))
+}
+
 pub async fn update_check(
     State(state): State<AppState>,
     Query(query): Query<UpdateCheckQuery>,

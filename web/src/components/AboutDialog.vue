@@ -53,6 +53,11 @@ async function checkUpdatesFromAbout() {
     about.close()
   }
 }
+
+function openHistoryFromAbout() {
+  about.close()
+  update.openHistory()
+}
 </script>
 
 <template>
@@ -149,6 +154,14 @@ async function checkUpdatesFromAbout() {
             @click="checkUpdatesFromAbout"
           >
             {{ t('检查更新', 'Check updates') }}
+          </WlButton>
+          <WlButton
+            variant="text"
+            size="sm"
+            icon="clock"
+            @click="openHistoryFromAbout"
+          >
+            {{ t('更新历史', 'History') }}
           </WlButton>
           <WlButton
             variant="text"

@@ -113,14 +113,26 @@ defineExpose({ close })
             <span class="wl-downloads-title">{{ t('下载管理', 'Downloads') }}</span>
             <WlBadge v-if="activeTotal > 0" variant="info" dot>{{ activeTotal }}</WlBadge>
           </div>
-          <WlButton
-            v-if="downloads.records.some((r) => !isRunning(r.status))"
-            variant="text"
-            size="sm"
-            @click="downloads.clearFinished"
-          >
-            {{ t('清空记录', 'Clear') }}
-          </WlButton>
+          <div class="wl-btn-row-tight">
+            <WlButton
+              v-if="downloads.hasFailedOrCancelled"
+              variant="text"
+              size="sm"
+              icon="eraser"
+              :loading="downloads.cleaningTemp"
+              @click="downloads.cleanupTempFiles"
+            >
+              {{ t('清残留', 'Clean temp') }}
+            </WlButton>
+            <WlButton
+              v-if="downloads.records.some((r) => !isRunning(r.status))"
+              variant="text"
+              size="sm"
+              @click="downloads.clearFinished"
+            >
+              {{ t('清空', 'Clear') }}
+            </WlButton>
+          </div>
         </div>
 
         <div class="wl-downloads-list">
@@ -133,7 +145,9 @@ defineExpose({ close })
                   {{ t('软件更新', 'Software update') }}
                   <template v-if="update.task.version">v{{ update.task.version }}</template>
                 </strong>
-                <span class="wl-download-sub wl-mono">{{ update.task.assetName || t('在线自更新', 'Self-update') }}</span>
+                <span class="wl-download-sub wl-mono" :data-wl-tooltip="update.task.installPath || undefined">
+                  {{ update.task.installPath || update.task.assetName || t('在线自更新', 'Self-update') }}
+                </span>
               </div>
               <WlBadge :variant="statusVariant(update.task.status)" dot>{{ statusLabel(update.task.status) }}</WlBadge>
             </div>
@@ -148,6 +162,7 @@ defineExpose({ close })
               <span v-if="update.task.speedBytesPerSec > 0">{{ formatBytes(update.task.speedBytesPerSec) }}/s · {{ updatePercent.toFixed(0) }}%</span>
               <span v-else>{{ updatePercent.toFixed(0) }}%</span>
             </div>
+            <p v-if="update.task.error && update.task.status === 'failed'" class="wl-field-error">{{ update.task.error }}</p>
             <div class="wl-btn-row-tight">
               <WlButton variant="outlined" size="sm" @click="openUpdateDialogFromPanel">
                 {{ t('打开更新窗口', 'Open dialog') }}
@@ -162,16 +177,27 @@ defineExpose({ close })
               >
                 {{ t('取消', 'Cancel') }}
               </WlButton>
+              <WlButton
+                v-else-if="update.task.status === 'failed' || update.task.status === 'cancelled'"
+                variant="tonal"
+                size="sm"
+                icon="refresh"
+                @click="update.applyUpdate"
+              >
+                {{ t('重试', 'Retry') }}
+              </WlButton>
             </div>
           </div>
 
-          <!-- Resource & compiler download records (aligned icon + meta + badge + live progress/speed) -->
+          <!-- Resource & compiler download records -->
           <div v-for="item in downloads.records" :key="item.id" class="wl-download-item">
             <div class="wl-download-head">
               <span class="wl-download-icon" aria-hidden="true"><WlIcon :name="kindIcon(item.kind)" :size="15" /></span>
               <div class="wl-download-meta">
                 <span class="wl-download-name wl-mono" :data-wl-tooltip="item.name">{{ item.name }}</span>
-                <span v-if="item.detail" class="wl-download-sub">{{ item.detail }}</span>
+                <span v-if="item.destinationPath || item.detail" class="wl-download-sub wl-mono" :data-wl-tooltip="item.destinationPath || item.detail">
+                  {{ item.destinationPath || item.detail }}
+                </span>
               </div>
               <WlBadge :variant="statusVariant(item.status)" :dot="isRunning(item.status)">{{ statusLabel(item.status) }}</WlBadge>
             </div>
@@ -193,6 +219,34 @@ defineExpose({ close })
                 {{ formatBytes(item.speedBytesPerSec || 0) }}/s · {{ (item.percent ?? 0).toFixed(0) }}%
               </span>
               <span v-else-if="isRunning(item.status)">{{ (item.percent ?? 0).toFixed(0) }}%</span>
+            </div>
+
+            <p v-if="item.error && item.status === 'failed'" class="wl-field-error">{{ item.error }}</p>
+
+            <div v-if="(isRunning(item.status) && item.kind === 'compiler' && item.profileId) || item.status === 'failed' || item.status === 'cancelled'" class="wl-btn-row-tight">
+              <WlButton
+                v-if="isRunning(item.status) && item.kind === 'compiler' && item.profileId"
+                variant="danger"
+                size="sm"
+                icon="close"
+                @click="downloads.cancelCompiler(item)"
+              >
+                {{ t('取消下载', 'Cancel') }}
+              </WlButton>
+              <template v-else-if="item.status === 'failed' || item.status === 'cancelled'">
+                <WlButton
+                  v-if="item.kind === 'compiler' && item.profileId"
+                  variant="tonal"
+                  size="sm"
+                  icon="refresh"
+                  @click="downloads.retryRecord(item)"
+                >
+                  {{ t('重试', 'Retry') }}
+                </WlButton>
+                <WlButton variant="text" size="sm" icon="close" @click="downloads.removeRecord(item.id)">
+                  {{ t('移除', 'Remove') }}
+                </WlButton>
+              </template>
             </div>
           </div>
 

@@ -45,8 +45,28 @@ let iconLoadingTimer: number | undefined
 
 const layoutStageRef = ref<HTMLElement | null>(null)
 const layoutExpanded = ref(false)
-const uiPreviewVisible = ref(true)
-const uiPreviewTick = ref(1)
+const uiPreviewIndex = ref(0)
+
+const uiPreviewCards = computed(() => [
+  {
+    key: 'matches',
+    badge: t('已匹配 4 项', '4 matches'),
+    variant: 'success' as const,
+    text: t('查询结果卡片：兼容矩阵已精确匹配 4 组 AOT Profile。', 'Result card: Compatibility Matrix matched 4 AOT Profiles.'),
+  },
+  {
+    key: 'verified',
+    badge: t('校验通过', 'Verified'),
+    variant: 'info' as const,
+    text: t('签名检查结果：manifest.wlm Ed25519 信封与摘要校验通过。', 'Inspection result: manifest.wlm Ed25519 envelope verified.'),
+  },
+  {
+    key: 'cached',
+    badge: t('已缓存 2 组', '2 cached'),
+    variant: 'primary' as const,
+    text: t('工具链状态：Wasmtime Cranelift 与 Pulley64 编译器已就绪。', 'Toolchain status: Wasmtime Cranelift and Pulley64 ready.'),
+  },
+])
 
 const pagePreviewIndex = ref(0)
 const customGlobalMs = ref(motion.settings.textDuration)
@@ -346,11 +366,7 @@ async function previewLayoutMotion() {
 }
 
 function previewUiPanelMotion() {
-  uiPreviewVisible.value = false
-  void nextTick(() => {
-    uiPreviewTick.value++
-    uiPreviewVisible.value = true
-  })
+  uiPreviewIndex.value = (uiPreviewIndex.value + 1) % uiPreviewCards.value.length
 }
 
 function previewPageMotion() {
@@ -849,14 +865,14 @@ onBeforeUnmount(() => {
         </div>
       </div>
 
-      <Transition name="wl-panel" mode="out-in">
-        <div v-if="uiPreviewVisible" :key="uiPreviewTick" class="wl-motion-stage">
-          <div class="wl-spread">
-            <span class="wl-motion-stage-sub">{{ t('示例查询结果卡片：切换上方浮现样式或点击预览即时体验入场动画。', 'Sample result panel: change style or click preview to see the reveal transition.') }}</span>
-            <WlBadge variant="success" dot>{{ t('已匹配 4 项', '4 matches') }}</WlBadge>
+      <div class="wl-motion-stage wl-motion-page-stage">
+        <Transition name="wl-panel" mode="out-in">
+          <div :key="uiPreviewCards[uiPreviewIndex].key" class="wl-spread" style="width: 100%;">
+            <span class="wl-motion-stage-sub">{{ uiPreviewCards[uiPreviewIndex].text }}</span>
+            <WlBadge :variant="uiPreviewCards[uiPreviewIndex].variant" dot>{{ uiPreviewCards[uiPreviewIndex].badge }}</WlBadge>
           </div>
-        </div>
-      </Transition>
+        </Transition>
+      </div>
     </div>
 
     <!-- 5. Page transition -->

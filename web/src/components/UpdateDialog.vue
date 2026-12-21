@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { WlBadge, WlButton, WlDialog, WlIcon } from './ui'
+import { WlBadge, WlButton, WlDialog, WlIcon, WlSkeleton } from './ui'
 import { useClipboard } from '../composables/useClipboard'
 import { useUpdateStore } from '../stores/update'
 import { formatBytes, formatTime } from '../utils/format'
@@ -44,20 +44,18 @@ function parseLocaleSections(raw: string): Record<string, string> {
   return sections
 }
 
-const notesSections = computed(() => parseLocaleSections(update.info?.releaseNotes || ''))
-
-const effectiveReleaseNotes = computed(() => {
-  const raw = update.info?.releaseNotes?.trim() || ''
-  if (!raw) return ''
-  const sections = notesSections.value
+function selectLanguageMarkdown(raw: string): string {
+  const trimmed = raw.trim()
+  if (!trimmed) return ''
+  const sections = parseLocaleSections(trimmed)
   const langs = Object.keys(sections)
-  if (!langs.length) return raw
+  if (!langs.length) return trimmed
   const preferred = locale.value === 'zh' ? ['zh', 'zh-cn', 'en'] : ['en', 'zh', 'zh-cn']
   for (const candidate of preferred) {
     if (sections[candidate]) return sections[candidate]
   }
-  return sections[langs[0]] || raw
-})
+  return sections[langs[0]] || trimmed
+}
 
 function parseInline(text: string): InlineSegment[] {
   const segments: InlineSegment[] = []
@@ -83,11 +81,11 @@ function parseInline(text: string): InlineSegment[] {
   return segments
 }
 
-const parsedNotes = computed<NotesBlock[]>(() => {
-  const raw = effectiveReleaseNotes.value
-  if (!raw) return []
+function parseMarkdownBlocks(raw: string): NotesBlock[] {
+  const effective = selectLanguageMarkdown(raw)
+  if (!effective) return []
   const blocks: NotesBlock[] = []
-  for (const line of raw.split(/\r?\n/)) {
+  for (const line of effective.split(/\r?\n/)) {
     const trimmed = line.trim()
     if (!trimmed || trimmed.startsWith('<!--')) continue
     const headingMatch = /^(#{1,4})\s+(.+)$/.exec(trimmed)
@@ -103,6 +101,21 @@ const parsedNotes = computed<NotesBlock[]>(() => {
     blocks.push({ kind: 'paragraph', segments: parseInline(trimmed) })
   }
   return blocks
+}
+
+const parsedNotes = computed<NotesBlock[]>(() => parseMarkdownBlocks(update.info?.releaseNotes || ''))
+
+const parsedHistory = computed(() =>
+  update.history.map((entry) => ({
+    ...entry,
+    blocks: parseMarkdownBlocks(entry.body),
+    isCurrent: entry.version === update.appVersion,
+  })),
+)
+
+const dialogTitle = computed(() => {
+  if (update.dialogTab === 'history') return t('版本更新历史', 'Release history')
+  return update.info?.updateAvailable ? t('发现新版本', 'Update available') : t('版本更新说明', 'Release notes')
 })
 
 const taskPercent = computed(() => {
@@ -136,114 +149,209 @@ const primaryActionLabel = computed(() => {
 
 <template>
   <WlDialog
-    :open="update.dialogOpen && !!update.info"
-    :title="update.info?.updateAvailable ? t('发现新版本', 'Update available') : t('版本更新说明', 'Release notes')"
-    icon="arrow-up"
+    :open="update.dialogOpen"
+    :title="dialogTitle"
+    :icon="update.dialogTab === 'history' ? 'book' : 'arrow-up'"
     large
     @close="update.closeDialog"
   >
-    <template v-if="update.info">
-      <div class="wl-update-banner">
-        <div class="wl-update-versions">
-          <WlBadge variant="neutral">v{{ update.info.currentVersion }}</WlBadge>
-          <WlIcon name="arrow-right" :size="15" />
-          <WlBadge variant="primary" dot>v{{ update.info.latestVersion }}</WlBadge>
-        </div>
-        <span v-if="update.info.publishedAt" class="wl-section-sub">{{ formatTime(update.info.publishedAt) }}</span>
+    <!-- Switch between Latest Update & Full Release History -->
+    <div v-if="update.info" class="wl-spread">
+      <div
+        class="wl-batch-toggle"
+        :class="{ 'is-all': update.dialogTab === 'latest', 'is-none': update.dialogTab === 'history' }"
+        role="tablist"
+        :aria-label="t('更新视图切换', 'Release view switch')"
+      >
+        <span class="wl-batch-toggle-thumb" aria-hidden="true"></span>
+        <button
+          type="button"
+          role="tab"
+          class="wl-batch-toggle-btn"
+          :class="{ 'is-active': update.dialogTab === 'latest' }"
+          :aria-selected="update.dialogTab === 'latest'"
+          @click="update.dialogTab = 'latest'"
+        >
+          <WlIcon name="arrow-up" :size="13" />
+          <span>{{ t('本次更新', 'Latest update') }}</span>
+        </button>
+        <button
+          type="button"
+          role="tab"
+          class="wl-batch-toggle-btn"
+          :class="{ 'is-active': update.dialogTab === 'history' }"
+          :aria-selected="update.dialogTab === 'history'"
+          @click="update.dialogTab = 'history'; update.loadHistory()"
+        >
+          <WlIcon name="clock" :size="13" />
+          <span>{{ t('全部版本历史', 'Version history') }}</span>
+        </button>
       </div>
+      <WlBadge variant="neutral">v{{ update.appVersion }}</WlBadge>
+    </div>
 
-      <!-- Live download progress panel -->
-      <Transition name="wl-panel">
-        <div v-if="update.task && update.task.status !== 'idle'" class="wl-update-progress-card">
-          <div class="wl-spread">
-            <div class="wl-row">
-              <span v-if="update.isDownloading || update.restarting" class="wl-spinner" aria-hidden="true"></span>
-              <strong class="wl-cleanup-title">{{ taskStageLabel }}</strong>
+    <Transition name="wl-panel" mode="out-in">
+      <!-- Tab 1: Latest Update -->
+      <div v-if="update.dialogTab === 'latest' && update.info" key="tab-latest" class="wl-stack">
+        <div class="wl-update-banner">
+          <div class="wl-update-versions">
+            <WlBadge variant="neutral">v{{ update.info.currentVersion }}</WlBadge>
+            <WlIcon name="arrow-right" :size="15" />
+            <WlBadge variant="primary" dot>v{{ update.info.latestVersion }}</WlBadge>
+          </div>
+          <span v-if="update.info.publishedAt" class="wl-section-sub">{{ formatTime(update.info.publishedAt) }}</span>
+        </div>
+
+        <Transition name="wl-panel">
+          <div v-if="update.task && update.task.status !== 'idle'" class="wl-update-progress-card">
+            <div class="wl-spread">
+              <div class="wl-row">
+                <span v-if="update.isDownloading || update.restarting" class="wl-spinner" aria-hidden="true"></span>
+                <strong class="wl-cleanup-title">{{ taskStageLabel }}</strong>
+              </div>
+              <span class="wl-mono wl-motion-value">{{ taskPercent.toFixed(1) }}%</span>
             </div>
-            <span class="wl-mono wl-motion-value">{{ taskPercent.toFixed(1) }}%</span>
-          </div>
-          <div class="wl-progress-track">
-            <span class="wl-progress-fill" :style="{ width: `${taskPercent}%` }"></span>
-          </div>
-          <div class="wl-spread wl-section-sub wl-mono">
-            <span>
-              {{ formatBytes(update.task.downloadedBytes) }}
-              <template v-if="update.task.totalBytes"> / {{ formatBytes(update.task.totalBytes) }}</template>
-            </span>
-            <span v-if="update.task.speedBytesPerSec > 0">{{ formatBytes(update.task.speedBytesPerSec) }}/s</span>
-          </div>
-        </div>
-      </Transition>
-
-      <div class="wl-update-notes-card">
-        <div class="wl-update-notes-head">
-          <span class="wl-form-section-title">{{ t('本次更新内容', 'Release notes') }}</span>
-          <span class="wl-section-sub wl-mono">{{ update.info.tagName }}</span>
-        </div>
-        <div v-if="parsedNotes.length" class="wl-update-notes-body">
-          <template v-for="(block, index) in parsedNotes" :key="index">
-            <h4 v-if="block.kind === 'heading'" class="wl-notes-heading">
-              <template v-for="(seg, si) in block.segments" :key="si">
-                <strong v-if="seg.kind === 'bold'">{{ seg.value }}</strong>
-                <code v-else-if="seg.kind === 'code'">{{ seg.value }}</code>
-                <template v-else>{{ seg.value }}</template>
-              </template>
-            </h4>
-            <div v-else-if="block.kind === 'bullet'" class="wl-notes-bullet">
-              <span class="wl-notes-dot" aria-hidden="true"></span>
+            <div class="wl-progress-track">
+              <span class="wl-progress-fill" :style="{ width: `${taskPercent}%` }"></span>
+            </div>
+            <div class="wl-spread wl-section-sub wl-mono">
               <span>
+                {{ formatBytes(update.task.downloadedBytes) }}
+                <template v-if="update.task.totalBytes"> / {{ formatBytes(update.task.totalBytes) }}</template>
+              </span>
+              <span v-if="update.task.speedBytesPerSec > 0">{{ formatBytes(update.task.speedBytesPerSec) }}/s</span>
+            </div>
+          </div>
+        </Transition>
+
+        <div class="wl-update-notes-card">
+          <div class="wl-update-notes-head">
+            <span class="wl-form-section-title">{{ t('本次更新内容', 'Release notes') }}</span>
+            <span class="wl-section-sub wl-mono">{{ update.info.tagName }}</span>
+          </div>
+          <div v-if="parsedNotes.length" class="wl-update-notes-body">
+            <template v-for="(block, index) in parsedNotes" :key="index">
+              <h4 v-if="block.kind === 'heading'" class="wl-notes-heading">
                 <template v-for="(seg, si) in block.segments" :key="si">
                   <strong v-if="seg.kind === 'bold'">{{ seg.value }}</strong>
                   <code v-else-if="seg.kind === 'code'">{{ seg.value }}</code>
                   <template v-else>{{ seg.value }}</template>
                 </template>
-              </span>
+              </h4>
+              <div v-else-if="block.kind === 'bullet'" class="wl-notes-bullet">
+                <span class="wl-notes-dot" aria-hidden="true"></span>
+                <span>
+                  <template v-for="(seg, si) in block.segments" :key="si">
+                    <strong v-if="seg.kind === 'bold'">{{ seg.value }}</strong>
+                    <code v-else-if="seg.kind === 'code'">{{ seg.value }}</code>
+                    <template v-else>{{ seg.value }}</template>
+                  </template>
+                </span>
+              </div>
+              <p v-else class="wl-notes-para">
+                <template v-for="(seg, si) in block.segments" :key="si">
+                  <strong v-if="seg.kind === 'bold'">{{ seg.value }}</strong>
+                  <code v-else-if="seg.kind === 'code'">{{ seg.value }}</code>
+                  <template v-else>{{ seg.value }}</template>
+                </template>
+              </p>
+            </template>
+          </div>
+          <p v-else class="wl-section-sub">
+            {{ t('该 Release 未附带更新摘要，可前往 GitHub 查看完整变更。', 'No release summary was attached; open GitHub Release for full details.') }}
+          </p>
+        </div>
+
+        <dl class="wl-kv wl-update-meta">
+          <dt>{{ t('目标资产', 'Asset') }}</dt>
+          <dd class="wl-mono">{{ update.info.assetName }}<template v-if="update.info.assetSize"> · {{ formatBytes(update.info.assetSize) }}</template></dd>
+          <dt>{{ t('当前安装位置', 'Current binary') }}</dt>
+          <dd class="wl-mono">{{ update.info.installPath }}</dd>
+        </dl>
+
+        <div v-if="update.needsUserMigration" class="wl-info-box">
+          {{
+            t(
+              `当前运行于只读系统目录（${update.info.installPath}）。点击下方更新按钮即可直接在线下载安装到用户目录（${update.info.suggestedUserPath}），同步后台服务并自动重启切换；如需命令行迁移可复制：`,
+              `Currently running from a read-only system path (${update.info.installPath}). Click Update below to download directly into ${update.info.suggestedUserPath}, sync your user daemon, and restart automatically — or use the CLI command:`,
+            )
+          }}
+          <div class="wl-row" style="margin-top: 8px;">
+            <code class="wl-mono">{{ update.migrateCommand }}</code>
+            <WlButton variant="outlined" size="sm" icon="copy" @click="copy(update.migrateCommand, t('迁移命令', 'Migration command'))">{{ t('复制命令', 'Copy command') }}</WlButton>
+          </div>
+        </div>
+
+        <p v-if="update.error" class="wl-field-error" role="alert">{{ update.error }}</p>
+      </div>
+
+      <!-- Tab 2: Full Bundled Version History -->
+      <div v-else key="tab-history" class="wl-update-notes-card wl-history-scroll">
+        <WlSkeleton v-if="update.historyLoading && !parsedHistory.length" variant="card" :count="3" />
+        <template v-else-if="parsedHistory.length">
+          <article v-for="release in parsedHistory" :key="release.tagName" class="wl-history-entry">
+            <div class="wl-spread">
+              <div class="wl-row">
+                <strong class="wl-section-title wl-mono">{{ release.tagName }}</strong>
+                <WlBadge v-if="release.isCurrent" variant="primary" dot>{{ t('当前版本', 'Current') }}</WlBadge>
+              </div>
+              <WlButton
+                variant="text"
+                size="sm"
+                icon="external"
+                :href="`https://github.com/wasm-dev/wasmline-ui/releases/tag/${release.tagName}`"
+                target="_blank"
+              >
+                Release
+              </WlButton>
             </div>
-            <p v-else class="wl-notes-para">
-              <template v-for="(seg, si) in block.segments" :key="si">
-                <strong v-if="seg.kind === 'bold'">{{ seg.value }}</strong>
-                <code v-else-if="seg.kind === 'code'">{{ seg.value }}</code>
-                <template v-else>{{ seg.value }}</template>
+            <div class="wl-update-notes-body">
+              <template v-for="(block, index) in release.blocks" :key="index">
+                <h4 v-if="block.kind === 'heading'" class="wl-notes-heading">
+                  <template v-for="(seg, si) in block.segments" :key="si">
+                    <strong v-if="seg.kind === 'bold'">{{ seg.value }}</strong>
+                    <code v-else-if="seg.kind === 'code'">{{ seg.value }}</code>
+                    <template v-else>{{ seg.value }}</template>
+                  </template>
+                </h4>
+                <div v-else-if="block.kind === 'bullet'" class="wl-notes-bullet">
+                  <span class="wl-notes-dot" aria-hidden="true"></span>
+                  <span>
+                    <template v-for="(seg, si) in block.segments" :key="si">
+                      <strong v-if="seg.kind === 'bold'">{{ seg.value }}</strong>
+                      <code v-else-if="seg.kind === 'code'">{{ seg.value }}</code>
+                      <template v-else>{{ seg.value }}</template>
+                    </template>
+                  </span>
+                </div>
+                <p v-else class="wl-notes-para">
+                  <template v-for="(seg, si) in block.segments" :key="si">
+                    <strong v-if="seg.kind === 'bold'">{{ seg.value }}</strong>
+                    <code v-else-if="seg.kind === 'code'">{{ seg.value }}</code>
+                    <template v-else>{{ seg.value }}</template>
+                  </template>
+                </p>
               </template>
-            </p>
-          </template>
-        </div>
-        <p v-else class="wl-section-sub">
-          {{ t('该 Release 未附带更新摘要，可前往 GitHub 查看完整变更。', 'No release summary was attached; open GitHub Release for full details.') }}
-        </p>
+            </div>
+          </article>
+        </template>
+        <p v-else class="wl-section-sub">{{ t('暂未加载到版本更新历史，可前往 GitHub Releases 查看。', 'No version history loaded yet; view full releases on GitHub.') }}</p>
       </div>
-
-      <dl class="wl-kv wl-update-meta">
-        <dt>{{ t('目标资产', 'Asset') }}</dt>
-        <dd class="wl-mono">{{ update.info.assetName }}<template v-if="update.info.assetSize"> · {{ formatBytes(update.info.assetSize) }}</template></dd>
-        <dt>{{ t('当前安装位置', 'Current binary') }}</dt>
-        <dd class="wl-mono">{{ update.info.installPath }}</dd>
-      </dl>
-
-      <div v-if="update.needsUserMigration" class="wl-info-box">
-        {{
-          t(
-            `当前运行于只读系统目录（${update.info.installPath}）。点击下方更新按钮即可直接在线下载安装到用户目录（${update.info.suggestedUserPath}），同步后台服务并自动重启切换；如需命令行迁移可复制：`,
-            `Currently running from a read-only system path (${update.info.installPath}). Click Update below to download directly into ${update.info.suggestedUserPath}, sync your user daemon, and restart automatically — or use the CLI command:`,
-          )
-        }}
-        <div class="wl-row" style="margin-top: 8px;">
-          <code class="wl-mono">{{ update.migrateCommand }}</code>
-          <WlButton variant="outlined" size="sm" icon="copy" @click="copy(update.migrateCommand, t('迁移命令', 'Migration command'))">{{ t('复制命令', 'Copy command') }}</WlButton>
-        </div>
-      </div>
-
-      <p v-if="update.error" class="wl-field-error" role="alert">{{ update.error }}</p>
-    </template>
+    </Transition>
 
     <template #footer>
       <div class="wl-spread" style="width: 100%;">
-        <WlButton v-if="update.info?.releaseUrl" variant="text" size="sm" icon="external" :href="update.info.releaseUrl" target="_blank">
-          GitHub Release
+        <WlButton
+          variant="text"
+          size="sm"
+          icon="external"
+          :href="update.info?.releaseUrl || 'https://github.com/wasm-dev/wasmline-ui/releases'"
+          target="_blank"
+        >
+          GitHub Releases
         </WlButton>
-        <span v-else></span>
         <div class="wl-btn-row">
-          <template v-if="update.isDownloading || update.restarting">
+          <template v-if="update.dialogTab === 'latest' && (update.isDownloading || update.restarting)">
             <WlButton
               v-if="update.canCancelDownload"
               variant="danger"
@@ -258,19 +366,17 @@ const primaryActionLabel = computed(() => {
               {{ t('放到后台更新', 'Run in background') }}
             </WlButton>
           </template>
-          <template v-else>
+          <template v-else-if="update.dialogTab === 'latest' && update.canOnlineUpdate && update.info">
             <WlButton variant="outlined" @click="update.closeDialog">
               {{ t('稍后更新', 'Later') }}
             </WlButton>
-            <WlButton
-              v-if="update.canOnlineUpdate && update.info"
-              variant="primary"
-              icon="download"
-              @click="update.applyUpdate"
-            >
+            <WlButton variant="primary" icon="download" @click="update.applyUpdate">
               {{ primaryActionLabel }}
             </WlButton>
           </template>
+          <WlButton v-else variant="primary" @click="update.closeDialog">
+            {{ t('关闭', 'Close') }}
+          </WlButton>
         </div>
       </div>
     </template>

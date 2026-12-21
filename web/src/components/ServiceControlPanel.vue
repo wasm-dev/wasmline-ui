@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
-import { WlBadge, WlButton, WlErrorState, WlIcon, WlInput, WlKpiCard, WlNumberInput, WlSkeleton, WlTextTransition } from './ui'
+import { WlBadge, WlButton, WlErrorState, WlIcon, WlInput, WlKpiCard, WlNumberInput, WlSkeleton, WlSwitch, WlTextTransition } from './ui'
 import { api } from '../api/services'
 import type { DaemonAction, ServiceOverview } from '../api/types'
 import { useAsyncTask } from '../composables/useAsyncTask'
@@ -260,6 +260,21 @@ async function restartServerNow() {
   })
 }
 
+async function toggleAutostart(enabled: boolean) {
+  if (busy.value) return
+  const action: DaemonAction = enabled ? 'enable' : 'disable'
+  const res = await daemonTask.run(action)
+  if (res.ok) {
+    toast.show(
+      enabled
+        ? t('已开启开机/登录自启动', 'Autostart at login enabled')
+        : t('已关闭开机/登录自启动（当前服务继续运行）', 'Autostart disabled (current server remains running)'),
+    )
+    await load()
+    emit('updated')
+  }
+}
+
 async function runDaemonAction(action: DaemonAction) {
   if (busy.value) return
   const host = hostInput.value.trim() || service.value?.configuredHost || '127.0.0.1'
@@ -268,19 +283,29 @@ async function runDaemonAction(action: DaemonAction) {
 
   const meta: Record<DaemonAction, { title: string; message: string; confirmText: string; danger?: boolean }> = {
     install: {
-      title: t('安装后台用户服务', 'Install background user service'),
-      message: t(`将写入用户级服务单元并启用登录自启动（监听 ${host}:${port}）。`, `Installs the user service unit with login autostart on ${host}:${port}.`),
-      confirmText: t('安装服务', 'Install'),
+      title: t('安装后台用户服务并开启自启', 'Install background service & autostart'),
+      message: t(`将写入用户级服务单元并启用登录自启动（监听 ${host}:${port}）；若当前由前台运行则自动平滑移交端口给后台服务。`, `Installs the user service unit with login autostart on ${host}:${port}, seamlessly handing off the port if running in foreground.`),
+      confirmText: t('安装并启用', 'Install & enable'),
     },
     uninstall: {
-      title: t('卸载后台用户服务', 'Uninstall background user service'),
-      message: t('将停止并移除系统后台服务单元，取消开机/登录自启。如果当前页面由该服务提供，连接将断开。', 'Stops and removes the user service unit and disables autostart. Connection will drop if this instance is served by it.'),
-      confirmText: t('确认卸载', 'Uninstall'),
+      title: t('移除后台服务单元（保留当前运行）', 'Remove service unit (keep running)'),
+      message: t('将取消开机/登录自启并删除系统服务单元文件，不会强杀当前正在运行的 wasmline-ui 页面进程（如需停止请点击「停止服务」）。', 'Disables login autostart and removes the unit file without killing your active wasmline-ui session (use Stop to shut down).'),
+      confirmText: t('移除服务单元', 'Remove unit'),
       danger: true,
+    },
+    enable: {
+      title: t('开启自启动', 'Enable autostart'),
+      message: t('开启登录后自动启动 wasmline-ui 后台服务。', 'Enable starting wasmline-ui automatically at login.'),
+      confirmText: t('开启', 'Enable'),
+    },
+    disable: {
+      title: t('关闭自启动', 'Disable autostart'),
+      message: t('关闭登录后自动启动，不会停止当前运行的 wasmline-ui。', 'Disable autostart without stopping the running server.'),
+      confirmText: t('关闭', 'Disable'),
     },
     start: {
       title: t('启动后台用户服务', 'Start background user service'),
-      message: t('通过系统服务管理器启动已安装的 wasmline-ui 后台服务。', 'Starts the installed wasmline-ui user service.'),
+      message: t('通过系统服务管理器启动已安装的 wasmline-ui 后台服务；若当前前台进程占用同一端口将自动无感移交。', 'Starts the installed user service, seamlessly handing off the port if currently served from foreground.'),
       confirmText: t('启动', 'Start'),
     },
     stop: {
@@ -524,6 +549,15 @@ onBeforeUnmount(() => {
             <WlBadge v-if="service.daemon.runningUnderDaemon" variant="info">{{ t('当前由后台服务托管', 'Running under daemon') }}</WlBadge>
           </div>
         </div>
+
+        <WlSwitch
+          v-if="service.daemon.supported && service.daemon.installed"
+          :model-value="service.daemon.enabled"
+          :disabled="busy"
+          :label="t('开机 / 登录时自动启动（仅控制自启，不中断当前运行）', 'Start automatically at login (does not stop current server)')"
+          :description="t('关闭后下次登录不再自动拉起；卸载服务单元同样保留当前运行的 wasmline-ui。', 'Turning this off prevents auto-launch on next login while keeping your active session alive.')"
+          @update:model-value="toggleAutostart"
+        />
 
         <dl v-if="service.daemon.supported" class="wl-kv">
           <dt>{{ t('服务管理器', 'Service manager') }}</dt>

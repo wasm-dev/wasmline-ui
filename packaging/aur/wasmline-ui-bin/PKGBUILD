@@ -1,6 +1,6 @@
 # Maintainer: crowforkotlin <crowforkotlin@gmail.com>
 pkgname=wasmline-ui-bin
-pkgver=0.1.11
+pkgver=1.0.0
 pkgrel=1
 pkgdesc='AOT build, compatibility matrix and Wasm analysis platform for wasmline (prebuilt)'
 arch=('x86_64')

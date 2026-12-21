@@ -695,6 +695,24 @@
   font-size: var(--wl-text-xs);
 }
 
+.wl-history-scroll {
+  max-height: min(60vh, 540px);
+  gap: 16px;
+}
+
+.wl-history-entry {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid color-mix(in srgb, var(--wl-outline-variant) 58%, transparent);
+}
+
+.wl-history-entry:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
 .wl-update-progress-card {
   display: flex;
   flex-direction: column;

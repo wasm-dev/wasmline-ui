@@ -35,7 +35,7 @@ async fn every_registered_api_except_health_requires_the_token() {
     let routes = [
         ("GET", "/api/status"), ("GET", "/api/catalog"), ("POST", "/api/catalog/validate"),
         ("GET", "/api/profiles"), ("GET", "/api/compilers"), ("GET", "/api/compilers/downloads"),
-        ("POST", "/api/compilers/profile/install"), ("DELETE", "/api/compilers/profile"), ("GET", "/api/matrix"),
+        ("POST", "/api/compilers/profile/install"), ("POST", "/api/compilers/profile/cancel"), ("DELETE", "/api/compilers/profile"), ("GET", "/api/matrix"),
         ("GET", "/api/builds"), ("POST", "/api/builds"), ("GET", "/api/builds/id"),
         ("GET", "/api/builds/id/logs/stream"), ("POST", "/api/builds/id/cancel"), ("POST", "/api/builds/id/retry"),
         ("GET", "/api/artifacts"), ("GET", "/api/artifacts/digest"), ("DELETE", "/api/artifacts/digest"),
@@ -47,6 +47,7 @@ async fn every_registered_api_except_health_requires_the_token() {
         ("GET", "/api/service"), ("PUT", "/api/service/config"),
         ("POST", "/api/service/restart"), ("POST", "/api/service/daemon"),
         ("GET", "/api/maintenance/storage"), ("POST", "/api/maintenance/cleanup"),
+        ("GET", "/api/changelog"),
         ("GET", "/api/update/check"), ("POST", "/api/update/apply"),
         ("POST", "/api/update/start"), ("GET", "/api/update/progress"), ("POST", "/api/update/cancel"),
     ];
@@ -342,4 +343,18 @@ async fn service_endpoints_inspect_validate_and_persist_endpoint_config() {
         .unwrap();
     assert_eq!(bad_daemon.status(), StatusCode::BAD_REQUEST);
     let _ = std::fs::remove_dir_all(&temp);
+}
+
+#[tokio::test]
+async fn changelog_endpoint_returns_bundled_version_history() {
+    let app = router(test_state().await);
+    let resp = app
+        .oneshot(request("GET", "/api/changelog", Body::empty(), None, true))
+        .await
+        .unwrap();
+    assert_eq!(resp.status(), StatusCode::OK);
+    let body = json_body(resp).await;
+    let releases = body["releases"].as_array().unwrap();
+    assert!(releases.iter().any(|item| item["tagName"] == "v1.0.0"));
+    assert!(releases.iter().any(|item| item["tagName"] == "v0.1.0"));
 }

@@ -2,7 +2,7 @@ import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import { api } from '../api/services'
 import { errorMessage } from '../api/client'
-import type { UpdateCheckResult, UpdateTaskProgress } from '../api/types'
+import type { ChangelogEntry, UpdateCheckResult, UpdateTaskProgress } from '../api/types'
 import { useToastStore } from './toast'
 import { readStored, STORAGE_KEYS, writeStored } from '../utils/storage'
 import { t } from '../i18n'
@@ -20,9 +20,12 @@ export const useUpdateStore = defineStore('update', () => {
   const autoCheckEnabled = ref(readStored(STORAGE_KEYS.autoCheckUpdates, '1') !== '0')
   const checkIntervalSeconds = ref(loadIntervalSeconds())
   const mirror = ref(readStored(STORAGE_KEYS.updateMirror, ''))
-  const appVersion = ref(typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '0.1.11')
+  const appVersion = ref(typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '1.0.0')
   const info = ref<UpdateCheckResult | null>(null)
   const task = ref<UpdateTaskProgress | null>(null)
+  const history = ref<ChangelogEntry[]>([])
+  const historyLoading = ref(false)
+  const dialogTab = ref<'latest' | 'history'>('latest')
   const checking = ref(false)
   const applying = ref(false)
   const restarting = ref(false)
@@ -114,8 +117,30 @@ export const useUpdateStore = defineStore('update', () => {
     writeStored(STORAGE_KEYS.updateMirror, value.trim() || null)
   }
 
+  async function loadHistory(force = false) {
+    if (historyLoading.value) return
+    if (history.value.length && !force) return
+    historyLoading.value = true
+    try {
+      const res = await api.changelog()
+      history.value = res.releases || []
+    } catch {
+      // Non-fatal if history endpoint is unavailable in tests.
+    } finally {
+      historyLoading.value = false
+    }
+  }
+
   function openDialog() {
-    if (info.value || task.value) dialogOpen.value = true
+    dialogTab.value = info.value ? 'latest' : 'history'
+    dialogOpen.value = true
+    void loadHistory()
+  }
+
+  function openHistory() {
+    dialogTab.value = 'history'
+    dialogOpen.value = true
+    void loadHistory()
   }
 
   function closeDialog() {
@@ -304,6 +329,9 @@ export const useUpdateStore = defineStore('update', () => {
     appVersion,
     info,
     task,
+    history,
+    historyLoading,
+    dialogTab,
     checking,
     applying,
     restarting,
@@ -320,7 +348,9 @@ export const useUpdateStore = defineStore('update', () => {
     setAutoCheckEnabled,
     setCheckIntervalSeconds,
     setMirror,
+    loadHistory,
     openDialog,
+    openHistory,
     closeDialog,
     minimizeToBackground,
     checkUpdates,

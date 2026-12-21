@@ -6,6 +6,8 @@ use self::archive::extract_archive;
 use crate::storage::sha256_file;
 
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Arc;
 
 use anyhow::{anyhow, bail, Context, Result};
 use futures_util::StreamExt;
@@ -56,7 +58,9 @@ pub async fn ensure_compiler(
     if is_installed(config, asset) {
         let digest = sha256_file(&executable).with_context(|| format!("hashing {}", executable.display()))?;
         if digest.eq_ignore_ascii_case(&asset.executable_sha256) {
-            verify_compiler(&executable, expected_version_for_asset(state, asset))?;
+            if asset.build_host == config.build_host {
+                verify_compiler(&executable, expected_version_for_asset(state, asset))?;
+            }
             return Ok(executable);
         }
     }
@@ -75,7 +79,9 @@ pub async fn ensure_compiler(
         );
     }
     install_compiler(state, asset).await?;
-    verify_compiler(&executable, expected_version_for_asset(state, asset))?;
+    if asset.build_host == config.build_host {
+        verify_compiler(&executable, expected_version_for_asset(state, asset))?;
+    }
     Ok(executable)
 }
 
@@ -95,6 +101,36 @@ fn expected_version_for_asset<'a>(state: &'a AppState, asset: &CompilerAsset) ->
         .unwrap_or("")
 }
 
+fn profile_id_for_asset(state: &AppState, asset: &CompilerAsset) -> String {
+    state
+        .lock
+        .profile_compiler_bindings
+        .iter()
+        .find(|binding| {
+            binding.compiler_archive_sha256 == asset.archive_sha256
+                && binding.build_host == asset.build_host
+        })
+        .map(|binding| binding.profile_id.clone())
+        .unwrap_or_default()
+}
+
+pub async fn cancel_compiler_download(state: &AppState, profile_id: &str, build_host: &str) -> bool {
+    let key = format!("{profile_id}:{build_host}");
+    let flag = state.compiler_cancels.lock().await.get(&key).cloned();
+    if let Some(flag) = flag {
+        flag.store(true, Ordering::SeqCst);
+        let mut downloads = state.compiler_downloads.lock().await;
+        for entry in downloads.values_mut() {
+            if entry.profile_id == profile_id && entry.build_host == build_host {
+                entry.status = "cancelled".into();
+                entry.speed_bytes_per_sec = 0;
+            }
+        }
+        return true;
+    }
+    false
+}
+
 pub async fn install_compiler(state: &AppState, asset: &CompilerAsset) -> Result<PathBuf> {
     let config = &state.config;
     if config.offline {
@@ -110,6 +146,15 @@ pub async fn install_compiler(state: &AppState, asset: &CompilerAsset) -> Result
     let archive_path = parent.join(format!(".download-{temp_suffix}.tmp"));
     let staging = parent.join(format!(".install-{temp_suffix}"));
 
+    let profile_id = profile_id_for_asset(state, asset);
+    let cancel_key = format!("{profile_id}:{}", asset.build_host);
+    let cancel_flag = Arc::new(AtomicBool::new(false));
+    state
+        .compiler_cancels
+        .lock()
+        .await
+        .insert(cancel_key.clone(), cancel_flag.clone());
+
     let dl_key = format!("{}:{}", asset.archive_sha256, asset.build_host);
     {
         let mut downloads = state.compiler_downloads.lock().await;
@@ -117,8 +162,10 @@ pub async fn install_compiler(state: &AppState, asset: &CompilerAsset) -> Result
             dl_key.clone(),
             CompilerDownloadProgress {
                 key: dl_key.clone(),
+                profile_id: profile_id.clone(),
                 archive_name: asset.archive_name.clone(),
                 build_host: asset.build_host.clone(),
+                cache_dir: destination.display().to_string(),
                 status: "downloading".into(),
                 downloaded_bytes: 0,
                 total_bytes: asset.archive_size,
@@ -133,6 +180,9 @@ pub async fn install_compiler(state: &AppState, asset: &CompilerAsset) -> Result
         let mut response = None;
         let mut last_error = None;
         for url in &asset.download_urls {
+            if cancel_flag.load(Ordering::SeqCst) {
+                bail!("compiler download cancelled by user");
+            }
             let mut request = state.http.get(url);
             if let Some(token) = &config.github_token {
                 request = request.bearer_auth(token);
@@ -159,6 +209,9 @@ pub async fn install_compiler(state: &AppState, asset: &CompilerAsset) -> Result
         let mut smoothed_speed: f64 = 0.0;
 
         while let Some(chunk) = stream.next().await {
+            if cancel_flag.load(Ordering::SeqCst) {
+                bail!("compiler download cancelled by user");
+            }
             let chunk = chunk.context("reading compiler archive")?;
             bytes.extend_from_slice(&chunk);
             if bytes.len() > 256 * 1024 * 1024 {
@@ -189,6 +242,10 @@ pub async fn install_compiler(state: &AppState, asset: &CompilerAsset) -> Result
                     entry.percent = pct;
                 }
             }
+        }
+
+        if cancel_flag.load(Ordering::SeqCst) {
+            bail!("compiler download cancelled by user");
         }
 
         if let Some(entry) = state.compiler_downloads.lock().await.get_mut(&dl_key) {
@@ -242,9 +299,14 @@ pub async fn install_compiler(state: &AppState, asset: &CompilerAsset) -> Result
             perms.set_mode(0o755);
             std::fs::set_permissions(&staged_executable, perms)?;
         }
-        let expected_version = expected_version_for_asset(state, asset).to_string();
-        if !expected_version.is_empty() {
-            verify_compiler(&staged_executable, &expected_version)?;
+        // Only execute `wasmtime --version` when the downloaded compiler matches this server's native buildHost.
+        // Cross-host cached archives (e.g. aarch64-linux or x86_64-windows on x86_64-linux) are verified
+        // cryptographically via archive + executable SHA-256 without executing foreign-architecture binaries.
+        if asset.build_host == config.build_host {
+            let expected_version = expected_version_for_asset(state, asset).to_string();
+            if !expected_version.is_empty() {
+                verify_compiler(&staged_executable, &expected_version)?;
+            }
         }
         if destination.exists() {
             std::fs::remove_dir_all(&destination).ok();
@@ -255,6 +317,9 @@ pub async fn install_compiler(state: &AppState, asset: &CompilerAsset) -> Result
     }
     .await;
 
+    state.compiler_cancels.lock().await.remove(&cancel_key);
+    let was_cancelled = cancel_flag.load(Ordering::SeqCst);
+
     {
         let mut downloads = state.compiler_downloads.lock().await;
         if let Some(entry) = downloads.get_mut(&dl_key) {
@@ -263,6 +328,10 @@ pub async fn install_compiler(state: &AppState, asset: &CompilerAsset) -> Result
                 Ok(()) => {
                     entry.status = "completed".into();
                     entry.percent = 100.0;
+                }
+                Err(error) if was_cancelled => {
+                    entry.status = "cancelled".into();
+                    entry.error = Some(format!("{error:#}"));
                 }
                 Err(error) => {
                     entry.status = "failed".into();

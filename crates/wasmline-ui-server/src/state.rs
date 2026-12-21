@@ -60,8 +60,10 @@ impl Default for UpdateTaskProgress {
 #[serde(rename_all = "camelCase")]
 pub struct CompilerDownloadProgress {
     pub key: String,
+    pub profile_id: String,
     pub archive_name: String,
     pub build_host: String,
+    pub cache_dir: String,
     pub status: String,
     pub downloaded_bytes: u64,
     pub total_bytes: u64,
@@ -90,6 +92,7 @@ pub struct AppState {
     pub update_progress: Arc<Mutex<UpdateTaskProgress>>,
     pub update_cancel: Arc<AtomicBool>,
     pub compiler_downloads: Arc<Mutex<HashMap<String, CompilerDownloadProgress>>>,
+    pub compiler_cancels: Arc<Mutex<HashMap<String, Arc<AtomicBool>>>>,
     pub started_at: DateTime<Utc>,
 }
 
@@ -124,6 +127,7 @@ impl AppState {
             update_progress: Arc::new(Mutex::new(UpdateTaskProgress::default())),
             update_cancel: Arc::new(AtomicBool::new(false)),
             compiler_downloads: Arc::new(Mutex::new(HashMap::new())),
+            compiler_cancels: Arc::new(Mutex::new(HashMap::new())),
             started_at: Utc::now(),
         })
     }
@@ -166,6 +170,7 @@ pub(crate) async fn test_state() -> AppState {
         update_progress: Arc::new(Mutex::new(UpdateTaskProgress::default())),
         update_cancel: Arc::new(AtomicBool::new(false)),
         compiler_downloads: Arc::new(Mutex::new(HashMap::new())),
+        compiler_cancels: Arc::new(Mutex::new(HashMap::new())),
         started_at: Utc::now(),
     }
 }

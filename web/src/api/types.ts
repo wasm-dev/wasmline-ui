@@ -83,8 +83,10 @@ export interface CompilerList {
 
 export interface CompilerDownloadProgress {
   key: string
+  profileId: string
   archiveName: string
   buildHost: string
+  cacheDir: string
   status: string
   downloadedBytes: number
   totalBytes: number
@@ -456,7 +458,18 @@ export interface ServiceRestartResult {
   targetUrl: string
 }
 
-export type DaemonAction = 'install' | 'uninstall' | 'start' | 'stop' | 'restart'
+export type DaemonAction = 'install' | 'uninstall' | 'enable' | 'disable' | 'start' | 'stop' | 'restart'
+
+export interface ChangelogEntry {
+  tagName: string
+  version: string
+  body: string
+}
+
+export interface ChangelogHistoryResponse {
+  currentVersion: string
+  releases: ChangelogEntry[]
+}
 
 export interface DaemonControlRequest {
   action: DaemonAction

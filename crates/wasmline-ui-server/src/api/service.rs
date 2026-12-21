@@ -263,32 +263,38 @@ pub async fn service_daemon(
                 "daemon": updated,
             })))
         }
+        "enable" => {
+            daemon::set_autostart(true).map_err(|error| ApiError::bad_request(format!("{error:#}")))?;
+            Ok(Json(json!({
+                "ok": true,
+                "action": "enable",
+                "restarting": false,
+                "message": "Autostart at login enabled.",
+                "daemon": daemon::inspect_status(),
+            })))
+        }
+        "disable" => {
+            daemon::set_autostart(false).map_err(|error| ApiError::bad_request(format!("{error:#}")))?;
+            Ok(Json(json!({
+                "ok": true,
+                "action": "disable",
+                "restarting": false,
+                "message": "Autostart at login disabled; current server keeps running.",
+                "daemon": daemon::inspect_status(),
+            })))
+        }
         "uninstall" => {
-            if current.running_under_daemon {
-                // Defer stop/disable until HTTP response finishes flushing.
-                tokio::spawn(async move {
-                    tokio::time::sleep(std::time::Duration::from_millis(320)).await;
-                    let _ = daemon::uninstall_service();
-                });
-                Ok(Json(json!({
-                    "ok": true,
-                    "action": "uninstall",
-                    "restarting": false,
-                    "stopping": true,
-                    "message": "Scheduled removal of the active user service; server will stop shortly.",
-                    "daemon": current,
-                })))
-            } else {
-                daemon::uninstall_service()
-                    .map_err(|error| ApiError::bad_request(format!("{error:#}")))?;
-                Ok(Json(json!({
-                    "ok": true,
-                    "action": "uninstall",
-                    "restarting": false,
-                    "message": "User service removed.",
-                    "daemon": daemon::inspect_status(),
-                })))
-            }
+            // Keep the active wasmline-ui process alive when removing autostart/service unit from Web UI.
+            daemon::uninstall_service_keep_running()
+                .map_err(|error| ApiError::bad_request(format!("{error:#}")))?;
+            Ok(Json(json!({
+                "ok": true,
+                "action": "uninstall",
+                "restarting": false,
+                "stopping": false,
+                "message": "Removed background service unit and disabled autostart. The current wasmline-ui session remains running.",
+                "daemon": daemon::inspect_status(),
+            })))
         }
         "start" => {
             if !current.running_under_daemon && target_host == state.config.host && target_port == state.config.port {
@@ -371,7 +377,7 @@ pub async fn service_daemon(
             }
         }
         other => Err(ApiError::bad_request(format!(
-            "unsupported daemon action '{other}'; expected install, uninstall, start, stop, or restart"
+            "unsupported daemon action '{other}'; expected install, uninstall, enable, disable, start, stop, or restart"
         ))),
     }
 }

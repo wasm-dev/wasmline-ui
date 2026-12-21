@@ -1,9 +1,9 @@
 import { deleteJson, downloadBlob, getJson, postJson, putJson, uploadForm } from './client'
 import type {
-  AnalysisReport, ApplyUpdateResult, Artifact, BuildJob, BuildRequest, CatalogResponse, CleanupResult,
-  CleanupTarget, CompilerAsset, CompilerDownloadProgress, CompilerList, DaemonControlRequest, DaemonControlResult, GitHubResult,
-  HealthInfo, ManifestInspection, ManifestInspectResponse, ManifestPackage, MatrixEntry,
-  ServiceConfigUpdateRequest, ServiceConfigUpdateResult, ServiceOverview, ServiceRestartResult,
+  AnalysisReport, ApplyUpdateResult, Artifact, BuildJob, BuildRequest, CatalogResponse, ChangelogHistoryResponse,
+  CleanupResult, CleanupTarget, CompilerAsset, CompilerDownloadProgress, CompilerList, DaemonControlRequest,
+  DaemonControlResult, GitHubResult, HealthInfo, ManifestInspection, ManifestInspectResponse, ManifestPackage,
+  MatrixEntry, ServiceConfigUpdateRequest, ServiceConfigUpdateResult, ServiceOverview, ServiceRestartResult,
   ServiceStatus, SettingsResponse, SignedManifest, SignManifestRequest, StorageOverview, UiPreferences,
   UpdateCheckResult, UpdateTaskProgress,
 } from './types'
@@ -52,6 +52,9 @@ export const api = {
     install: (asset: Pick<CompilerAsset, 'profileId' | 'buildHost'>, signal?: AbortSignal) => postJson(
       query(`/api/compilers/${segment(asset.profileId)}/install`, { buildHost: asset.buildHost }), undefined, { signal },
     ),
+    cancel: (asset: Pick<CompilerAsset, 'profileId' | 'buildHost'>, signal?: AbortSignal) => postJson<{ ok: boolean; cancelled: boolean }>(
+      query(`/api/compilers/${segment(asset.profileId)}/cancel`, { buildHost: asset.buildHost }), undefined, { signal },
+    ),
     remove: (asset: Pick<CompilerAsset, 'profileId' | 'buildHost'>, signal?: AbortSignal) => deleteJson(
       query(`/api/compilers/${segment(asset.profileId)}`, { buildHost: asset.buildHost }), { signal },
     ),
@@ -85,6 +88,7 @@ export const api = {
     cleanup: (targets: CleanupTarget[], signal?: AbortSignal) => postJson<CleanupResult>('/api/maintenance/cleanup', { targets }, { signal }),
   },
   health: (signal?: AbortSignal) => getJson<HealthInfo>('/api/health', { signal }),
+  changelog: (signal?: AbortSignal) => getJson<ChangelogHistoryResponse>('/api/changelog', { signal }),
   update: {
     check: (mirror?: string, signal?: AbortSignal) => getJson<UpdateCheckResult>(query('/api/update/check', { mirror }), { signal }),
     apply: (payload: { mirror?: string; force?: boolean; installToUser?: boolean }, signal?: AbortSignal) => postJson<ApplyUpdateResult>('/api/update/apply', payload, { signal }),
