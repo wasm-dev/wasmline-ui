@@ -15,13 +15,13 @@ wasmline-ui 是 wasmline 的 AOT 构建、兼容矩阵、`manifest.wlm` 检查�
 ```bash
 # Linux x86_64
 curl -fL -o wasmline-ui.tar.gz \
-  https://github.com/wasm-dev/wasmline-ui/releases/latest/download/wasmline-ui-v0.1.9-x86_64-unknown-linux-gnu.tar.gz
+  https://github.com/wasm-dev/wasmline-ui/releases/latest/download/wasmline-ui-v0.1.10-x86_64-unknown-linux-gnu.tar.gz
 tar -xzf wasmline-ui.tar.gz wasmline-ui
 chmod +x wasmline-ui
 ./wasmline-ui web --addr 127.0.0.1:3475 --no-open
 ```
 
-macOS 使用 `wasmline-ui-v0.1.9-aarch64-apple-darwin.tar.gz` / `wasmline-ui-v0.1.9-x86_64-apple-darwin.tar.gz`，Windows 使用 `wasmline-ui-v0.1.9-x86_64-pc-windows-msvc.zip`。也可以先 `mv wasmline-ui ~/.local/bin/` 安装到 PATH。仓库为 private 时需要先登录有权限的 GitHub 账号或用 `gh release download`。
+macOS 使用 `wasmline-ui-v0.1.10-aarch64-apple-darwin.tar.gz` / `wasmline-ui-v0.1.10-x86_64-apple-darwin.tar.gz`，Windows 使用 `wasmline-ui-v0.1.10-x86_64-pc-windows-msvc.zip`。也可以先 `mv wasmline-ui ~/.local/bin/` 安装到 PATH。仓库为 private 时需要先登录有权限的 GitHub 账号或用 `gh release download`。
 
 二进制内嵌前端和 API，默认监听 `http://127.0.0.1:3475/`（若 3475 已被占用会自动回退到 `3476–3480`、`8787` 或系统空闲端口）；`wasmline-ui web` 默认自动打开浏览器。
 

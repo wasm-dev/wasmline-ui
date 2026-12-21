@@ -3,10 +3,12 @@ use std::sync::atomic::Ordering;
 
 use axum::extract::{Query, State};
 use axum::Json;
+use chrono::Utc;
 use serde::Deserialize;
+use serde_json::{json, Value};
 
 use crate::daemon;
-use crate::state::AppState;
+use crate::state::{AppState, UpdateTaskProgress};
 use crate::update::{self, ApplyUpdateResult, UpdateCheckResult};
 use super::error::{ApiError, ApiResult};
 
@@ -24,6 +26,45 @@ pub struct UpdateApplyRequest {
     pub force: bool,
     #[serde(default)]
     pub install_to_user: bool,
+}
+
+fn should_install_to_user(requested: bool) -> bool {
+    let current_writable = std::env::current_exe()
+        .ok()
+        .and_then(|exe| exe.canonicalize().ok().or(Some(exe)))
+        .and_then(|exe| exe.parent().map(update::is_dir_writable))
+        .unwrap_or(false);
+    requested || (!current_writable && update::user_install_path().is_some())
+}
+
+fn schedule_restart_into(state: AppState, installed_path: PathBuf) -> bool {
+    let daemon_status = daemon::inspect_status();
+    let daemon_synced = daemon::sync_unit_if_installed_with_exe(
+        &state.config.host,
+        state.config.port,
+        &state.config.wasmline_home,
+        Some(&installed_path),
+    )
+    .unwrap_or(false);
+    let restart_via_daemon = daemon_status.running_under_daemon && daemon_synced;
+
+    tokio::spawn(async move {
+        tokio::time::sleep(std::time::Duration::from_millis(350)).await;
+        if restart_via_daemon {
+            if let Err(error) = daemon::restart_service() {
+                tracing::error!(?error, "daemon restart after update failed; falling back to exec");
+                *state.restart_executable.lock().await = Some(installed_path);
+                state.restart_requested.store(true, Ordering::SeqCst);
+                state.shutdown_notify.notify_one();
+            }
+        } else {
+            *state.restart_executable.lock().await = Some(installed_path);
+            state.restart_requested.store(true, Ordering::SeqCst);
+            state.shutdown_notify.notify_one();
+        }
+    });
+
+    restart_via_daemon
 }
 
 pub async fn update_check(
@@ -45,6 +86,116 @@ pub async fn update_check(
     Ok(Json(result))
 }
 
+pub async fn update_progress(State(state): State<AppState>) -> ApiResult<Json<UpdateTaskProgress>> {
+    let snapshot = state.update_progress.lock().await.clone();
+    Ok(Json(snapshot))
+}
+
+pub async fn update_cancel(State(state): State<AppState>) -> ApiResult<Json<Value>> {
+    state.update_cancel.store(true, Ordering::SeqCst);
+    let mut guard = state.update_progress.lock().await;
+    if matches!(guard.status.as_str(), "downloading" | "verifying" | "starting") {
+        guard.status = "cancelled".into();
+        guard.speed_bytes_per_sec = 0;
+        guard.message = "Update download cancelled".into();
+    }
+    Ok(Json(json!({ "ok": true, "task": guard.clone() })))
+}
+
+pub async fn update_start(
+    State(state): State<AppState>,
+    Json(request): Json<UpdateApplyRequest>,
+) -> ApiResult<Json<Value>> {
+    if state.config.offline {
+        return Err(ApiError::bad_request(
+            "offline mode is enabled; remote updates are disabled",
+        ));
+    }
+
+    {
+        let current = state.update_progress.lock().await;
+        if matches!(current.status.as_str(), "starting" | "downloading" | "verifying" | "installing" | "restarting") {
+            return Ok(Json(json!({ "ok": true, "task": current.clone() })));
+        }
+    }
+
+    let install_to_user = should_install_to_user(request.install_to_user);
+    state.update_cancel.store(false, Ordering::SeqCst);
+
+    let task = UpdateTaskProgress {
+        id: uuid::Uuid::new_v4().to_string(),
+        status: "starting".into(),
+        version: String::new(),
+        asset_name: String::new(),
+        downloaded_bytes: 0,
+        total_bytes: None,
+        speed_bytes_per_sec: 0,
+        percent: Some(0.0),
+        message: "Preparing update download…".into(),
+        error: None,
+        install_path: None,
+        started_at: Some(Utc::now().to_rfc3339()),
+    };
+    *state.update_progress.lock().await = task.clone();
+
+    let bg_state = state.clone();
+    let mirror = request.mirror.clone();
+    let force = request.force;
+    tokio::spawn(async move {
+        let outcome = update::download_and_install_with_progress(
+            &bg_state.http,
+            bg_state.config.github_token.as_deref(),
+            mirror.as_deref(),
+            force,
+            None,
+            install_to_user,
+            Some(bg_state.update_progress.clone()),
+            Some(bg_state.update_cancel.clone()),
+        )
+        .await;
+
+        match outcome {
+            Ok(result) if result.updated => {
+                let installed_path = PathBuf::from(&result.install_path);
+                {
+                    let mut guard = bg_state.update_progress.lock().await;
+                    guard.status = "restarting".into();
+                    guard.version = result.new_version.clone();
+                    guard.install_path = Some(result.install_path.clone());
+                    guard.percent = Some(100.0);
+                    guard.speed_bytes_per_sec = 0;
+                    guard.message = format!("Installed v{}; restarting server…", result.new_version);
+                }
+                schedule_restart_into(bg_state.clone(), installed_path);
+            }
+            Ok(result) => {
+                let mut guard = bg_state.update_progress.lock().await;
+                guard.status = "completed".into();
+                guard.version = result.new_version;
+                guard.percent = Some(100.0);
+                guard.speed_bytes_per_sec = 0;
+                guard.message = result.message;
+            }
+            Err(error) => {
+                let cancelled = bg_state.update_cancel.load(Ordering::SeqCst);
+                let mut guard = bg_state.update_progress.lock().await;
+                guard.speed_bytes_per_sec = 0;
+                if cancelled {
+                    guard.status = "cancelled".into();
+                    guard.message = "Update download cancelled".into();
+                    guard.error = None;
+                } else {
+                    guard.status = "failed".into();
+                    guard.error = Some(format!("{error:#}"));
+                    guard.message = format!("{error:#}");
+                }
+            }
+        }
+    });
+
+    Ok(Json(json!({ "ok": true, "task": task })))
+}
+
 pub async fn update_apply(
     State(state): State<AppState>,
     Json(request): Json<UpdateApplyRequest>,
@@ -55,15 +206,7 @@ pub async fn update_apply(
         ));
     }
 
-    // Automatically migrate to user-writable ~/.local/bin/wasmline-ui when running from a
-    // read-only system path (e.g. /usr/bin/wasmline-ui), so Web UI one-click update always works.
-    let current_writable = std::env::current_exe()
-        .ok()
-        .and_then(|exe| exe.canonicalize().ok().or(Some(exe)))
-        .and_then(|exe| exe.parent().map(update::is_dir_writable))
-        .unwrap_or(false);
-    let install_to_user = request.install_to_user || (!current_writable && update::user_install_path().is_some());
-
+    let install_to_user = should_install_to_user(request.install_to_user);
     let mut result = update::download_and_install(
         &state.http,
         state.config.github_token.as_deref(),
@@ -77,34 +220,9 @@ pub async fn update_apply(
 
     if result.updated {
         let installed_path = PathBuf::from(&result.install_path);
-        let daemon_status = daemon::inspect_status();
-        let daemon_synced = daemon::sync_unit_if_installed_with_exe(
-            &state.config.host,
-            state.config.port,
-            &state.config.wasmline_home,
-            Some(&installed_path),
-        )
-        .unwrap_or(false);
-        let restart_via_daemon = daemon_status.running_under_daemon && daemon_synced;
+        let restarted_service = schedule_restart_into(state.clone(), installed_path);
         result.restarting = true;
-        result.restarted_service = restart_via_daemon;
-
-        let restart_state = state.clone();
-        tokio::spawn(async move {
-            tokio::time::sleep(std::time::Duration::from_millis(350)).await;
-            if restart_via_daemon {
-                if let Err(error) = daemon::restart_service() {
-                    tracing::error!(?error, "daemon restart after update failed; falling back to exec");
-                    *restart_state.restart_executable.lock().await = Some(installed_path);
-                    restart_state.restart_requested.store(true, Ordering::SeqCst);
-                    restart_state.shutdown_notify.notify_one();
-                }
-            } else {
-                *restart_state.restart_executable.lock().await = Some(installed_path);
-                restart_state.restart_requested.store(true, Ordering::SeqCst);
-                restart_state.shutdown_notify.notify_one();
-            }
-        });
+        result.restarted_service = restarted_service;
     }
     Ok(Json(result))
 }

@@ -6,6 +6,7 @@ import { api } from '../api/services'
 import { useAsyncTask } from '../composables/useAsyncTask'
 import { setCachedAnalysis } from '../stores/analysisCache'
 import { useConfirm } from '../stores/confirm'
+import { useDownloadsStore } from '../stores/downloads'
 import { useToastStore } from '../stores/toast'
 import { artifactFilename, formatVariant } from '../utils/build'
 import { formatBytes, formatTime, shortHash, triggerDownload } from '../utils/format'
@@ -13,6 +14,7 @@ import { t } from '../i18n'
 
 const router = useRouter()
 const toast = useToastStore()
+const downloads = useDownloadsStore()
 const { confirm } = useConfirm()
 const resource = useAsyncTask((signal) => api.artifacts.list(signal))
 const analysis = useAsyncTask((signal, sha: string) => api.artifacts.analyze(sha, signal))
@@ -42,8 +44,16 @@ function resetFilters() { formatFilter.value = 'ALL'; backendFilter.value = 'ALL
 async function downloadArtifact(sha: string, format: string) {
   if (pending.value) return
   busySha.value = sha
+  const filename = artifactFilename(sha, format)
+  const dlId = downloads.begin({ kind: 'artifact', name: filename, detail: format })
   const result = await download.run(sha)
-  if (result.ok) { triggerDownload(result.value, artifactFilename(sha, format)); toast.show(t('已开始下载产物', 'Started downloading artifact')) }
+  if (result.ok) {
+    downloads.finish(dlId, { sizeBytes: result.value.size })
+    triggerDownload(result.value, filename)
+    toast.show(t('已开始下载产物', 'Started downloading artifact'))
+  } else {
+    downloads.fail(dlId, download.error.value || undefined)
+  }
   busySha.value = ''
 }
 async function analyzeArtifact(sha: string) {

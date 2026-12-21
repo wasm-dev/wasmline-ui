@@ -1,12 +1,15 @@
 use std::path::{Path, PathBuf};
 use std::process::Command as ProcessCommand;
-use std::sync::{Mutex, OnceLock};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex, OnceLock};
 
 use anyhow::{anyhow, bail, Context, Result};
+use futures_util::StreamExt;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
 use crate::config::{UpdateAction, UpdateArgs};
+use crate::state::UpdateTaskProgress;
 
 pub const DEFAULT_UPDATE_REPO: &str = "wasm-dev/wasmline-ui";
 pub const CURRENT_VERSION: &str = env!("CARGO_PKG_VERSION");
@@ -465,6 +468,29 @@ pub async fn download_and_install(
     target_path_override: Option<PathBuf>,
     install_to_user: bool,
 ) -> Result<ApplyUpdateResult> {
+    download_and_install_with_progress(
+        http,
+        github_token,
+        mirror,
+        force,
+        target_path_override,
+        install_to_user,
+        None,
+        None,
+    )
+    .await
+}
+
+pub async fn download_and_install_with_progress(
+    http: &reqwest::Client,
+    github_token: Option<&str>,
+    mirror: Option<&str>,
+    force: bool,
+    target_path_override: Option<PathBuf>,
+    install_to_user: bool,
+    progress_slot: Option<Arc<tokio::sync::Mutex<UpdateTaskProgress>>>,
+    cancel_flag: Option<Arc<AtomicBool>>,
+) -> Result<ApplyUpdateResult> {
     let info = check_latest(http, github_token, mirror).await?;
     let target_path = if let Some(explicit) = target_path_override {
         explicit
@@ -506,6 +532,19 @@ pub async fn download_and_install(
         );
     }
 
+    if let Some(slot) = &progress_slot {
+        let mut guard = slot.lock().await;
+        guard.status = "downloading".into();
+        guard.version = info.latest_version.clone();
+        guard.asset_name = info.asset_name.clone();
+        guard.total_bytes = info.asset_size;
+        guard.downloaded_bytes = 0;
+        guard.speed_bytes_per_sec = 0;
+        guard.percent = Some(0.0);
+        guard.install_path = Some(target_path.to_string_lossy().to_string());
+        guard.message = format!("Downloading {}", info.asset_name);
+    }
+
     let (_, ext) = current_target()?;
     let download_response = http
         .get(&info.download_url)
@@ -519,12 +558,62 @@ pub async fn download_and_install(
             download_response.status()
         );
     }
-    let archive_bytes = download_response
-        .bytes()
-        .await
-        .context("failed to read downloaded release archive")?;
+
+    let total_bytes = download_response.content_length().or(info.asset_size);
+    let mut archive_bytes = Vec::with_capacity(total_bytes.unwrap_or(0).min(64 * 1024 * 1024) as usize);
+    let mut stream = download_response.bytes_stream();
+    let started_dl = std::time::Instant::now();
+    let mut last_tick = started_dl;
+    let mut bytes_since_tick: u64 = 0;
+    let mut smoothed_speed: f64 = 0.0;
+
+    while let Some(chunk) = stream.next().await {
+        if cancel_flag
+            .as_ref()
+            .map(|flag| flag.load(Ordering::SeqCst))
+            .unwrap_or(false)
+        {
+            bail!("update download cancelled by user");
+        }
+        let chunk = chunk.context("failed while streaming release archive")?;
+        archive_bytes.extend_from_slice(&chunk);
+        bytes_since_tick += chunk.len() as u64;
+
+        let now = std::time::Instant::now();
+        let dt = now.duration_since(last_tick).as_secs_f64();
+        if dt >= 0.12 || total_bytes.map(|total| archive_bytes.len() as u64 >= total).unwrap_or(false) {
+            let instant_speed = if dt > 0.001 { bytes_since_tick as f64 / dt } else { 0.0 };
+            smoothed_speed = if smoothed_speed <= 0.0 {
+                instant_speed
+            } else {
+                smoothed_speed * 0.65 + instant_speed * 0.35
+            };
+            last_tick = now;
+            bytes_since_tick = 0;
+            if let Some(slot) = &progress_slot {
+                let downloaded = archive_bytes.len() as u64;
+                let pct = total_bytes.filter(|&t| t > 0).map(|t| ((downloaded as f64 / t as f64) * 100.0).min(100.0));
+                let mut guard = slot.lock().await;
+                guard.downloaded_bytes = downloaded;
+                guard.total_bytes = total_bytes;
+                guard.speed_bytes_per_sec = smoothed_speed.round().max(0.0) as u64;
+                guard.percent = pct;
+            }
+        }
+    }
+
     if archive_bytes.is_empty() {
         bail!("downloaded release archive is empty");
+    }
+
+    if let Some(slot) = &progress_slot {
+        let mut guard = slot.lock().await;
+        guard.status = "verifying".into();
+        guard.downloaded_bytes = archive_bytes.len() as u64;
+        guard.total_bytes = total_bytes.or(Some(archive_bytes.len() as u64));
+        guard.percent = Some(100.0);
+        guard.speed_bytes_per_sec = 0;
+        guard.message = "Verifying SHA-256 checksum…".into();
     }
 
     let actual_sha256 = hex::encode(Sha256::digest(&archive_bytes));
@@ -551,6 +640,20 @@ pub async fn download_and_install(
             );
         }
         checksum_verified = true;
+    }
+
+    if cancel_flag
+        .as_ref()
+        .map(|flag| flag.load(Ordering::SeqCst))
+        .unwrap_or(false)
+    {
+        bail!("update download cancelled by user");
+    }
+
+    if let Some(slot) = &progress_slot {
+        let mut guard = slot.lock().await;
+        guard.status = "installing".into();
+        guard.message = format!("Installing to {}…", target_path.display());
     }
 
     let work_id = uuid::Uuid::new_v4();

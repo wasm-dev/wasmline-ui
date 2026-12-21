@@ -1,10 +1,12 @@
 import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it } from 'vitest'
+import { setLocale } from '../i18n'
 import { useConfirm, useConfirmStore } from './confirm'
 
 describe('confirm store', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
+    setLocale('zh')
   })
 
   it('resolves true on accept and false on cancel', async () => {

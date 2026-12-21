@@ -31,7 +31,7 @@ function onClick() {
   >
     <span class="wl-check-card-box" aria-hidden="true">
       <span class="wl-check-card-icon">
-        <WlIcon name="check" :size="11" :stroke-width="3.2" />
+        <WlIcon name="check" :size="11" :stroke-width="2.5" />
       </span>
     </span>
     <span class="wl-check-card-body">

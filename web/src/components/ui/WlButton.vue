@@ -17,7 +17,7 @@ const props = withDefaults(defineProps<{
   minLoadingMs?: number
   type?: 'button' | 'submit' | 'reset'; to?: string; href?: string; target?: string; rel?: string
   ariaLabel?: string; title?: string
-}>(), { variant: 'outlined', size: 'md', loading: false, disabled: false, block: false, minLoadingMs: 360, type: 'button' })
+}>(), { variant: 'outlined', size: 'md', loading: false, disabled: false, block: false, minLoadingMs: 720, type: 'button' })
 
 const rootRef = ref<HTMLElement | { $el: HTMLElement } | null>(null)
 const minWidth = ref<number>()

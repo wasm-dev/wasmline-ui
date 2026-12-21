@@ -59,6 +59,9 @@ pub fn router(state: AppState) -> Router {
         .route("/api/maintenance/cleanup", post(maintenance::cleanup))
         .route("/api/update/check", get(update::update_check))
         .route("/api/update/apply", post(update::update_apply))
+        .route("/api/update/start", post(update::update_start))
+        .route("/api/update/progress", get(update::update_progress))
+        .route("/api/update/cancel", post(update::update_cancel))
         .route_layer(middleware::from_fn_with_state(
             state.clone(),
             auth::auth_middleware,

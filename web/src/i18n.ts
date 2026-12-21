@@ -21,7 +21,32 @@ interface TextSnapshot {
   style: CSSStyleDeclaration
 }
 
-export const locale = ref<Locale>(readStored(STORAGE_KEYS.locale) === 'en' ? 'en' : 'zh')
+export function detectSystemLocale(languages?: readonly string[]): Locale {
+  const candidates: string[] = []
+  if (Array.isArray(languages)) {
+    candidates.push(...languages)
+  } else if (typeof navigator !== 'undefined') {
+    if (Array.isArray(navigator.languages)) candidates.push(...navigator.languages)
+    if (navigator.language) candidates.push(navigator.language)
+  }
+  const normalized = candidates.map((item) => String(item || '').trim().toLowerCase()).filter(Boolean)
+  if (normalized.length) {
+    return normalized[0].startsWith('zh') ? 'zh' : 'en'
+  }
+  try {
+    const resolved = Intl.DateTimeFormat().resolvedOptions().locale
+    if (resolved) return resolved.toLowerCase().startsWith('zh') ? 'zh' : 'en'
+  } catch { /* ignore */ }
+  return 'zh'
+}
+
+function detectInitialLocale(): Locale {
+  const stored = readStored(STORAGE_KEYS.locale)
+  if (stored === 'zh' || stored === 'en') return stored
+  return detectSystemLocale()
+}
+
+export const locale = ref<Locale>(detectInitialLocale())
 let localeTransitionRevision = 0
 let activeCancelBatch: (() => void) | null = null
 let activeFlipAnimations: Animation[] = []

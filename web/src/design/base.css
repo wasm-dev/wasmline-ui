@@ -101,6 +101,12 @@ p {
   margin: 0;
 }
 
+.wl-icon,
+.wl-icon * {
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
 [hidden] {
   display: none !important;
 }

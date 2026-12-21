@@ -1,6 +1,7 @@
 import { mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it } from 'vitest'
+import { setLocale } from '../../i18n'
 import {
   WlCheckbox,
   WlCheckGroup,
@@ -18,6 +19,7 @@ describe('UI components', () => {
 
   beforeEach(() => {
     setActivePinia(createPinia())
+    setLocale('zh')
     memStorage = {}
     Object.defineProperty(globalThis, 'localStorage', {
       configurable: true,

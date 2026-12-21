@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { WlBadge, WlButton, WlCheckGroup, WlEmptyState, WlErrorState, WlIcon, WlInput, WlPageHeader, WlPasswordInput, WlSelect, WlSkeleton, WlSwitch, WlTextTransition, WlVerticalTabs } from '../components/ui'
+import {
+  WlBadge, WlButton, WlCheckGroup, WlEmptyState, WlErrorState, WlIcon, WlInput,
+  WlPageHeader, WlPasswordInput, WlSelect, WlSkeleton, WlSlider, WlSwitch, WlTextTransition, WlVerticalTabs,
+} from '../components/ui'
 import AotGenerationSelector from '../components/AotGenerationSelector.vue'
 import CustomPaletteDialog from '../components/CustomPaletteDialog.vue'
 import MemoryCachePanel from '../components/MemoryCachePanel.vue'
@@ -11,7 +14,9 @@ import { joinErrorMessages } from '../api/client'
 import { useAsyncTask } from '../composables/useAsyncTask'
 import { useClipboard } from '../composables/useClipboard'
 import { useAboutStore } from '../stores/about'
-import { PRESETS, schemeFor, useThemeStore } from '../stores/theme'
+import {
+  FONT_SIZE_MAX, FONT_SIZE_MIN, PRESETS, schemeFor, useThemeStore, type FontPresetId,
+} from '../stores/theme'
 import { useToastStore } from '../stores/toast'
 import { useUpdateStore } from '../stores/update'
 import { recommendHostBuildPreset, splitValues, TARGET_OPTIONS } from '../utils/build'
@@ -48,17 +53,26 @@ let presetsSavedTimer: number | undefined
 let applying = false
 
 const tabItems = computed(() => [
-  { id: 'appearance', label: t('外观', 'Appearance'), icon: 'sun' },
+  { id: 'appearance', label: t('外观与字体', 'Appearance & font'), icon: 'sun' },
   { id: 'motion', label: t('动效配置', 'Motion'), icon: 'sliders' },
   { id: 'auth', label: t('API 认证', 'API auth'), icon: 'shield' },
   { id: 'defaults', label: t('构建预设', 'Build presets'), icon: 'build' },
-  { id: 'storage', label: t('内存与缓存', 'Memory & cache'), icon: 'database' },
   { id: 'service', label: t('服务与端口', 'Service & port'), icon: 'server' },
+  { id: 'updates', label: t('软件更新', 'Updates'), icon: 'arrow-up' },
+  { id: 'storage', label: t('内存与缓存', 'Memory & cache'), icon: 'database' },
+])
+
+const fontPresetOptions = computed(() => [
+  { label: t('寒蝉半圆体 ChillRound（默认首选）', 'ChillRound (Default)'), value: 'chillround' },
+  { label: t('系统默认无衬线 (System UI)', 'System UI sans-serif'), value: 'system' },
+  { label: t('系统圆体 (UI Rounded)', 'System rounded'), value: 'rounded' },
+  { label: t('等宽开发字体 (Monospace)', 'Monospace'), value: 'mono' },
+  { label: t('自定义字体（本机已安装字体名）', 'Custom installed font'), value: 'custom' },
 ])
 
 const appearanceSummary = computed(() => {
   const meta = theme.paletteMeta(theme.palette)
-  return `${locale.value === 'en' ? meta.en : meta.zh} · ${theme.tone === 'dark' ? t('夜间', 'Dark') : t('日间', 'Light')}`
+  return `${locale.value === 'en' ? meta.en : meta.zh} · ${theme.tone === 'dark' ? t('夜间', 'Dark') : t('日间', 'Light')} · ${theme.fontSize}px`
 })
 
 const customSeedHexes = computed(() =>
@@ -116,19 +130,39 @@ function applyHostRecommendedPresets() {
 
 async function saveUi() {
   if (savingUi.value) return
+  const rec = hostRecommendation.value
+  const hadEmptyGen = !defaultGenerations.value.trim()
+  const hadEmptyTargets = defaultTargets.value.length === 0
+  const nextGen = hadEmptyGen ? rec.defaultGenerations : defaultGenerations.value.trim()
+  const nextTargets = hadEmptyTargets ? [...rec.defaultTargets] : [...new Set(defaultTargets.value)]
+
   const result = await saving.run({
-    defaultGenerations: defaultGenerations.value.trim() || 'current',
-    defaultTargets: defaultTargets.value.length ? [...new Set(defaultTargets.value)] : ['pulley64', 'x86_64-linux'],
+    defaultGenerations: nextGen,
+    defaultTargets: nextTargets,
     autoDownload: autoDownload.value,
   })
   if (result.ok) {
+    applying = true
+    defaultGenerations.value = nextGen
+    defaultTargets.value = nextTargets
+    applying = false
     dirty.value = false
     presetsJustSaved.value = true
     window.clearTimeout(presetsSavedTimer)
     presetsSavedTimer = window.setTimeout(() => {
       presetsJustSaved.value = false
     }, 1800)
-    toast.show(t('构建预设已保存到服务端', 'Build presets saved to the server'))
+
+    if (hadEmptyGen || hadEmptyTargets) {
+      toast.show(
+        t(
+          `未勾选默认项，已自动采用本机推荐配置（${nextGen} / ${nextTargets.join(', ')}）并保存到服务端`,
+          `Selection was empty; automatically applied host-recommended preset (${nextGen} / ${nextTargets.join(', ')}) and saved`,
+        ),
+      )
+    } else {
+      toast.show(t('构建预设已保存到服务端', 'Build presets saved to the server'))
+    }
     await load()
   }
 }
@@ -136,6 +170,16 @@ async function saveUi() {
 function pickPalette(id: string, event: MouseEvent) {
   const rect = (event.currentTarget as HTMLElement).getBoundingClientRect()
   theme.setAppearance(id, theme.tone, { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 })
+}
+
+function toggleToneFromSettings(event: MouseEvent) {
+  const rect = (event.currentTarget as HTMLElement).getBoundingClientRect()
+  theme.toggleTone({ x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 })
+}
+
+function resetFontDefaults() {
+  theme.resetTypography()
+  toast.show(t('字体与字号已恢复默认（寒蝉半圆体 · 14px）', 'Typography restored to defaults (ChillRound · 14px)'))
 }
 
 const updateIntervalOptions = computed(() => [
@@ -175,43 +219,102 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <WlPageHeader eyebrow="Settings" :title="t('设置', 'Settings')" :description="t('调整界面外观、动效、API 认证与构建预设，管理内存缓存并查看服务端信息。', 'Configure appearance, motion, API auth, build presets, memory/cache, and server info.')"><template #actions><WlButton variant="outlined" icon="refresh" :loading="loading" @click="load">{{ t('刷新服务信息', 'Refresh service info') }}</WlButton></template></WlPageHeader>
+  <WlPageHeader eyebrow="Settings" :title="t('设置', 'Settings')" :description="t('调整外观与字体、动效、API 认证、构建预设、端口服务、软件更新与缓存。', 'Configure appearance & typography, motion, API auth, build presets, service & port, updates, and memory/cache.')"><template #actions><WlButton variant="outlined" icon="refresh" :loading="loading" @click="load">{{ t('刷新服务信息', 'Refresh service info') }}</WlButton></template></WlPageHeader>
   <WlErrorState v-if="error" :title="t('设置请求失败', 'Settings request failed')" :message="error" @retry="load" />
   <WlVerticalTabs v-model="activeTab" :items="tabItems" storage-key="wl-settings-tabs-collapsed" :aria-label="t('设置类别', 'Settings categories')">
-    <section v-if="activeTab === 'appearance'" class="wl-card wl-card-spaced">
-      <div class="wl-section-head"><div class="wl-section-head-main"><h2 class="wl-section-title">{{ t('外观与主题', 'Appearance & theme') }}</h2><span class="wl-section-sub"><WlTextTransition :text="appearanceSummary" /></span></div><WlButton variant="tonal" size="sm" :icon="theme.tone === 'dark' ? 'sun' : 'moon'" @click="theme.toggleTone()">{{ t('切换明暗', 'Toggle theme') }}</WlButton></div>
-      <div class="wl-palette-grid" role="group" :aria-label="t('主题配色', 'Color theme')"><button v-for="preset in PRESETS" :key="preset.id" type="button" class="wl-palette-card" :class="{ 'is-selected': theme.palette === preset.id }" :aria-pressed="theme.palette === preset.id"
-        :style="{ background: schemeFor(preset.id, theme.tone === 'dark').surface, color: schemeFor(preset.id, theme.tone === 'dark').onSurface, borderColor: theme.palette === preset.id ? schemeFor(preset.id, theme.tone === 'dark').primary : undefined }" @click="pickPalette(preset.id, $event)"><div class="wl-palette-card-top"><span class="wl-palette-card-dots" aria-hidden="true"><span class="wl-palette-card-dot" :style="{ background: schemeFor(preset.id, theme.tone === 'dark').primary }"></span><span class="wl-palette-card-dot" :style="{ background: schemeFor(preset.id, theme.tone === 'dark').tertiary }"></span><span class="wl-palette-card-dot" :style="{ background: schemeFor(preset.id, theme.tone === 'dark').secondary }"></span></span><span class="wl-palette-card-check" aria-hidden="true"><WlIcon v-if="theme.palette === preset.id" name="check" :size="12" /></span></div><span class="wl-palette-card-name">{{ locale === 'en' ? preset.en : `${preset.zh} · ${preset.en}` }}</span></button></div>
+    <!-- 1. Appearance & Typography -->
+    <template v-if="activeTab === 'appearance'">
+      <section class="wl-card wl-card-spaced">
+        <div class="wl-section-head"><div class="wl-section-head-main"><h2 class="wl-section-title">{{ t('外观与主题', 'Appearance & theme') }}</h2><span class="wl-section-sub"><WlTextTransition :text="appearanceSummary" /></span></div><WlButton variant="tonal" size="sm" :icon="theme.tone === 'dark' ? 'sun' : 'moon'" @click="toggleToneFromSettings">{{ t('切换明暗', 'Toggle theme') }}</WlButton></div>
+        <div class="wl-palette-grid" role="group" :aria-label="t('主题配色', 'Color theme')"><button v-for="preset in PRESETS" :key="preset.id" type="button" class="wl-palette-card" :class="{ 'is-selected': theme.palette === preset.id }" :aria-pressed="theme.palette === preset.id"
+          :style="{ background: schemeFor(preset.id, theme.tone === 'dark').surface, color: schemeFor(preset.id, theme.tone === 'dark').onSurface, borderColor: theme.palette === preset.id ? schemeFor(preset.id, theme.tone === 'dark').primary : undefined }" @click="pickPalette(preset.id, $event)"><div class="wl-palette-card-top"><span class="wl-palette-card-dots" aria-hidden="true"><span class="wl-palette-card-dot" :style="{ background: schemeFor(preset.id, theme.tone === 'dark').primary }"></span><span class="wl-palette-card-dot" :style="{ background: schemeFor(preset.id, theme.tone === 'dark').tertiary }"></span><span class="wl-palette-card-dot" :style="{ background: schemeFor(preset.id, theme.tone === 'dark').secondary }"></span></span><span class="wl-palette-card-check" aria-hidden="true"><WlIcon v-if="theme.palette === preset.id" name="check" :size="12" /></span></div><span class="wl-palette-card-name">{{ locale === 'en' ? preset.en : `${preset.zh} · ${preset.en}` }}</span></button></div>
 
-      <div class="wl-custom-palette-bar">
-        <div class="wl-custom-palette-info">
-          <div class="wl-row">
-            <h3 class="wl-form-section-title">{{ t('自定义配色', 'Custom palette') }}</h3>
-            <WlBadge v-if="theme.palette === 'custom'" variant="primary" dot>{{ t('使用中', 'Active') }}</WlBadge>
+        <div class="wl-custom-palette-bar">
+          <div class="wl-custom-palette-info">
+            <div class="wl-row">
+              <h3 class="wl-form-section-title">{{ t('自定义配色', 'Custom palette') }}</h3>
+              <WlBadge v-if="theme.palette === 'custom'" variant="primary" dot>{{ t('使用中', 'Active') }}</WlBadge>
+            </div>
+            <p class="wl-section-sub">{{ t('在调色盘弹窗中可视化调配主色、辅助色与第三色，支持一键和谐配色与实时预览。', 'Visually craft primary, secondary, and tertiary colors in the palette studio with live preview.') }}</p>
+            <div class="wl-custom-palette-chips">
+              <span v-for="(hex, idx) in customSeedHexes" :key="idx" class="wl-custom-color-chip">
+                <i :style="{ background: hex }" aria-hidden="true"></i>
+                <span>{{ [t('主色', 'Primary'), t('辅色', 'Secondary'), t('第三色', 'Tertiary')][idx] }}</span>
+                <span class="wl-mono">{{ hex }}</span>
+              </span>
+            </div>
           </div>
-          <p class="wl-section-sub">{{ t('在调色盘弹窗中可视化调配主色、辅助色与第三色，支持一键和谐配色与实时预览。', 'Visually craft primary, secondary, and tertiary colors in the palette studio with live preview.') }}</p>
-          <div class="wl-custom-palette-chips">
-            <span v-for="(hex, idx) in customSeedHexes" :key="idx" class="wl-custom-color-chip">
-              <i :style="{ background: hex }" aria-hidden="true"></i>
-              <span>{{ [t('主色', 'Primary'), t('辅色', 'Secondary'), t('第三色', 'Tertiary')][idx] }}</span>
-              <span class="wl-mono">{{ hex }}</span>
-            </span>
+          <WlButton variant="tonal" icon="palette" @click="customDialogOpen = true">{{ t('调配自定义配色', 'Open color studio') }}</WlButton>
+        </div>
+      </section>
+
+      <section class="wl-card wl-card-spaced">
+        <div class="wl-section-head">
+          <div class="wl-section-head-main">
+            <h2 class="wl-section-title">{{ t('字体与字号', 'Font family & size') }}</h2>
+            <span class="wl-section-sub">{{ t('默认首选寒蝉半圆体（ChillRound），支持切换系统字体或输入自定义字体，字号限制在安全范围内以保持界面整齐。', 'Defaults to ChillRound; switch to system or custom installed fonts with safe font-size limits.') }}</span>
+          </div>
+          <WlButton variant="text" size="sm" icon="reset" @click="resetFontDefaults">{{ t('恢复默认字体', 'Reset font') }}</WlButton>
+        </div>
+
+        <div class="wl-form-grid">
+          <div class="wl-field">
+            <label class="wl-field-label">{{ t('界面字体', 'Interface font') }}</label>
+            <WlSelect
+              :model-value="theme.fontPreset"
+              :options="fontPresetOptions"
+              :aria-label="t('界面字体', 'Interface font')"
+              @update:model-value="theme.setFontPreset($event as FontPresetId)"
+            />
+          </div>
+          <div class="wl-field">
+            <div class="wl-spread">
+              <label class="wl-field-label">{{ t('基础字号（限制 13px–18px）', 'Base font size (13px–18px)') }}</label>
+              <span class="wl-motion-value wl-mono">{{ theme.fontSize }} px</span>
+            </div>
+            <WlSlider
+              :model-value="theme.fontSize"
+              :min="FONT_SIZE_MIN"
+              :max="FONT_SIZE_MAX"
+              :step="1"
+              :aria-label="t('基础字号', 'Base font size')"
+              @update:model-value="theme.setFontSize($event)"
+            />
           </div>
         </div>
-        <WlButton variant="tonal" icon="palette" @click="customDialogOpen = true">{{ t('调配自定义配色', 'Open color studio') }}</WlButton>
-      </div>
 
-      <p class="wl-info-box">{{ t('默认采用青绿配色，保留寒蝉半圆体与圆角体系。开启系统“减少动画”时不播放主题切换动画。', 'Defaults to Teal while preserving ChillRound and the rounded elevation system. Theme reveal animations are skipped when Reduce Motion is active.') }}</p>
-    </section>
+        <Transition name="wl-panel">
+          <div v-if="theme.fontPreset === 'custom'" class="wl-field">
+            <label class="wl-field-label">{{ t('自定义字体名称', 'Custom font family name') }}</label>
+            <WlInput
+              :model-value="theme.customFont"
+              :aria-label="t('自定义字体名称', 'Custom font family name')"
+              :placeholder="t('例如：LXGW WenKai, HarmonyOS Sans SC, Inter', 'e.g. Inter, JetBrains Mono, LXGW WenKai')"
+              clearable
+              @update:model-value="theme.setCustomFont(String($event))"
+            />
+            <span class="wl-field-hint">{{ t('填写本机已安装的字体名称（支持逗号分隔多个备选字体），缺失时自动回退寒蝉半圆体。', 'Enter locally installed font names (comma-separated); falls back to ChillRound if unavailable.') }}</span>
+          </div>
+        </Transition>
 
+        <div class="wl-typography-preview">
+          <strong class="wl-section-title">{{ t('字体实时预览 · wasmline-ui AOT 兼容矩阵 0123456789', 'Live typography preview · wasmline-ui AOT Matrix 0123456789') }}</strong>
+          <span class="wl-section-sub">{{ t('寒蝉半圆体与自定义字号会在全站卡片、表格、按钮和图表中同步生效。', 'Selected font family and base size apply harmoniously across cards, tables, buttons, and charts.') }}</span>
+        </div>
+      </section>
+    </template>
+
+    <!-- 2. Motion Studio -->
     <MotionSettingsPanel v-else-if="activeTab === 'motion'" />
 
+    <!-- 3. API Auth -->
     <section v-else-if="activeTab === 'auth'" class="wl-card wl-card-spaced">
       <div class="wl-section-head"><div class="wl-section-head-main"><h2 class="wl-section-title">{{ t('API 认证', 'API authentication') }}</h2><span class="wl-section-sub">{{ t('配置 token 后，health 之外的所有 API 都要求认证。', 'Once a token is configured, every API except health requires authentication.') }}</span></div><WlBadge :variant="status?.authEnabled ? 'info' : 'neutral'">{{ status ? status.authEnabled ? t('已启用', 'Enabled') : t('未启用', 'Disabled') : t('状态未知', 'Unknown') }}</WlBadge></div>
       <div class="wl-field"><label class="wl-field-label">WASMLINE_UI_TOKEN</label><WlPasswordInput v-model="token" aria-label="API token" :placeholder="t('输入当前服务端配置的 token', 'Enter the token configured on the server')" autocomplete="off" @enter="saveToken" /><span class="wl-field-hint">{{ t('只保存到当前浏览器 localStorage，API 请求通过 Authorization: Bearer 携带。不保存签名私钥或 GitHub token。', 'Stored only in this browser’s localStorage and sent with API requests as Authorization: Bearer. Signing private keys and GitHub tokens are never stored.') }}</span></div>
       <div class="wl-form-actions"><WlButton variant="text" :disabled="!token" @click="clearToken">{{ t('清除 token', 'Clear token') }}</WlButton><WlButton variant="primary" icon="check" @click="saveToken">{{ t('保存 token', 'Save token') }}</WlButton></div>
     </section>
 
+    <!-- 4. Build Presets -->
     <section v-else-if="activeTab === 'defaults'" class="wl-card wl-card-spaced">
       <div class="wl-section-head">
         <div class="wl-section-head-main">
@@ -249,7 +352,7 @@ onBeforeUnmount(() => {
           <WlSwitch v-model="autoDownload" :label="t('自动下载缺失编译器', 'Auto-download missing compilers')" :description="t('服务端离线时仍禁止下载。', 'Downloads remain disabled when the server is offline.')" :disabled="savingUi" />
         </div>
       </div>
-      <p class="wl-info-box">{{ t('预设保存在服务端 SQLite 的 ui 设置中，不修改监听地址、密钥、离线模式或运行时配置。刷新不会覆盖未保存的选择。', 'Presets are stored in the ui setting in server SQLite and do not change listen address, keys, offline mode, or runtime configuration.') }}</p>
+      <p class="wl-info-box">{{ t('预设保存在服务端 SQLite 的 ui 设置中，不修改监听地址、密钥、离线模式或运行时配置。未勾选任何项直接保存时将自动采用本机推荐配置。', 'Presets are saved in server SQLite ui settings. Saving with an empty selection automatically falls back to host-recommended defaults.') }}</p>
       <div class="wl-form-actions">
         <p>{{ t('构建中心会读取这些预设。', 'Build Center reads these presets.') }}</p>
         <WlButton
@@ -263,81 +366,112 @@ onBeforeUnmount(() => {
       </div>
     </section>
 
-    <MemoryCachePanel v-else-if="activeTab === 'storage'" @cleaned="load" />
-
-    <template v-else>
+    <!-- 5. Service & Port (dedicated, clean, zero clutter) -->
+    <template v-else-if="activeTab === 'service'">
       <ServiceControlPanel @updated="load" />
-      <WlSkeleton v-if="loading && !settings" variant="card" :count="4" />
-      <template v-if="settings">
-        <section class="wl-card wl-card-spaced">
-          <div class="wl-section-head">
-            <div class="wl-section-head-main">
-              <h2 class="wl-section-title">{{ t('软件更新（在线自更新）', 'Software update (self-update)') }}</h2>
-              <span class="wl-section-sub">{{ t('默认开启实时检测（基于服务端 ETag 304 缓存，不消耗额外 GitHub API 配额）。发现新版本后右上角显示更新胶囊，点击即可在线更新并重启。', 'Live check is ON by default (backed by server-side GitHub ETag 304 caching). When a new release appears, click the top-right update pill to install and restart online.') }}</span>
-            </div>
-            <WlBadge v-if="update.info" :variant="update.info.updateAvailable ? 'primary' : 'success'" dot>
-              {{ update.info.updateAvailable ? t(`可更新至 v${update.info.latestVersion}`, `Update to v${update.info.latestVersion}`) : t('已是最新', 'Up to date') }}
-            </WlBadge>
+      <section v-if="settings" class="wl-card wl-card-spaced">
+        <div class="wl-section-head">
+          <h2 class="wl-section-title">{{ t('服务运行环境', 'Service runtime environment') }}</h2>
+          <WlButton variant="text" size="sm" icon="info" @click="about.show">{{ t('关于 wasmline-ui', 'About wasmline-ui') }}</WlButton>
+        </div>
+        <dl class="wl-kv">
+          <dt>{{ t('版本', 'Version') }}</dt><dd>v{{ settings.service.version }}</dd>
+          <dt>Build host</dt><dd>{{ settings.service.buildHost }}</dd>
+          <dt>{{ t('离线模式', 'Offline mode') }}</dt><dd>{{ settings.service.offline ? t('禁止远程下载', 'Remote downloads disabled') : t('在线', 'Online') }}</dd>
+          <dt>{{ t('API 认证', 'API auth') }}</dt><dd>{{ settings.service.authEnabled ? t('开启', 'On') : t('关闭', 'Off') }}</dd>
+          <dt>{{ t('签名密钥', 'Signing key') }}</dt><dd>{{ settings.service.signingConfigured ? t('已配置，仅服务端持有', 'Configured, server-side only') : t('未配置', 'Not configured') }}</dd>
+          <dt>{{ t('可信公钥', 'Trusted keys') }}</dt><dd>{{ settings.service.trustedKeyCount }}</dd>
+          <dt>Wasmline</dt><dd>{{ status?.catalog.currentWasmlineVersion || '—' }}</dd>
+        </dl>
+      </section>
+    </template>
+
+    <!-- 6. Software Updates (dedicated tab) -->
+    <template v-else-if="activeTab === 'updates'">
+      <WlSkeleton v-if="loading && !settings" variant="card" :count="3" />
+      <section v-else-if="settings" class="wl-card wl-card-spaced">
+        <div class="wl-section-head">
+          <div class="wl-section-head-main">
+            <h2 class="wl-section-title">{{ t('软件更新（在线自更新）', 'Software update (self-update)') }}</h2>
+            <span class="wl-section-sub">{{ t('默认开启实时检测（基于服务端 ETag 304 缓存，不消耗额外 GitHub API 配额）。支持查看下载进度、取消下载或转入后台更新。', 'Live check is ON by default (backed by server-side ETag 304 caching). Supports live download speed/progress, cancellation, and background downloading.') }}</span>
           </div>
+          <WlBadge v-if="update.info" :variant="update.info.updateAvailable ? 'primary' : 'success'" dot>
+            {{ update.info.updateAvailable ? t(`可更新至 v${update.info.latestVersion}`, `Update to v${update.info.latestVersion}`) : t('已是最新', 'Up to date') }}
+          </WlBadge>
+        </div>
 
-          <div class="wl-form-section">
-            <WlSwitch
-              :model-value="update.autoCheckEnabled"
-              :label="t('启用实时自动检测更新（默认开启）', 'Enable live automatic update checks (on by default)')"
-              :description="t('按设定频率检测新版本并拉取更新日志，不会未经确认自动替换或重启程序。', 'Checks for releases at the configured interval; never installs or restarts without your confirmation.')"
-              :disabled="settings.service.offline"
-              @update:model-value="toggleAutoUpdateCheck"
-            />
-            <div class="wl-form-grid">
-              <div class="wl-field">
-                <label class="wl-field-label">{{ t('检测频率', 'Check interval') }}</label>
-                <WlSelect
-                  :model-value="String(update.checkIntervalSeconds)"
-                  :options="updateIntervalOptions"
-                  :disabled="!update.autoCheckEnabled || settings.service.offline"
-                  :aria-label="t('更新检测频率', 'Update check interval')"
-                  @update:model-value="changeUpdateInterval"
-                />
-                <span class="wl-field-hint">{{ t('服务端使用 GitHub If-None-Match (ETag 304) 条件缓存，默认 1 分钟既可近实时感知发版又不会触发 60 次/小时 API 限流。', 'Server uses GitHub If-None-Match (ETag 304) caching, so 1-minute checks stay fast without exhausting the 60 req/hr rate limit.') }}</span>
-              </div>
-              <div class="wl-field">
-                <label class="wl-field-label">{{ t('GitHub 下载镜像前缀（可选）', 'GitHub download mirror prefix (optional)') }}</label>
-                <WlInput :model-value="update.mirror" :aria-label="t('GitHub 下载镜像前缀', 'GitHub download mirror prefix')" placeholder="https://ghfast.top/" clearable :disabled="update.checking || update.applying || update.restarting" @update:model-value="update.setMirror(String($event))" />
-                <span class="wl-field-hint">{{ t('留空直连 GitHub；填写后会拼接在下载链接前，下载后仍按 Release 提供的 SHA-256 校验。', 'Leave blank for direct GitHub downloads; prepended to download URLs while still verifying SHA-256 checksums.') }}</span>
-              </div>
+        <div class="wl-form-section">
+          <WlSwitch
+            :model-value="update.autoCheckEnabled"
+            :label="t('启用实时自动检测更新（默认开启）', 'Enable live automatic update checks (on by default)')"
+            :description="t('按设定频率检测新版本并拉取更新日志，不会未经确认自动替换或重启程序。', 'Checks for releases at the configured interval; never installs or restarts without your confirmation.')"
+            :disabled="settings.service.offline"
+            @update:model-value="toggleAutoUpdateCheck"
+          />
+          <div class="wl-form-grid">
+            <div class="wl-field">
+              <label class="wl-field-label">{{ t('检测频率', 'Check interval') }}</label>
+              <WlSelect
+                :model-value="String(update.checkIntervalSeconds)"
+                :options="updateIntervalOptions"
+                :disabled="!update.autoCheckEnabled || settings.service.offline"
+                :aria-label="t('更新检测频率', 'Update check interval')"
+                @update:model-value="changeUpdateInterval"
+              />
+              <span class="wl-field-hint">{{ t('服务端使用 GitHub If-None-Match (ETag 304) 条件缓存，默认 1 分钟既可近实时感知发版又不会触发 60 次/小时 API 限流。', 'Server uses GitHub If-None-Match (ETag 304) caching, so 1-minute checks stay fast without exhausting the 60 req/hr rate limit.') }}</span>
             </div>
-          </div>
-
-          <dl v-if="update.info" class="wl-kv">
-            <dt>{{ t('当前 / 最新版本', 'Current / Latest') }}</dt><dd>v{{ update.info.currentVersion }} → v{{ update.info.latestVersion }}</dd>
-            <dt>{{ t('当前安装路径', 'Current path') }}</dt><dd class="wl-mono">{{ update.info.installPath }}</dd>
-            <dt>{{ t('目标平台资产', 'Release asset') }}</dt><dd class="wl-mono">{{ update.info.assetName }}<template v-if="update.info.assetSize"> · {{ formatBytes(update.info.assetSize) }}</template></dd>
-            <dt v-if="update.info.publishedAt">{{ t('发布时间', 'Published') }}</dt><dd v-if="update.info.publishedAt">{{ formatTime(update.info.publishedAt) }}</dd>
-          </dl>
-
-          <div v-if="update.needsUserMigration && update.info" class="wl-info-box">
-            {{ t(`当前二进制位于系统目录（${update.info.installPath}）。点击「查看并更新」即可直接在线下载安装到用户目录（${update.info.suggestedUserPath || '~/.local/bin/wasmline-ui'}）并自动重启切换，无需手动运行命令；命令行方式：`, `Current binary lives in a system directory (${update.info.installPath}). Click Review & update below to install directly to ${update.info.suggestedUserPath || '~/.local/bin/wasmline-ui'} and restart automatically, or via CLI:`) }}
-            <div class="wl-row" style="margin-top: 8px;">
-              <code class="wl-mono">{{ update.migrateCommand }}</code>
-              <WlButton variant="outlined" size="sm" icon="copy" @click="copy(update.migrateCommand, t('迁移命令', 'Migration command'))">{{ t('复制命令', 'Copy command') }}</WlButton>
-            </div>
-          </div>
-
-          <div class="wl-form-actions">
-            <div class="wl-btn-row">
-              <WlButton v-if="update.info" variant="text" icon="info" @click="update.openDialog">{{ t('查看更新日志弹窗', 'View changelog dialog') }}</WlButton>
-              <WlButton v-if="update.info?.releaseUrl" variant="text" icon="external" :href="update.info.releaseUrl" target="_blank">{{ t('GitHub Release', 'GitHub Release') }}</WlButton>
-            </div>
-            <div class="wl-btn-row">
-              <WlButton variant="outlined" icon="refresh" :loading="update.checking" :disabled="settings.service.offline || update.applying || update.restarting" @click="update.checkUpdates()">{{ t('手动检查更新', 'Check for updates') }}</WlButton>
-              <WlButton v-if="update.canOnlineUpdate && update.info" variant="primary" icon="download" :loading="update.applying || update.restarting" @click="update.openDialog">{{ t(`查看并更新到 v${update.info.latestVersion}`, `Review & update to v${update.info.latestVersion}`) }}</WlButton>
+            <div class="wl-field">
+              <label class="wl-field-label">{{ t('GitHub 下载镜像前缀（可选）', 'GitHub download mirror prefix (optional)') }}</label>
+              <WlInput :model-value="update.mirror" :aria-label="t('GitHub 下载镜像前缀', 'GitHub download mirror prefix')" placeholder="https://ghfast.top/" clearable :disabled="update.checking || update.isDownloading || update.restarting" @update:model-value="update.setMirror(String($event))" />
+              <span class="wl-field-hint">{{ t('留空直连 GitHub；填写后会拼接在下载链接前，下载后仍按 Release 提供的 SHA-256 校验。', 'Leave blank for direct GitHub downloads; prepended to download URLs while still verifying SHA-256 checksums.') }}</span>
             </div>
           </div>
-        </section>
-        <section class="wl-card wl-card-spaced"><div class="wl-section-head"><h2 class="wl-section-title">{{ t('运行中的服务', 'Running service') }}</h2><WlButton variant="text" size="sm" icon="info" @click="about.show">{{ t('关于 wasmline-ui', 'About wasmline-ui') }}</WlButton></div><dl class="wl-kv"><dt>{{ t('版本', 'Version') }}</dt><dd>v{{ settings.service.version }}</dd><dt>Build host</dt><dd>{{ settings.service.buildHost }}</dd><dt>{{ t('离线模式', 'Offline mode') }}</dt><dd>{{ settings.service.offline ? t('禁止远程下载', 'Remote downloads disabled') : t('在线', 'Online') }}</dd><dt>{{ t('API 认证', 'API auth') }}</dt><dd>{{ settings.service.authEnabled ? t('开启', 'On') : t('关闭', 'Off') }}</dd><dt>{{ t('签名密钥', 'Signing key') }}</dt><dd>{{ settings.service.signingConfigured ? t('已配置，仅服务端持有', 'Configured, server-side only') : t('未配置', 'Not configured') }}</dd><dt>{{ t('可信公钥', 'Trusted keys') }}</dt><dd>{{ settings.service.trustedKeyCount }}</dd><dt>Wasmline</dt><dd>{{ status?.catalog.currentWasmlineVersion || '—' }}</dd></dl></section>
-        <section class="wl-card wl-card-spaced"><h2 class="wl-section-title">{{ t('路径与缓存', 'Paths & cache') }}</h2><dl class="wl-kv"><dt>Wasmline home</dt><dd>{{ settings.paths.wasmlineHome }}</dd><dt>Data</dt><dd>{{ settings.paths.dataDir }}</dd><dt>Compiler cache</dt><dd>{{ settings.paths.cacheDir }}</dd><dt>Artifacts</dt><dd>{{ settings.paths.artifactsDir }}</dd><dt>Packages</dt><dd>{{ settings.paths.packagesDir }}</dd><dt>{{ t('编译器缓存大小', 'Compiler cache size') }}</dt><dd>{{ status ? formatBytes(status.compilers.cacheBytes) : '—' }}</dd><dt>{{ t('产物磁盘占用', 'Artifact disk usage') }}</dt><dd>{{ status ? formatBytes(status.artifacts.bytesOnDisk) : '—' }}</dd></dl></section>
-      </template>
-      <WlEmptyState v-else-if="!loading" compact icon="settings" :title="t('没有读取到服务信息', 'No service information loaded')" :description="t('检查服务是否在线以及 API token，然后刷新。', 'Check whether the service is online and the API token, then refresh.')" />
+        </div>
+
+        <dl v-if="update.info" class="wl-kv">
+          <dt>{{ t('当前 / 最新版本', 'Current / Latest') }}</dt><dd>v{{ update.info.currentVersion }} → v{{ update.info.latestVersion }}</dd>
+          <dt>{{ t('当前安装路径', 'Current path') }}</dt><dd class="wl-mono">{{ update.info.installPath }}</dd>
+          <dt>{{ t('目标平台资产', 'Release asset') }}</dt><dd class="wl-mono">{{ update.info.assetName }}<template v-if="update.info.assetSize"> · {{ formatBytes(update.info.assetSize) }}</template></dd>
+          <dt v-if="update.info.publishedAt">{{ t('发布时间', 'Published') }}</dt><dd v-if="update.info.publishedAt">{{ formatTime(update.info.publishedAt) }}</dd>
+        </dl>
+
+        <div v-if="update.needsUserMigration && update.info" class="wl-info-box">
+          {{ t(`当前二进制位于系统目录（${update.info.installPath}）。点击「查看并更新」即可直接在线下载安装到用户目录（${update.info.suggestedUserPath || '~/.local/bin/wasmline-ui'}）并自动重启切换；命令行方式：`, `Current binary lives in a system directory (${update.info.installPath}). Click Review & update below to install directly to ${update.info.suggestedUserPath || '~/.local/bin/wasmline-ui'} and restart automatically, or via CLI:`) }}
+          <div class="wl-row" style="margin-top: 8px;">
+            <code class="wl-mono">{{ update.migrateCommand }}</code>
+            <WlButton variant="outlined" size="sm" icon="copy" @click="copy(update.migrateCommand, t('迁移命令', 'Migration command'))">{{ t('复制命令', 'Copy command') }}</WlButton>
+          </div>
+        </div>
+
+        <div class="wl-form-actions">
+          <div class="wl-btn-row">
+            <WlButton v-if="update.info" variant="text" icon="info" @click="update.openDialog">{{ t('查看更新日志弹窗', 'View changelog dialog') }}</WlButton>
+            <WlButton v-if="update.info?.releaseUrl" variant="text" icon="external" :href="update.info.releaseUrl" target="_blank">{{ t('GitHub Release', 'GitHub Release') }}</WlButton>
+          </div>
+          <div class="wl-btn-row">
+            <WlButton variant="outlined" icon="refresh" :loading="update.checking" :disabled="settings.service.offline || update.isDownloading || update.restarting" @click="update.checkUpdates()">{{ t('手动检查更新', 'Check for updates') }}</WlButton>
+            <WlButton v-if="update.canOnlineUpdate && update.info" variant="primary" icon="download" :loading="update.isDownloading || update.restarting" @click="update.openDialog">{{ t(`查看并更新到 v${update.info.latestVersion}`, `Review & update to v${update.info.latestVersion}`) }}</WlButton>
+          </div>
+        </div>
+      </section>
+      <WlEmptyState v-else-if="!loading" compact icon="arrow-up" :title="t('没有读取到更新信息', 'No update information loaded')" :description="t('检查服务是否在线以及 API token，然后刷新。', 'Check whether the service is online and the API token, then refresh.')" />
+    </template>
+
+    <!-- 7. Memory, Cache & Storage Paths -->
+    <template v-else>
+      <MemoryCachePanel @cleaned="load" />
+      <section v-if="settings" class="wl-card wl-card-spaced">
+        <h2 class="wl-section-title">{{ t('数据与缓存目录', 'Data & cache paths') }}</h2>
+        <dl class="wl-kv">
+          <dt>Wasmline home</dt><dd class="wl-mono">{{ settings.paths.wasmlineHome }}</dd>
+          <dt>Data</dt><dd class="wl-mono">{{ settings.paths.dataDir }}</dd>
+          <dt>Compiler cache</dt><dd class="wl-mono">{{ settings.paths.cacheDir }}</dd>
+          <dt>Artifacts</dt><dd class="wl-mono">{{ settings.paths.artifactsDir }}</dd>
+          <dt>Packages</dt><dd class="wl-mono">{{ settings.paths.packagesDir }}</dd>
+          <dt>{{ t('编译器缓存大小', 'Compiler cache size') }}</dt><dd>{{ status ? formatBytes(status.compilers.cacheBytes) : '—' }}</dd>
+          <dt>{{ t('产物磁盘占用', 'Artifact disk usage') }}</dt><dd>{{ status ? formatBytes(status.artifacts.bytesOnDisk) : '—' }}</dd>
+        </dl>
+      </section>
     </template>
   </WlVerticalTabs>
 

@@ -5,7 +5,7 @@ import type {
   HealthInfo, ManifestInspection, ManifestInspectResponse, ManifestPackage, MatrixEntry,
   ServiceConfigUpdateRequest, ServiceConfigUpdateResult, ServiceOverview, ServiceRestartResult,
   ServiceStatus, SettingsResponse, SignedManifest, SignManifestRequest, StorageOverview, UiPreferences,
-  UpdateCheckResult,
+  UpdateCheckResult, UpdateTaskProgress,
 } from './types'
 
 const segment = encodeURIComponent
@@ -87,5 +87,9 @@ export const api = {
   update: {
     check: (mirror?: string, signal?: AbortSignal) => getJson<UpdateCheckResult>(query('/api/update/check', { mirror }), { signal }),
     apply: (payload: { mirror?: string; force?: boolean; installToUser?: boolean }, signal?: AbortSignal) => postJson<ApplyUpdateResult>('/api/update/apply', payload, { signal }),
+    start: (payload: { mirror?: string; force?: boolean; installToUser?: boolean }, signal?: AbortSignal) =>
+      postJson<{ ok: boolean; task: UpdateTaskProgress }>('/api/update/start', payload, { signal }),
+    progress: (signal?: AbortSignal) => getJson<UpdateTaskProgress>('/api/update/progress', { signal }),
+    cancel: (signal?: AbortSignal) => postJson<{ ok: boolean; task: UpdateTaskProgress }>('/api/update/cancel', {}, { signal }),
   },
 }

@@ -48,6 +48,7 @@ async fn every_registered_api_except_health_requires_the_token() {
         ("POST", "/api/service/restart"), ("POST", "/api/service/daemon"),
         ("GET", "/api/maintenance/storage"), ("POST", "/api/maintenance/cleanup"),
         ("GET", "/api/update/check"), ("POST", "/api/update/apply"),
+        ("POST", "/api/update/start"), ("GET", "/api/update/progress"), ("POST", "/api/update/cancel"),
     ];
     for (method, path) in routes {
         let response = app.clone().oneshot(request(method, path, Body::empty(), None, false)).await.unwrap();

@@ -492,6 +492,32 @@ export interface ApplyUpdateResult {
   message: string
 }
 
+export type UpdateTaskStatus =
+  | 'idle'
+  | 'starting'
+  | 'downloading'
+  | 'verifying'
+  | 'installing'
+  | 'restarting'
+  | 'completed'
+  | 'cancelled'
+  | 'failed'
+
+export interface UpdateTaskProgress {
+  id: string
+  status: UpdateTaskStatus
+  version: string
+  assetName: string
+  downloadedBytes: number
+  totalBytes?: number | null
+  speedBytesPerSec: number
+  percent?: number | null
+  message: string
+  error?: string | null
+  installPath?: string | null
+  startedAt?: string | null
+}
+
 export type CleanupTarget = 'analysisCache' | 'jobInputs' | 'tempFiles' | 'compilerCache' | 'vacuumDb'
 
 export interface StorageOverview {

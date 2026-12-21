@@ -655,6 +655,91 @@
   transform-origin: top center;
 }
 
+.wl-select-popover.is-dropup {
+  top: auto;
+  bottom: calc(100% + 8px);
+  transform-origin: bottom center;
+}
+
+/* ============================================================================
+   WlSlider (animated track/thumb vertically aligned with WlSelect/WlInput)
+   ============================================================================ */
+.wl-slider-control {
+  position: relative;
+  min-height: var(--wl-ctrl-h);
+  width: 100%;
+  display: flex;
+  align-items: center;
+}
+
+.wl-slider-control.is-disabled {
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+.wl-slider-track {
+  position: relative;
+  width: 100%;
+  height: 7px;
+  border-radius: var(--wl-r-pill);
+  background: var(--wl-surface-container-highest);
+}
+
+.wl-slider-fill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  border-radius: var(--wl-r-pill);
+  background: linear-gradient(90deg, var(--wl-primary), color-mix(in srgb, var(--wl-primary) 76%, var(--wl-tertiary)));
+  transition: width var(--wl-dur-layout, 260ms) var(--wl-ease-layout, var(--wl-ease-product));
+}
+
+.wl-slider-thumb {
+  position: absolute;
+  top: 50%;
+  width: 19px;
+  height: 19px;
+  border-radius: 50%;
+  background: var(--wl-primary);
+  border: 2.5px solid var(--wl-surface);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.24);
+  transform: translate(-50%, -50%);
+  transition:
+    left var(--wl-dur-layout, 260ms) var(--wl-ease-layout, var(--wl-ease-product)),
+    transform var(--wl-dur-fast) var(--wl-ease-product),
+    box-shadow var(--wl-dur-fast) var(--wl-ease-product);
+}
+
+.wl-slider-control.is-dragging .wl-slider-fill,
+.wl-slider-control.is-dragging .wl-slider-thumb {
+  transition: transform var(--wl-dur-fast) var(--wl-ease-product), box-shadow var(--wl-dur-fast) var(--wl-ease-product);
+}
+
+.wl-slider-control:hover:not(.is-disabled) .wl-slider-thumb {
+  transform: translate(-50%, -50%) scale(1.12);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--wl-primary) 18%, transparent), 0 2px 6px rgba(0, 0, 0, 0.24);
+}
+
+.wl-slider-control.is-dragging .wl-slider-thumb {
+  transform: translate(-50%, -50%) scale(1.18);
+  box-shadow: 0 0 0 5px color-mix(in srgb, var(--wl-primary) 24%, transparent), 0 2px 8px rgba(0, 0, 0, 0.28);
+}
+
+.wl-slider-native {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.wl-slider-native:focus-visible ~ .wl-slider-track .wl-slider-thumb {
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--wl-primary) 28%, transparent);
+}
+
 .wl-select-option {
   width: 100%;
   border: 0;

@@ -52,7 +52,6 @@ const effectiveReleaseNotes = computed(() => {
   const sections = notesSections.value
   const langs = Object.keys(sections)
   if (!langs.length) return raw
-  // Strictly show only the current UI language (falling back to English for international locales).
   const preferred = locale.value === 'zh' ? ['zh', 'zh-cn', 'en'] : ['en', 'zh', 'zh-cn']
   for (const candidate of preferred) {
     if (sections[candidate]) return sections[candidate]
@@ -106,10 +105,28 @@ const parsedNotes = computed<NotesBlock[]>(() => {
   return blocks
 })
 
+const taskPercent = computed(() => {
+  const pct = update.task?.percent
+  if (typeof pct === 'number' && Number.isFinite(pct)) return Math.max(0, Math.min(100, pct))
+  return 0
+})
+
+const taskStageLabel = computed(() => {
+  const status = update.task?.status
+  if (status === 'starting') return t('正在准备下载…', 'Preparing download…')
+  if (status === 'downloading') return t('正在下载更新包…', 'Downloading update package…')
+  if (status === 'verifying') return t('正在校验 SHA-256 摘要…', 'Verifying SHA-256 checksum…')
+  if (status === 'installing') return t('正在替换安装二进制…', 'Installing updated binary…')
+  if (status === 'restarting') return t('安装完成，正在重启服务…', 'Installed; restarting server…')
+  if (status === 'cancelled') return t('下载已取消', 'Download cancelled')
+  if (status === 'failed') return t('更新失败', 'Update failed')
+  return ''
+})
+
 const primaryActionLabel = computed(() => {
   if (!update.info) return ''
   if (update.restarting) return t('正在重启服务…', 'Restarting server…')
-  if (update.applying) return t('正在下载并安装…', 'Downloading & installing…')
+  if (update.isDownloading || update.applying) return t('下载更新中…', 'Updating…')
   if (update.needsUserMigration) {
     return t(`迁移并更新到 v${update.info.latestVersion}`, `Migrate & update to v${update.info.latestVersion}`)
   }
@@ -122,7 +139,6 @@ const primaryActionLabel = computed(() => {
     :open="update.dialogOpen && !!update.info"
     :title="update.info?.updateAvailable ? t('发现新版本', 'Update available') : t('版本更新说明', 'Release notes')"
     icon="arrow-up"
-    :persistent="update.applying || update.restarting"
     large
     @close="update.closeDialog"
   >
@@ -135,6 +151,29 @@ const primaryActionLabel = computed(() => {
         </div>
         <span v-if="update.info.publishedAt" class="wl-section-sub">{{ formatTime(update.info.publishedAt) }}</span>
       </div>
+
+      <!-- Live download progress panel -->
+      <Transition name="wl-panel">
+        <div v-if="update.task && update.task.status !== 'idle'" class="wl-update-progress-card">
+          <div class="wl-spread">
+            <div class="wl-row">
+              <span v-if="update.isDownloading || update.restarting" class="wl-spinner" aria-hidden="true"></span>
+              <strong class="wl-cleanup-title">{{ taskStageLabel }}</strong>
+            </div>
+            <span class="wl-mono wl-motion-value">{{ taskPercent.toFixed(1) }}%</span>
+          </div>
+          <div class="wl-progress-track">
+            <span class="wl-progress-fill" :style="{ width: `${taskPercent}%` }"></span>
+          </div>
+          <div class="wl-spread wl-section-sub wl-mono">
+            <span>
+              {{ formatBytes(update.task.downloadedBytes) }}
+              <template v-if="update.task.totalBytes"> / {{ formatBytes(update.task.totalBytes) }}</template>
+            </span>
+            <span v-if="update.task.speedBytesPerSec > 0">{{ formatBytes(update.task.speedBytesPerSec) }}/s</span>
+          </div>
+        </div>
+      </Transition>
 
       <div class="wl-update-notes-card">
         <div class="wl-update-notes-head">
@@ -184,7 +223,7 @@ const primaryActionLabel = computed(() => {
       <div v-if="update.needsUserMigration" class="wl-info-box">
         {{
           t(
-            `当前运行于只读系统目录（${update.info.installPath}）。点击下方按钮即可直接在线下载并安装到用户目录（${update.info.suggestedUserPath}），同步后台服务并自动重启至新版本，无需手动终端操作；如需命令行迁移可复制：`,
+            `当前运行于只读系统目录（${update.info.installPath}）。点击下方更新按钮即可直接在线下载安装到用户目录（${update.info.suggestedUserPath}），同步后台服务并自动重启切换；如需命令行迁移可复制：`,
             `Currently running from a read-only system path (${update.info.installPath}). Click Update below to download directly into ${update.info.suggestedUserPath}, sync your user daemon, and restart automatically — or use the CLI command:`,
           )
         }}
@@ -204,18 +243,34 @@ const primaryActionLabel = computed(() => {
         </WlButton>
         <span v-else></span>
         <div class="wl-btn-row">
-          <WlButton variant="outlined" :disabled="update.applying || update.restarting" @click="update.closeDialog">
-            {{ t('稍后更新', 'Later') }}
-          </WlButton>
-          <WlButton
-            v-if="update.canOnlineUpdate && update.info"
-            variant="primary"
-            icon="download"
-            :loading="update.applying || update.restarting"
-            @click="update.applyUpdate"
-          >
-            {{ primaryActionLabel }}
-          </WlButton>
+          <template v-if="update.isDownloading || update.restarting">
+            <WlButton
+              v-if="update.canCancelDownload"
+              variant="danger"
+              size="sm"
+              icon="close"
+              :loading="update.cancelling"
+              @click="update.cancelUpdate"
+            >
+              {{ t('取消下载', 'Cancel download') }}
+            </WlButton>
+            <WlButton variant="tonal" size="sm" @click="update.minimizeToBackground">
+              {{ t('放到后台更新', 'Run in background') }}
+            </WlButton>
+          </template>
+          <template v-else>
+            <WlButton variant="outlined" @click="update.closeDialog">
+              {{ t('稍后更新', 'Later') }}
+            </WlButton>
+            <WlButton
+              v-if="update.canOnlineUpdate && update.info"
+              variant="primary"
+              icon="download"
+              @click="update.applyUpdate"
+            >
+              {{ primaryActionLabel }}
+            </WlButton>
+          </template>
         </div>
       </div>
     </template>

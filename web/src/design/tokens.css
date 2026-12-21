@@ -135,7 +135,7 @@
   --wl-dur-theme-reveal: 450ms;
   --wl-dur-spatial: 460ms;
   --wl-dur-theme-disc: 720ms;
-  --wl-dur-spin: 850ms;
+  --wl-dur-spin: 720ms;
 
   /* Glass & surface accents */
   --wl-glass-shine: rgba(255, 255, 255, 0.65);

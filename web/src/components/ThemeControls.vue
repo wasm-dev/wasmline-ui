@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId } from 'vue'
 import { WlIcon } from './ui'
+import DownloadsPopover from './DownloadsPopover.vue'
 import { PRESETS, schemeFor, useThemeStore } from '../stores/theme'
 import { useUpdateStore } from '../stores/update'
 import { locale, setLocale, t, type Locale } from '../i18n'
@@ -8,6 +9,7 @@ import { locale, setLocale, t, type Locale } from '../i18n'
 const theme = useThemeStore()
 const update = useUpdateStore()
 const uid = useId()
+const downloadsRef = ref<InstanceType<typeof DownloadsPopover> | null>(null)
 const paletteOpen = ref(false)
 const paletteRoot = ref<HTMLElement | null>(null)
 const paletteTrigger = ref<HTMLButtonElement | null>(null)
@@ -37,6 +39,7 @@ function closePalette(returnFocus = false) {
 }
 function showPalette() {
   localeOpen.value = false
+  downloadsRef.value?.close()
   paletteOpen.value = true
   focusPaletteItem(Math.max(0, items.value.findIndex((item) => item.id === theme.palette)))
 }
@@ -66,6 +69,7 @@ function closeLocale(returnFocus = false) {
 }
 function showLocale() {
   paletteOpen.value = false
+  downloadsRef.value?.close()
   localeOpen.value = true
   focusLocaleItem(Math.max(0, localeItems.findIndex((item) => item.id === locale.value)))
 }
@@ -111,6 +115,7 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', outside))
       <WlIcon name="arrow-up" :size="15" />
       <span class="wl-update-trigger-label">{{ t('更新', 'Update') }} v{{ update.info.latestVersion }}</span>
     </button>
+    <DownloadsPopover ref="downloadsRef" @opened="closePalette(); closeLocale()" />
     <div ref="paletteRoot" class="wl-palette-menu">
       <button ref="paletteTrigger" class="wl-palette-trigger" type="button" aria-haspopup="menu" :aria-expanded="paletteOpen"
         :aria-controls="`${uid}-palette`" :aria-label="t('选择主题配色', 'Choose color theme')" @click="paletteOpen ? closePalette() : showPalette()" @keydown="paletteKeydown">

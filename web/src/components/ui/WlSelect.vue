@@ -31,6 +31,20 @@ const root = ref<HTMLElement | null>(null)
 const triggerRef = ref<HTMLButtonElement | null>(null)
 const open = ref(false)
 const activeIndex = ref(-1)
+const dropUp = ref(false)
+const popoverMaxHeight = ref(260)
+
+function syncPopoverPlacement() {
+  if (typeof window === 'undefined' || !triggerRef.value) return
+  const rect = triggerRef.value.getBoundingClientRect()
+  const safeMargin = 16
+  const spaceBelow = window.innerHeight - rect.bottom - safeMargin
+  const spaceAbove = rect.top - safeMargin
+  const shouldFlip = spaceBelow < 220 && spaceAbove > spaceBelow
+  dropUp.value = shouldFlip
+  const available = shouldFlip ? spaceAbove : spaceBelow
+  popoverMaxHeight.value = Math.max(120, Math.min(260, Math.floor(available - 10)))
+}
 
 const options = computed(() =>
   props.options.map((option) =>
@@ -50,6 +64,7 @@ const activeDescendant = computed(() => {
 
 function openMenu() {
   if (props.disabled) return
+  syncPopoverPlacement()
   open.value = true
   activeIndex.value = selectedIndex.value >= 0 ? selectedIndex.value : options.value.length > 0 ? 0 : -1
   nextTick(() => scrollActiveIntoView())
@@ -199,6 +214,8 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onPointerDown)
         v-if="open"
         :id="listboxId"
         class="wl-select-popover wl-glass-strong"
+        :class="{ 'is-dropup': dropUp }"
+        :style="{ maxHeight: `${popoverMaxHeight}px` }"
         role="listbox"
         :aria-label="ariaLabel || resolvedPlaceholder"
       >

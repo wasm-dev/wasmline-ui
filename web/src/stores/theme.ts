@@ -6,6 +6,44 @@ import { readStored, STORAGE_KEYS, writeStored } from '../utils/storage'
 
 export { PRESETS, schemeFor } from '../design/palettes'
 export type { PalettePreset } from '../design/palettes'
+
+export type FontPresetId = 'chillround' | 'system' | 'rounded' | 'mono' | 'custom'
+
+export const FONT_SIZE_MIN = 13
+export const FONT_SIZE_MAX = 18
+export const DEFAULT_FONT_SIZE = 14
+
+const FONT_STACKS: Record<Exclude<FontPresetId, 'custom'>, string> = {
+  chillround: '"ChillRound", ui-rounded, system-ui, -apple-system, "PingFang SC", "Noto Sans SC", sans-serif',
+  system: 'system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif',
+  rounded: 'ui-rounded, "Hiragino Maru Gothic ProN", "ChillRound", "PingFang SC", "Noto Sans SC", sans-serif',
+  mono: 'ui-monospace, "JetBrains Mono", "Fira Code", "Cascadia Code", "SFMono-Regular", monospace',
+}
+
+const VALID_FONT_PRESETS: FontPresetId[] = ['chillround', 'system', 'rounded', 'mono', 'custom']
+
+function clampFontSize(value: unknown): number {
+  const num = typeof value === 'number' ? value : Number(value)
+  if (!Number.isFinite(num)) return DEFAULT_FONT_SIZE
+  return Math.max(FONT_SIZE_MIN, Math.min(FONT_SIZE_MAX, Math.round(num)))
+}
+
+function buildFontStack(preset: FontPresetId, customName: string): string {
+  if (preset === 'custom') {
+    const cleaned = customName
+      .trim()
+      .replace(/[;{}<>]/g, '')
+      .split(',')
+      .map((part) => part.trim().replace(/^['"]|['"]$/g, ''))
+      .filter(Boolean)
+      .map((part) => (/\s/.test(part) ? `"${part}"` : part))
+    if (cleaned.length) {
+      return `${cleaned.join(', ')}, "ChillRound", system-ui, sans-serif`
+    }
+  }
+  return FONT_STACKS[preset === 'custom' ? 'chillround' : preset]
+}
+
 interface Origin { x: number; y: number }
 interface TransitionDocument {
   startViewTransition?: (update: () => void) => { finished: Promise<void> }
@@ -20,6 +58,12 @@ export const useThemeStore = defineStore('theme', () => {
     const value: unknown = JSON.parse(readStored(STORAGE_KEYS.customSeeds, 'null'))
     if (Array.isArray(value) && value.length === 3 && value.every((item) => Number.isInteger(item) && item >= 0 && item <= 0xffffff)) customSeeds.value = value
   } catch { /* Invalid browser storage does not prevent application startup. */ }
+
+  const storedFontPreset = readStored(STORAGE_KEYS.fontPreset, 'chillround') as FontPresetId
+  const fontPreset = ref<FontPresetId>(VALID_FONT_PRESETS.includes(storedFontPreset) ? storedFontPreset : 'chillround')
+  const customFont = ref(readStored(STORAGE_KEYS.customFont, ''))
+  const fontSize = ref(clampFontSize(readStored(STORAGE_KEYS.fontSize, String(DEFAULT_FONT_SIZE))))
+
   const scheme = computed(() => schemeFor(palette.value, tone.value === 'dark', customSeeds.value))
   let transitionRevision = 0
 
@@ -33,12 +77,34 @@ export const useThemeStore = defineStore('theme', () => {
     writeStored(STORAGE_KEYS.customSeeds, JSON.stringify(customSeeds.value))
   }, { immediate: true })
 
+  watch([fontPreset, customFont, fontSize], () => {
+    const root = document.documentElement
+    const bodyPx = clampFontSize(fontSize.value)
+    const stack = buildFontStack(fontPreset.value, customFont.value)
+    root.style.setProperty('--wl-font', stack)
+    root.style.setProperty('--wl-text-body', `${bodyPx}px`)
+    root.style.setProperty('--wl-text-sm', `${Math.max(12, bodyPx - 1)}px`)
+    root.style.setProperty('--wl-text-xs', `${Math.max(11, bodyPx - 2)}px`)
+    root.style.setProperty('--wl-text-section', `${bodyPx + 2}px`)
+    root.style.setProperty('--wl-text-page', `${Math.min(34, bodyPx * 2)}px`)
+    writeStored(STORAGE_KEYS.fontPreset, fontPreset.value)
+    writeStored(STORAGE_KEYS.customFont, customFont.value.trim() || null)
+    writeStored(STORAGE_KEYS.fontSize, String(bodyPx))
+  }, { immediate: true })
+
+  function clearActiveButtonRipples() {
+    if (typeof document === 'undefined') return
+    // Prevent half-expanded click ripples from being frozen into View Transition snapshots.
+    document.querySelectorAll('.wl-btn-ripple').forEach((el) => el.remove())
+  }
+
   function revealTransition(commit: () => void, origin?: Origin, direction: 'expand' | 'contract' = 'expand') {
     const reduced = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
     const motion = getMotionSettings()
     const style = motion.themeStyle
     const doc = document as TransitionDocument
     if (reduced || style === 'none') { commit(); return }
+    clearActiveButtonRipples()
     const point = origin || { x: window.innerWidth - 40, y: 28 }
     const radius = Math.hypot(Math.max(point.x, window.innerWidth - point.x), Math.max(point.y, window.innerHeight - point.y))
     if (!doc.startViewTransition) {
@@ -85,5 +151,26 @@ export const useThemeStore = defineStore('theme', () => {
   }
   function toggleTone(origin?: Origin) { setAppearance(palette.value, tone.value === 'dark' ? 'light' : 'dark', origin) }
   function paletteMeta(id: string) { return id === 'custom' ? { zh: '自定义', en: 'Custom' } : PRESETS.find((item) => item.id === id) || PRESETS[0] }
-  return { palette, tone, scheme, customSeeds, setCustomSeeds, setAppearance, toggleTone, paletteMeta, PRESETS }
+  function setFontPreset(preset: FontPresetId) {
+    if (VALID_FONT_PRESETS.includes(preset)) fontPreset.value = preset
+  }
+  function setCustomFont(name: string) {
+    customFont.value = name
+  }
+  function setFontSize(px: number) {
+    fontSize.value = clampFontSize(px)
+  }
+  function resetTypography() {
+    fontPreset.value = 'chillround'
+    customFont.value = ''
+    fontSize.value = DEFAULT_FONT_SIZE
+  }
+
+  return {
+    palette, tone, scheme, customSeeds,
+    fontPreset, customFont, fontSize,
+    setCustomSeeds, setAppearance, toggleTone, paletteMeta,
+    setFontPreset, setCustomFont, setFontSize, resetTypography,
+    PRESETS,
+  }
 })

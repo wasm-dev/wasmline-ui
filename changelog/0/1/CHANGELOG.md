@@ -2,6 +2,36 @@
 
 所有 `0.1.x` 版本的变更记录均维护在本文件中；GitHub Release 说明与 Web 端自更新弹窗直接同步对应小版本段落。
 
+## v0.1.10
+
+<!-- lang:zh -->
+### 新功能
+- **流式后台自更新 + 右上角「下载管理」中心**：新增 `/api/update/start`、`/api/update/progress`、`/api/update/cancel` 流式下载接口，支持实时显示下载百分比、已下载/总字节数与下载速度（MB/s）、随时取消下载或点击「放到后台更新」关闭弹窗；右上角新增「下载管理」入口，统一查看后台更新进度以及编译器、产物、签名包下载记录。
+- **自定义字体与字号配置**：在「设置 → 外观与字体」支持切换寒蝉半圆体（默认首选）、系统无衬线、圆体、等宽字体或输入自定义本机字体，并提供安全限幅的基础字号调节（13px–18px）与实时预览。
+- **首次打开自动检测系统语言**：清空本地数据或初次打开时，自动根据浏览器/系统语言（`navigator.languages`）判断默认中文或英文界面。
+- **重构设置页导航结构**：将原先过长的「服务与端口」拆分为独立的「服务与端口」「软件更新」「内存与缓存（含目录路径）」，每个设置页职责单一、无需长距离滚动。
+
+### 修复与体验优化
+- **修复「启动后台用户服务」一直 loading 卡住**：后端改用 `systemctl --user start --no-block` + `spawn_blocking` 状态轮询，并在前台进程已占用同一端口时直接返回清晰提示，避免启动请求永久阻塞。
+- **重构 Toast 提示条与倒计时进度条**：修复 Toast 对比度低及「关闭」按钮竖排折行问题；新增嵌入式圆角倒计时进度条，未悬停时自动倒计时关闭，鼠标移入立即重置为满进度并暂停，移出后重新开始计时；构建预设全空保存时明确提示已自动应用本机推荐配置。
+- **动效滑条居中平滑过渡与即时预览**：新增 `WlSlider` 组件，解决滑条与左侧下拉框未垂直居中以及切换节奏时滑条瞬间跳动的问题；优化动效节奏命名为「瞬捷 / 轻快 / 标准流畅 / 舒缓优雅 / 细腻缓慢」，切换任一节奏或动效样式即刻自动触发预览。
+- **下拉菜单安全边距与自动向上翻转**：`WlSelect` 自动检测底部剩余视口空间，靠近浏览器底部时自动向上展开并保留 16px 安全边距。
+- **修复渲染伪影、明暗切换水波纹卡住及微交互细节**：主题切换前自动清理残留水波纹并移除易引发 Chromium 渲染条纹的 `isolation: isolate` / `will-change`；加长按钮最小加载驻留时长至 720ms 保证刷新旋转完整平滑；修复二级垂直页签「收起栏」文字居中导致的图标间距过大；统一所有图标为圆角端点与饱满适中的 2.1px 线宽。
+
+<!-- lang:en -->
+### Features
+- **Streaming Background Self-Updates & Top-Right Downloads Manager**: Added `/api/update/start`, `/api/update/progress`, and `/api/update/cancel` with real-time percentage, bytes transferred, download speed, cancellation, and "Run in background". Added a top-right Downloads popover tracking live updates alongside compiler, artifact, and manifest downloads.
+- **Font Family & Safe Font Size Controls**: Added font presets (ChillRound default, System UI, Rounded, Monospace, or custom installed font name) plus a safely clamped `13px–18px` base font-size slider in Settings → Appearance & font.
+- **Automatic First-Launch System Language Detection**: Automatically selects Chinese or English from `navigator.languages` / `Intl` on first launch or after clearing browser storage.
+- **Streamlined Settings Categories**: Split the crowded Service tab into focused **Service & port**, **Updates**, and **Memory & cache** tabs.
+
+### Fixes & Polish
+- **Fixed Background Daemon Start Hanging Forever**: Uses non-blocking `systemctl --user start --no-block` with status polling and upfront foreground port-conflict checks.
+- **High-Contrast Toast with Hover-Reset Countdown Bar**: Fixed low contrast and vertically wrapped Close text; added an integrated rounded countdown bar that resets and pauses on hover and resumes on mouseleave, plus clear toast wording when empty build presets fall back to host recommendations.
+- **Aligned Animated Sliders & Instant Motion Previews**: Built `WlSlider` vertically aligned with `WlSelect` with smooth glide transitions; refined pace names (`Instant / Crisp / Standard / Graceful / Deliberate`) and wired auto-previews on every pace or style change.
+- **Viewport-Safe Select Popovers**: `WlSelect` automatically flips upward when near the bottom of the window with a 16px safe margin.
+- **Fixed Compositor Seams, Half-Frozen Theme Ripples & Icon/Sidebar Polish**: Clears active ripples before View Transitions and removes compositor seam triggers; increases button minimum loading dwell to 720ms for a full spin; fixes `WlVerticalTabs` collapse label alignment; sets rounded caps/joins and balanced `2.1` stroke width across all icons.
+
 ## v0.1.9
 
 <!-- lang:zh -->

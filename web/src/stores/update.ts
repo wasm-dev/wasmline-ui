@@ -2,7 +2,7 @@ import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import { api } from '../api/services'
 import { errorMessage } from '../api/client'
-import type { UpdateCheckResult } from '../api/types'
+import type { UpdateCheckResult, UpdateTaskProgress } from '../api/types'
 import { useToastStore } from './toast'
 import { readStored, STORAGE_KEYS, writeStored } from '../utils/storage'
 import { t } from '../i18n'
@@ -17,21 +17,23 @@ function loadIntervalSeconds(): number {
 }
 
 export const useUpdateStore = defineStore('update', () => {
-  // Real-time update checking is ON by default (stored '0' explicitly disables it).
   const autoCheckEnabled = ref(readStored(STORAGE_KEYS.autoCheckUpdates, '1') !== '0')
   const checkIntervalSeconds = ref(loadIntervalSeconds())
   const mirror = ref(readStored(STORAGE_KEYS.updateMirror, ''))
-  const appVersion = ref(typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '0.1.9')
+  const appVersion = ref(typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '0.1.10')
   const info = ref<UpdateCheckResult | null>(null)
+  const task = ref<UpdateTaskProgress | null>(null)
   const checking = ref(false)
   const applying = ref(false)
   const restarting = ref(false)
+  const cancelling = ref(false)
   const error = ref('')
   const dialogOpen = ref(false)
   const lastCheckedAt = ref<number | null>(null)
 
   let initialized = false
   let pollTimer: number | undefined
+  let progressTimer: number | undefined
   let visibilityBound = false
 
   const hasUpdate = computed(() => Boolean(info.value?.updateAvailable))
@@ -40,6 +42,12 @@ export const useUpdateStore = defineStore('update', () => {
   )
   const needsUserMigration = computed(() =>
     Boolean(info.value && !info.value.canSelfReplace && info.value.suggestedUserPath),
+  )
+  const isDownloading = computed(() =>
+    Boolean(task.value && ['starting', 'downloading', 'verifying', 'installing'].includes(task.value.status)),
+  )
+  const canCancelDownload = computed(() =>
+    Boolean(task.value && ['starting', 'downloading', 'verifying'].includes(task.value.status)),
   )
   const migrateCommand = computed(() => {
     const trimmed = mirror.value.trim()
@@ -53,20 +61,27 @@ export const useUpdateStore = defineStore('update', () => {
     }
   }
 
+  function stopProgressPolling() {
+    if (progressTimer !== undefined && typeof window !== 'undefined') {
+      window.clearInterval(progressTimer)
+      progressTimer = undefined
+    }
+  }
+
   function startPolling() {
     stopPolling()
     if (!autoCheckEnabled.value || typeof window === 'undefined') return
     const intervalMs = Math.max(15_000, checkIntervalSeconds.value * 1000)
     pollTimer = window.setInterval(() => {
       if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return
-      if (checking.value || applying.value || restarting.value) return
+      if (checking.value || applying.value || restarting.value || isDownloading.value) return
       void checkUpdates({ silent: true })
     }, intervalMs)
   }
 
   function handleVisibilityChange() {
     if (!autoCheckEnabled.value || typeof document === 'undefined' || document.visibilityState !== 'visible') return
-    if (checking.value || applying.value || restarting.value) return
+    if (checking.value || applying.value || restarting.value || isDownloading.value) return
     const staleMs = Math.max(15_000, checkIntervalSeconds.value * 1000)
     if (!lastCheckedAt.value || Date.now() - lastCheckedAt.value >= staleMs) {
       void checkUpdates({ silent: true })
@@ -100,11 +115,18 @@ export const useUpdateStore = defineStore('update', () => {
   }
 
   function openDialog() {
-    if (info.value) dialogOpen.value = true
+    if (info.value || task.value) dialogOpen.value = true
   }
 
   function closeDialog() {
-    if (!applying.value && !restarting.value) dialogOpen.value = false
+    // Allow closing the dialog anytime so downloads continue cleanly in the background.
+    dialogOpen.value = false
+  }
+
+  function minimizeToBackground() {
+    dialogOpen.value = false
+    const toast = useToastStore()
+    toast.show(t('更新已转入后台下载，可在右上角「下载管理」查看实时进度。', 'Update moved to background; monitor progress in Downloads at the top-right.'))
   }
 
   async function refreshAppVersion() {
@@ -148,6 +170,7 @@ export const useUpdateStore = defineStore('update', () => {
   }
 
   async function waitForRestartedVersion(expectedVersion: string) {
+    if (restarting.value) return
     const toast = useToastStore()
     restarting.value = true
     const deadline = Date.now() + 45_000
@@ -155,8 +178,8 @@ export const useUpdateStore = defineStore('update', () => {
       await new Promise((resolve) => window.setTimeout(resolve, 800))
       try {
         const health = await api.health()
-        if (health.version === expectedVersion) {
-          toast.show(t(`已重启至 v${expectedVersion}，正在刷新界面…`, `Restarted to v${expectedVersion}, reloading…`))
+        if (!expectedVersion || health.version === expectedVersion) {
+          toast.show(t(`已重启至 v${health.version}，正在刷新界面…`, `Restarted to v${health.version}, reloading…`))
           window.setTimeout(() => window.location.reload(), 400)
           return
         }
@@ -168,8 +191,48 @@ export const useUpdateStore = defineStore('update', () => {
     toast.show(t('等待服务重启超时，请手动刷新页面。', 'Timed out waiting for restart; please reload manually.'))
   }
 
+  async function pollProgressOnce() {
+    try {
+      const next = await api.update.progress()
+      task.value = next
+      if (next.status === 'restarting') {
+        stopProgressPolling()
+        applying.value = false
+        const targetVer = next.version || info.value?.latestVersion || ''
+        void waitForRestartedVersion(targetVer)
+      } else if (next.status === 'completed') {
+        stopProgressPolling()
+        applying.value = false
+        useToastStore().show(next.message || t('更新已完成', 'Update completed'))
+      } else if (next.status === 'cancelled') {
+        stopProgressPolling()
+        applying.value = false
+        cancelling.value = false
+      } else if (next.status === 'failed') {
+        stopProgressPolling()
+        applying.value = false
+        error.value = next.error || next.message || t('更新下载失败', 'Update download failed')
+      }
+    } catch {
+      // If server just shut down to restart while installing, transition into restart polling.
+      if (task.value && (task.value.status === 'installing' || task.value.status === 'restarting')) {
+        stopProgressPolling()
+        applying.value = false
+        void waitForRestartedVersion(task.value.version || info.value?.latestVersion || '')
+      }
+    }
+  }
+
+  function startProgressPolling() {
+    stopProgressPolling()
+    if (typeof window === 'undefined') return
+    progressTimer = window.setInterval(() => {
+      void pollProgressOnce()
+    }, 350)
+  }
+
   async function applyUpdate() {
-    if (applying.value || restarting.value) return false
+    if (applying.value || restarting.value || isDownloading.value) return false
     const toast = useToastStore()
     applying.value = true
     error.value = ''
@@ -178,28 +241,34 @@ export const useUpdateStore = defineStore('update', () => {
     writeStored(STORAGE_KEYS.updateMirror, trimmedMirror || null)
 
     try {
-      const result = await api.update.apply({
+      const res = await api.update.start({
         mirror: trimmedMirror || undefined,
         installToUser,
       })
-      if (!result.updated) {
-        toast.show(result.message)
-        return false
-      }
-      toast.show(
-        installToUser
-          ? t(`已安装 v${result.newVersion} 至 ${result.installPath}，正在重启服务…`, `Installed v${result.newVersion} to ${result.installPath}, restarting…`)
-          : t(`已下载并安装 v${result.newVersion}，正在重启服务…`, `Installed v${result.newVersion}, restarting server…`),
-      )
-      if (result.restarting) {
-        void waitForRestartedVersion(result.newVersion)
-      }
+      task.value = res.task
+      startProgressPolling()
+      toast.show(t('已开始下载更新，可随时取消或放到后台运行。', 'Update download started; you can cancel or minimize it anytime.'))
       return true
     } catch (cause) {
+      applying.value = false
       error.value = errorMessage(cause)
       return false
-    } finally {
+    }
+  }
+
+  async function cancelUpdate() {
+    if (cancelling.value || !canCancelDownload.value) return
+    cancelling.value = true
+    try {
+      const res = await api.update.cancel()
+      task.value = res.task
+      stopProgressPolling()
       applying.value = false
+      useToastStore().show(t('已取消更新下载', 'Update download cancelled'))
+    } catch (cause) {
+      error.value = errorMessage(cause)
+    } finally {
+      cancelling.value = false
     }
   }
 
@@ -211,6 +280,17 @@ export const useUpdateStore = defineStore('update', () => {
       visibilityBound = true
       document.addEventListener('visibilitychange', handleVisibilityChange)
     }
+    // Reattach if an update download is already in progress on the server.
+    try {
+      const currentTask = await api.update.progress()
+      if (currentTask && currentTask.status !== 'idle') {
+        task.value = currentTask
+        if (['starting', 'downloading', 'verifying', 'installing'].includes(currentTask.status)) {
+          applying.value = true
+          startProgressPolling()
+        }
+      }
+    } catch { /* ignore */ }
     if (autoCheckEnabled.value) {
       void checkUpdates({ silent: true })
       startPolling()
@@ -223,24 +303,31 @@ export const useUpdateStore = defineStore('update', () => {
     mirror,
     appVersion,
     info,
+    task,
     checking,
     applying,
     restarting,
+    cancelling,
     error,
     dialogOpen,
     lastCheckedAt,
     hasUpdate,
     canOnlineUpdate,
     needsUserMigration,
+    isDownloading,
+    canCancelDownload,
     migrateCommand,
     setAutoCheckEnabled,
     setCheckIntervalSeconds,
     setMirror,
     openDialog,
     closeDialog,
+    minimizeToBackground,
     checkUpdates,
     applyUpdate,
+    cancelUpdate,
     init,
     stopPolling,
+    stopProgressPolling,
   }
 })

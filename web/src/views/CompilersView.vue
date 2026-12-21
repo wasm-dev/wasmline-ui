@@ -4,11 +4,13 @@ import { WlBadge, WlButton, WlErrorState, WlKpiCard, WlPageHeader, WlSelect, WlT
 import { api } from '../api/services'
 import { useAsyncTask } from '../composables/useAsyncTask'
 import { useConfirm } from '../stores/confirm'
+import { useDownloadsStore } from '../stores/downloads'
 import { useToastStore } from '../stores/toast'
 import { formatBytes, shortHash } from '../utils/format'
 import { t } from '../i18n'
 
 const toast = useToastStore()
+const downloads = useDownloadsStore()
 const { confirm } = useConfirm()
 const resource = useAsyncTask((signal) => api.compilers.list(signal))
 const installation = useAsyncTask((signal, profileId: string, buildHost: string) => api.compilers.install({ profileId, buildHost }, signal))
@@ -36,9 +38,16 @@ function load() { return resource.run() }
 async function install(profileId: string, buildHost: string, archiveName: string) {
   if (pending.value || data.value?.offline) return
   busyKey.value = keyFor(profileId, buildHost)
+  const dlId = downloads.begin({ kind: 'compiler', name: archiveName, detail: buildHost })
   const result = await installation.run(profileId, buildHost)
   busyKey.value = ''
-  if (result.ok) { toast.show(t(`已安装 ${archiveName}`, `Installed ${archiveName}`)); await load() }
+  if (result.ok) {
+    downloads.finish(dlId)
+    toast.show(t(`已安装 ${archiveName}`, `Installed ${archiveName}`))
+    await load()
+  } else {
+    downloads.fail(dlId, installation.error.value || undefined)
+  }
 }
 async function remove(profileId: string, buildHost: string, archiveName: string) {
   if (pending.value) return

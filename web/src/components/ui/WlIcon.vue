@@ -92,7 +92,7 @@ const props = withDefaults(
     strokeWidth?: number
     class?: string
   }>(),
-  { size: 18, strokeWidth: 1.9 },
+  { size: 18, strokeWidth: 2.1 },
 )
 
 const ICONS: Record<string, Component> = {

@@ -286,7 +286,15 @@ pub async fn service_daemon(
             }
         }
         "start" => {
-            daemon::start_service().map_err(|error| ApiError::bad_request(format!("{error:#}")))?;
+            if !current.running_under_daemon && target_host == state.config.host && target_port == state.config.port {
+                return Err(ApiError::bad_request(format!(
+                    "Current foreground server is already listening on {target_host}:{target_port}. Stop the foreground server first (or switch to a different port) before starting the background service."
+                )));
+            }
+            tokio::task::spawn_blocking(daemon::start_service)
+                .await
+                .map_err(|error| ApiError::bad_request(format!("failed to join daemon start task: {error}")))?
+                .map_err(|error| ApiError::bad_request(format!("{error:#}")))?;
             Ok(Json(json!({
                 "ok": true,
                 "action": "start",

@@ -4,17 +4,20 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import AboutDialog from '../components/AboutDialog.vue'
 import CustomPaletteDialog from '../components/CustomPaletteDialog.vue'
+import DownloadsPopover from '../components/DownloadsPopover.vue'
 import ServiceControlPanel from '../components/ServiceControlPanel.vue'
 import ThemeControls from '../components/ThemeControls.vue'
 import UpdateDialog from '../components/UpdateDialog.vue'
 import { api } from '../api/services'
-import { WlButton, WlCheckGroup, WlSidebar, WlTextTransition } from '../components/ui'
+import { WlButton, WlCheckGroup, WlSidebar, WlTextTransition, WlToast } from '../components/ui'
 import { useAboutStore } from '../stores/about'
+import { useDownloadsStore } from '../stores/downloads'
 import { resolveTextMotionStyle, useMotionStore } from '../stores/motion'
 import { useThemeStore } from '../stores/theme'
+import { useToastStore } from '../stores/toast'
 import { useUpdateStore } from '../stores/update'
 import { recommendHostBuildPreset } from '../utils/build'
-import { locale, setLocale } from '../i18n'
+import { detectSystemLocale, locale, setLocale } from '../i18n'
 
 describe('New UI features (motion, update pill/dialog, custom palette studio)', () => {
   let memStorage: Record<string, string>
@@ -362,6 +365,65 @@ describe('New UI features (motion, update pill/dialog, custom palette studio)', 
     await Promise.resolve()
 
     expect(updateSpy).toHaveBeenCalledWith({ host: '0.0.0.0', port: 9000, restart: false }, expect.any(AbortSignal))
+    wrapper.unmount()
+  })
+
+  it('pauses and resets toast progress on hover and resumes on leave, and clamps custom typography', async () => {
+    const toast = useToastStore()
+    const wrapper = mount(WlToast, { attachTo: document.body })
+    toast.show('测试吐司提示')
+    await wrapper.vm.$nextTick()
+
+    expect(wrapper.find('.wl-toast').exists()).toBe(true)
+    expect(wrapper.find('.wl-toast-progress-fill').exists()).toBe(true)
+
+    toast.progress = 0.4
+    await wrapper.find('.wl-toast').trigger('mouseenter')
+    expect(toast.paused).toBe(true)
+    expect(toast.progress).toBe(1)
+
+    await wrapper.find('.wl-toast').trigger('mouseleave')
+    expect(toast.paused).toBe(false)
+    toast.hide()
+    wrapper.unmount()
+
+    const theme = useThemeStore()
+    theme.setFontPreset('custom')
+    theme.setCustomFont('Inter')
+    theme.setFontSize(99)
+    expect(theme.fontSize).toBe(18)
+    theme.setFontSize(4)
+    expect(theme.fontSize).toBe(13)
+    theme.resetTypography()
+    expect(theme.fontPreset).toBe('chillround')
+    expect(theme.fontSize).toBe(14)
+  })
+
+  it('renders DownloadsPopover with live update progress and resource download history', async () => {
+    const update = useUpdateStore()
+    const downloads = useDownloadsStore()
+    update.task = {
+      id: 'upd-1',
+      status: 'downloading',
+      version: '0.1.10',
+      assetName: 'wasmline-ui-v0.1.10.tar.gz',
+      downloadedBytes: 5_000_000,
+      totalBytes: 10_000_000,
+      speedBytesPerSec: 2_500_000,
+      percent: 50,
+      message: 'Downloading',
+    }
+    const id = downloads.begin({ kind: 'artifact', name: 'demo.cwasm', detail: 'CWASM' })
+    downloads.finish(id, { sizeBytes: 1024 })
+
+    const wrapper = mount(DownloadsPopover, { attachTo: document.body })
+    expect(wrapper.find('.wl-downloads-badge').text()).toBe('1')
+    await wrapper.find('.wl-downloads-trigger').trigger('click')
+    expect(wrapper.text()).toContain('0.1.10')
+    expect(wrapper.text()).toContain('demo.cwasm')
+    expect(detectSystemLocale(['zh-CN', 'en-US'])).toBe('zh')
+    expect(detectSystemLocale(['ru-RU', 'en'])).toBe('en')
+    expect(detectSystemLocale(['en-US'])).toBe('en')
     wrapper.unmount()
   })
 })

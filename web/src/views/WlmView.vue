@@ -7,12 +7,14 @@ import type { GitHubResult, ManifestInspection, ManifestInspectResponse } from '
 import { errorMessage } from '../api/client'
 import { useAsyncTask } from '../composables/useAsyncTask'
 import { validateGitHubUrl } from '../features/github/validateUrl'
+import { useDownloadsStore } from '../stores/downloads'
 import { useToastStore } from '../stores/toast'
 import { formatBytes, formatTime, shortHash, triggerDownload } from '../utils/format'
 import { t } from '../i18n'
 
 type Source = { file: File } | { url: string }
 const toast = useToastStore()
+const downloads = useDownloadsStore()
 const activeTab = ref('file')
 const selectedFile = ref<File | null>(null)
 const url = ref('')
@@ -74,8 +76,16 @@ function retryInspection() { if (lastRequest) return inspect(lastRequest) }
 function loadPackages() { return packageTask.run() }
 async function downloadPackage(sha: string) {
   if (downloadTask.pending.value) return
+  const filename = `manifest-${shortHash(sha, 8).replace('…', '')}.wlm`
+  const dlId = downloads.begin({ kind: 'manifest', name: filename, detail: 'manifest.wlm' })
   const result = await downloadTask.run(sha)
-  if (result.ok) { triggerDownload(result.value, `manifest-${shortHash(sha, 8).replace('…', '')}.wlm`); toast.show(t('已开始下载 manifest.wlm', 'Started downloading manifest.wlm')) }
+  if (result.ok) {
+    downloads.finish(dlId, { sizeBytes: result.value.size })
+    triggerDownload(result.value, filename)
+    toast.show(t('已开始下载 manifest.wlm', 'Started downloading manifest.wlm'))
+  } else {
+    downloads.fail(dlId, downloadTask.error.value || undefined)
+  }
 }
 onMounted(loadPackages)
 </script>

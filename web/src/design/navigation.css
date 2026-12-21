@@ -179,7 +179,8 @@
   display: flex;
   align-items: center;
   justify-content: flex-start;
-  gap: 8px;
+  gap: 10px;
+  text-align: left;
   overflow: hidden;
   cursor: pointer;
   white-space: nowrap;

@@ -1,8 +1,11 @@
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 import type { AnalysisReport, Artifact } from '../../api/types'
+import { setLocale } from '../../i18n'
 import { chartTokens, buildChartOption } from '../../design/charts'
 import { chartDataRows } from '../../design/chartData'
 import { createDashboardCharts, createWasmCharts, sectionComposition } from './charts'
+
+beforeEach(() => setLocale('zh'))
 
 function report(): AnalysisReport {
   const sections = [{ id: 10, name: 'code', offset: 20, sizeBytes: 300, percentage: 30, itemCount: 1 }, { id: 1, name: 'type', offset: 8, sizeBytes: 50, percentage: 5, itemCount: 1 }]

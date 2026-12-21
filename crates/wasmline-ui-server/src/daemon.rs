@@ -247,7 +247,35 @@ pub(crate) fn start_service() -> Result<()> {
     if cfg!(test) {
         return Ok(());
     }
-    run_checked("systemctl", &["--user", "start", LINUX_UNIT])
+    // Use --no-block so a conflicting/failing unit never hangs the HTTP request indefinitely.
+    run_checked("systemctl", &["--user", "start", "--no-block", LINUX_UNIT])?;
+    for _ in 0..12 {
+        std::thread::sleep(std::time::Duration::from_millis(250));
+        if run_quiet("systemctl", &["--user", "is-active", "--quiet", LINUX_UNIT]).unwrap_or(false) {
+            return Ok(());
+        }
+        let state = ProcessCommand::new("systemctl")
+            .args(["--user", "show", "-p", "ActiveState", "--value", LINUX_UNIT])
+            .output()
+            .ok()
+            .and_then(|out| String::from_utf8(out.stdout).ok())
+            .map(|s| s.trim().to_string())
+            .unwrap_or_default();
+        if state == "failed" {
+            let sub = ProcessCommand::new("systemctl")
+                .args(["--user", "show", "-p", "Result", "--value", LINUX_UNIT])
+                .output()
+                .ok()
+                .and_then(|out| String::from_utf8(out.stdout).ok())
+                .map(|s| s.trim().to_string())
+                .unwrap_or_default();
+            bail!(
+                "systemd user service failed to start ({}); check `journalctl --user -u {LINUX_UNIT} -n 20`",
+                if sub.is_empty() { "failed" } else { &sub }
+            );
+        }
+    }
+    Ok(())
 }
 
 #[cfg(target_os = "linux")]
@@ -255,7 +283,7 @@ pub(crate) fn stop_service() -> Result<()> {
     if cfg!(test) {
         return Ok(());
     }
-    run_checked("systemctl", &["--user", "stop", LINUX_UNIT])
+    run_checked("systemctl", &["--user", "stop", "--no-block", LINUX_UNIT])
 }
 
 #[cfg(target_os = "linux")]
@@ -263,7 +291,7 @@ pub(crate) fn restart_service() -> Result<()> {
     if cfg!(test) {
         return Ok(());
     }
-    run_checked("systemctl", &["--user", "restart", LINUX_UNIT])
+    run_checked("systemctl", &["--user", "restart", "--no-block", LINUX_UNIT])
 }
 
 #[cfg(target_os = "linux")]
