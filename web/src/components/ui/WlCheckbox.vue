@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import WlIcon from './WlIcon.vue'
+import { t } from '../../i18n'
 
 const props = withDefaults(
   defineProps<{
@@ -44,7 +45,7 @@ function onKeydown(event: KeyboardEvent) {
     :tabindex="disabled ? -1 : 0"
     :aria-checked="indeterminate ? 'mixed' : modelValue"
     :aria-disabled="disabled || undefined"
-    :aria-label="ariaLabel || (!label && !$slots.default ? '复选框' : undefined)"
+    :aria-label="ariaLabel || (!label && !$slots.default ? t('复选框', 'Checkbox') : undefined)"
     @click="toggle"
     @keydown="onKeydown"
   >

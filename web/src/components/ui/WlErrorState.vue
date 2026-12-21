@@ -1,8 +1,10 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import WlButton from './WlButton.vue'
 import WlIcon from './WlIcon.vue'
+import { t } from '../../i18n'
 
-withDefaults(
+const props = withDefaults(
   defineProps<{
     title?: string
     message: string
@@ -10,12 +12,12 @@ withDefaults(
     showRetry?: boolean
   }>(),
   {
-    title: '请求失败',
-    retryLabel: '重试',
     showRetry: true,
   },
 )
 
+const resolvedTitle = computed(() => props.title ?? t('请求失败', 'Request failed'))
+const resolvedRetryLabel = computed(() => props.retryLabel ?? t('重试', 'Retry'))
 const emit = defineEmits<{ (event: 'retry'): void }>()
 </script>
 
@@ -24,12 +26,12 @@ const emit = defineEmits<{ (event: 'retry'): void }>()
     <div class="wl-error-state-main">
       <WlIcon name="alert" :size="18" />
       <div class="wl-error-state-body">
-        <div v-if="title" class="wl-error-state-title">{{ title }}</div>
+        <div v-if="resolvedTitle" class="wl-error-state-title">{{ resolvedTitle }}</div>
         <div class="wl-error-state-msg">{{ message }}</div>
       </div>
     </div>
     <WlButton v-if="showRetry" variant="outlined" size="sm" icon="refresh" @click="emit('retry')">
-      {{ retryLabel }}
+      {{ resolvedRetryLabel }}
     </WlButton>
   </div>
 </template>

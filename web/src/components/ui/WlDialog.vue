@@ -3,6 +3,7 @@ import { computed, ref, useId } from 'vue'
 import WlButton from './WlButton.vue'
 import WlIcon from './WlIcon.vue'
 import { useModalFocus } from '../../composables/useModalFocus'
+import { t } from '../../i18n'
 
 const props = withDefaults(defineProps<{
   open: boolean; title: string; icon?: string; variant?: 'primary' | 'danger'; persistent?: boolean; hideClose?: boolean
@@ -24,7 +25,7 @@ useModalFocus(computed(() => props.open), panelRef, requestClose)
               <span v-if="icon" class="wl-dialog-icon" :class="`is-${variant}`" aria-hidden="true"><WlIcon :name="icon" :size="18" /></span>
               <h2 :id="titleId" class="wl-dialog-title">{{ title }}</h2>
             </div>
-            <WlButton v-if="!hideClose" variant="icon" size="sm" icon="close" aria-label="关闭对话框" :disabled="persistent" @click="requestClose" />
+            <WlButton v-if="!hideClose" variant="icon" size="sm" icon="close" :aria-label="t('关闭对话框', 'Close dialog')" :disabled="persistent" @click="requestClose" />
           </div>
           <div class="wl-dialog-body"><slot /></div>
           <div v-if="$slots.footer" class="wl-dialog-footer"><slot name="footer" /></div>

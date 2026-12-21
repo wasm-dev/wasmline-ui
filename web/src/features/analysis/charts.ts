@@ -1,6 +1,7 @@
 import type { AnalysisReport, Artifact, CatalogResponse, WasmSection } from '../../api/types'
 import { chartTokens, type ChartTokens } from '../../design/charts'
 import { formatBytes, shortHash } from '../../utils/format'
+import { t } from '../../i18n'
 
 export type ChartOption = Record<string, any>
 interface Part { name: string; value: number; itemStyle?: { color: string }; children?: Part[] }
@@ -15,11 +16,39 @@ export function horizontalBars(rows: { name: string; value: number }[], bytes = 
   }
 }
 
-function donut(parts: Part[], total: number, bytes: boolean): ChartOption {
+function donut(parts: Part[], total: number, bytes: boolean, tokens: ChartTokens): ChartOption {
+  const value = bytes ? formatBytes(total) : String(total)
+  const label = bytes ? t('总大小', 'Total size') : t('件产物', 'artifacts')
   return {
     tooltip: { trigger: 'item', formatter: (params: any) => `${params.name}\n${bytes ? formatBytes(params.value) : params.value} · ${params.percent}%` },
     legend: { type: 'scroll', bottom: 0, left: 'center' },
-    title: { text: bytes ? formatBytes(total) : String(total), subtext: bytes ? '总大小' : '件产物', left: 'center', top: '28%', textAlign: 'center', textStyle: { fontSize: 22 }, subtextStyle: { fontSize: 11 } },
+    title: {
+      text: `{total|${value}}\n{label|${label}}`,
+      left: 'center',
+      top: '43%',
+      padding: 0,
+      textVerticalAlign: 'middle',
+      textStyle: {
+        rich: {
+          total: {
+            fontSize: 22,
+            lineHeight: 28,
+            fontWeight: 600,
+            color: tokens.onSurface,
+            fontFamily: tokens.font,
+            align: 'center',
+          },
+          label: {
+            fontSize: 11,
+            lineHeight: 16,
+            color: tokens.onSurfaceVariant,
+            fontFamily: tokens.font,
+            align: 'center',
+            padding: [2, 0, 0, 0],
+          },
+        },
+      },
+    },
     series: [{ type: 'pie', radius: ['54%', '76%'], center: ['50%', '43%'], label: { show: false }, labelLine: { show: false }, data: parts }],
   }
 }
@@ -32,7 +61,7 @@ function sectionFamily(section: WasmSection): number {
 }
 
 export function sectionComposition(sections: WasmSection[], fileSize: number, tokens: ChartTokens) {
-  const names = ['code', 'data', 'custom', 'type', 'imports / exports', '其他（含文件头）']
+  const names = ['code', 'data', 'custom', 'type', 'imports / exports', t('其他（含文件头）', 'Other (incl. header)')]
   const values = Array(names.length).fill(0) as number[]
   for (const section of sections) {
     const family = sectionFamily(section)
@@ -42,9 +71,9 @@ export function sectionComposition(sections: WasmSection[], fileSize: number, to
   const sectionBytes = values.reduce((sum, value) => sum + value, 0)
   const overlapping = sectionBytes > fileSize
   if (!overlapping) values[5] += Math.max(0, fileSize - sectionBytes)
-  else names[5] = '其他段记录'
+  else names[5] = t('其他段记录', 'Other section records')
   const parts = names.map((name, index) => ({ name, value: values[index], itemStyle: { color: tokens.palette[index] } })).filter((part) => part.value > 0)
-  return { parts, overlapping, option: overlapping ? horizontalBars(parts) : donut(parts, fileSize, true) }
+  return { parts, overlapping, option: overlapping ? horizontalBars(parts) : donut(parts, fileSize, true, tokens) }
 }
 
 export function createWasmCharts(report: AnalysisReport, tokens = chartTokens()) {
@@ -67,9 +96,10 @@ export function createWasmCharts(report: AnalysisReport, tokens = chartTokens())
       ? members.map((section) => ({ name: `${section.name} @0x${section.offset.toString(16)}`, value: section.sizeBytes })) : undefined
     if (index === 0 && members.length === 1 && fnBytes <= value) {
       children = [...fnParts]
-      if (fnBytes < value) children.push({ name: '其他函数及段开销', value: value - fnBytes })
+      if (fnBytes < value) children.push({ name: t('其他函数及段开销', 'Other functions & section overhead'), value: value - fnBytes })
     }
-    return [{ name, value, children, itemStyle: { color: tokens.palette[index] } }]
+    const label = index === 7 ? t('其他 Sections', 'Other sections') : name
+    return [{ name: label, value, children, itemStyle: { color: tokens.palette[index] } }]
   })
   const artifactRows = [...report.artifacts].sort((a, b) => b.sizeBytes - a.sizeBytes).slice(0, 16)
   return {
@@ -85,8 +115,8 @@ export function createWasmCharts(report: AnalysisReport, tokens = chartTokens())
       xAxis: { type: 'value', axisLabel: { formatter: (value: number) => formatBytes(value) } },
       yAxis: { type: 'category', inverse: true, data: artifactRows.map((item) => `${item.format} · ${item.target || '—'} · ${shortHash(item.profileId, 6)}`), axisLabel: { width: 130, overflow: 'truncate' } },
       series: [
-        { name: '产物大小', type: 'bar', barMaxWidth: 14, itemStyle: { color: tokens.palette[0] }, data: artifactRows.map((item) => item.sizeBytes) },
-        { name: '输入 Wasm', type: 'bar', barMaxWidth: 14, itemStyle: { color: tokens.palette[1] }, data: artifactRows.map(() => report.wasm.fileSize) },
+        { name: t('产物大小', 'Artifact size'), type: 'bar', barMaxWidth: 14, itemStyle: { color: tokens.palette[0] }, data: artifactRows.map((item) => item.sizeBytes) },
+        { name: t('输入 Wasm', 'Input Wasm'), type: 'bar', barMaxWidth: 14, itemStyle: { color: tokens.palette[1] }, data: artifactRows.map(() => report.wasm.fileSize) },
       ],
     } as ChartOption,
   }
@@ -108,7 +138,7 @@ export function createDashboardCharts(catalog: CatalogResponse | null, artifacts
         data: generations.map((generation) => entries.filter((entry) => entry.generation === generation && entry.profile.artifactBackend === backend).length),
       })),
     } as ChartOption,
-    formats: donut(parts, artifacts.length, false),
+    formats: donut(parts, artifacts.length, false, tokens),
     sizes: horizontalBars(top.map((artifact) => ({ name: `${artifact.format} ${shortHash(artifact.sha256, 6)}`, value: artifact.sizeBytes }))),
   }
 }

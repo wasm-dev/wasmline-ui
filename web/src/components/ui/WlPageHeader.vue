@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { RouterLink } from 'vue-router'
 import WlIcon from './WlIcon.vue'
+import { t } from '../../i18n'
 
 defineProps<{
   eyebrow?: string
@@ -17,7 +18,7 @@ defineProps<{
       <div v-if="backTo || eyebrow" class="wl-page-eyebrow">
         <RouterLink v-if="backTo" :to="backTo" class="wl-page-back">
           <WlIcon name="arrow-left" :size="14" />
-          <span>{{ backLabel || '返回' }}</span>
+          <span>{{ backLabel || t('返回', 'Back') }}</span>
         </RouterLink>
         <span v-else>{{ eyebrow }}</span>
       </div>

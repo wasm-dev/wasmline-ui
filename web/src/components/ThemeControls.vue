@@ -2,42 +2,91 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId } from 'vue'
 import { WlIcon } from './ui'
 import { PRESETS, schemeFor, useThemeStore } from '../stores/theme'
+import { locale, setLocale, t, type Locale } from '../i18n'
 
 const theme = useThemeStore()
 const uid = useId()
-const open = ref(false)
-const root = ref<HTMLElement | null>(null)
-const trigger = ref<HTMLButtonElement | null>(null)
-const active = ref(0)
+const paletteOpen = ref(false)
+const paletteRoot = ref<HTMLElement | null>(null)
+const paletteTrigger = ref<HTMLButtonElement | null>(null)
+const paletteActive = ref(0)
+
+const localeOpen = ref(false)
+const localeRoot = ref<HTMLElement | null>(null)
+const localeTrigger = ref<HTMLButtonElement | null>(null)
+const localeActive = ref(0)
+
+const localeItems: { id: Locale; label: string; code: string }[] = [
+  { id: 'zh', label: '简体中文', code: '中' },
+  { id: 'en', label: 'English', code: 'EN' },
+]
+
 const items = computed(() => [...PRESETS, { id: 'custom', zh: '自定义', en: 'Custom', seeds: theme.customSeeds }])
-function focusItem(index: number) {
-  active.value = index
+function paletteLabel(item: { zh: string; en: string }) {
+  return locale.value === 'en' ? item.en : `${item.zh} · ${item.en}`
+}
+function focusPaletteItem(index: number) {
+  paletteActive.value = index
   nextTick(() => document.getElementById(`${uid}-palette-${index}`)?.focus())
 }
-function close(returnFocus = false) {
-  open.value = false
-  if (returnFocus) nextTick(() => trigger.value?.focus())
+function closePalette(returnFocus = false) {
+  paletteOpen.value = false
+  if (returnFocus) nextTick(() => paletteTrigger.value?.focus())
 }
-function show() {
-  open.value = true
-  focusItem(Math.max(0, items.value.findIndex((item) => item.id === theme.palette)))
+function showPalette() {
+  localeOpen.value = false
+  paletteOpen.value = true
+  focusPaletteItem(Math.max(0, items.value.findIndex((item) => item.id === theme.palette)))
 }
-function pick(id: string, event: MouseEvent) {
+function pickPalette(id: string, event: MouseEvent) {
   const rect = (event.currentTarget as HTMLElement).getBoundingClientRect()
-  close(true)
+  closePalette(true)
   theme.setAppearance(id, theme.tone, { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 })
 }
-function keydown(event: KeyboardEvent) {
+function paletteKeydown(event: KeyboardEvent) {
   const count = items.value.length
-  if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); close(true) }
-  else if (event.key === 'Tab') close()
+  if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); closePalette(true) }
+  else if (event.key === 'Tab') closePalette()
   else if (['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) {
     event.preventDefault()
-    if (!open.value) { show(); return }
-    focusItem(event.key === 'Home' ? 0 : event.key === 'End' ? count - 1 : (active.value + (event.key === 'ArrowDown' ? 1 : -1) + count) % count)
+    if (!paletteOpen.value) { showPalette(); return }
+    focusPaletteItem(event.key === 'Home' ? 0 : event.key === 'End' ? count - 1 : (paletteActive.value + (event.key === 'ArrowDown' ? 1 : -1) + count) % count)
   }
 }
-function outside(event: PointerEvent) { if (open.value && !root.value?.contains(event.target as Node)) close() }
+
+function focusLocaleItem(index: number) {
+  localeActive.value = index
+  nextTick(() => document.getElementById(`${uid}-locale-${index}`)?.focus())
+}
+function closeLocale(returnFocus = false) {
+  localeOpen.value = false
+  if (returnFocus) nextTick(() => localeTrigger.value?.focus())
+}
+function showLocale() {
+  paletteOpen.value = false
+  localeOpen.value = true
+  focusLocaleItem(Math.max(0, localeItems.findIndex((item) => item.id === locale.value)))
+}
+function pickLocale(id: Locale) {
+  closeLocale(true)
+  setLocale(id, { animate: true })
+}
+function localeKeydown(event: KeyboardEvent) {
+  const count = localeItems.length
+  if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); closeLocale(true) }
+  else if (event.key === 'Tab') closeLocale()
+  else if (['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) {
+    event.preventDefault()
+    if (!localeOpen.value) { showLocale(); return }
+    focusLocaleItem(event.key === 'Home' ? 0 : event.key === 'End' ? count - 1 : (localeActive.value + (event.key === 'ArrowDown' ? 1 : -1) + count) % count)
+  }
+}
+
+function outside(event: PointerEvent) {
+  const target = event.target as Node
+  if (paletteOpen.value && !paletteRoot.value?.contains(target)) closePalette()
+  if (localeOpen.value && !localeRoot.value?.contains(target)) closeLocale()
+}
 function toggleTone(event: MouseEvent) {
   const rect = (event.currentTarget as HTMLElement).getBoundingClientRect()
   theme.toggleTone({ x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 })
@@ -48,30 +97,49 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', outside))
 
 <template>
   <div class="wl-theme-controls">
-    <div ref="root" class="wl-palette-menu">
-      <button ref="trigger" class="wl-palette-trigger" type="button" aria-haspopup="menu" :aria-expanded="open"
-        :aria-controls="`${uid}-palette`" aria-label="选择主题配色" @click="open ? close() : show()" @keydown="keydown">
+    <div ref="paletteRoot" class="wl-palette-menu">
+      <button ref="paletteTrigger" class="wl-palette-trigger" type="button" aria-haspopup="menu" :aria-expanded="paletteOpen"
+        :aria-controls="`${uid}-palette`" :aria-label="t('选择主题配色', 'Choose color theme')" @click="paletteOpen ? closePalette() : showPalette()" @keydown="paletteKeydown">
         <span class="wl-palette-dots" aria-hidden="true">
           <span :style="{ background: theme.scheme.primary }"></span>
           <span :style="{ background: theme.scheme.tertiary }"></span>
           <span :style="{ background: theme.scheme.secondary }"></span>
         </span>
-        <span>配色</span><WlIcon class="wl-palette-chevron" name="chevron" :size="14" />
+        <span class="wl-palette-trigger-label">{{ t('配色', 'Palette') }}</span><WlIcon class="wl-palette-chevron" name="chevron" :size="14" />
       </button>
       <Transition name="wl-popover">
-        <div v-if="open" :id="`${uid}-palette`" class="wl-palette-popover wl-glass-strong" role="menu" aria-label="主题配色" @keydown="keydown">
-          <div class="wl-palette-menu-header">主题配色</div>
+        <div v-if="paletteOpen" :id="`${uid}-palette`" class="wl-palette-popover wl-glass-strong" role="menu" :aria-label="t('主题配色', 'Color theme')" @keydown="paletteKeydown">
+          <div class="wl-palette-menu-header">{{ t('主题配色', 'Color theme') }}</div>
           <button v-for="(item, index) in items" :id="`${uid}-palette-${index}`" :key="item.id" type="button"
             class="wl-palette-menu-item" :class="{ active: theme.palette === item.id }" role="menuitemradio"
-            :aria-checked="theme.palette === item.id" :tabindex="index === active ? 0 : -1" @focus="active = index" @click="pick(item.id, $event)">
+            :aria-checked="theme.palette === item.id" :tabindex="index === paletteActive ? 0 : -1" @focus="paletteActive = index" @click="pickPalette(item.id, $event)">
             <span class="wl-palette-item-swatch" aria-hidden="true"><i :style="{ background: schemeFor(item.id, theme.tone === 'dark', theme.customSeeds).primary }"></i></span>
-            <span class="wl-palette-item-name">{{ item.zh }} · {{ item.en }}</span>
+            <span class="wl-palette-item-name">{{ paletteLabel(item) }}</span>
             <WlIcon v-if="theme.palette === item.id" name="check" :size="15" />
           </button>
         </div>
       </Transition>
     </div>
-    <button class="wl-tone-toggle" type="button" :aria-label="theme.tone === 'dark' ? '切换为日间模式' : '切换为夜间模式'"
+    <div ref="localeRoot" class="wl-locale-menu">
+      <button ref="localeTrigger" class="wl-locale-trigger" type="button" aria-haspopup="menu" :aria-expanded="localeOpen"
+        :aria-controls="`${uid}-locale`" :aria-label="t('切换语言', 'Switch language')" :title="t('切换语言', 'Switch language')"
+        @click="localeOpen ? closeLocale() : showLocale()" @keydown="localeKeydown">
+        <WlIcon name="languages" :size="17" />
+      </button>
+      <Transition name="wl-popover">
+        <div v-if="localeOpen" :id="`${uid}-locale`" class="wl-locale-popover wl-glass-strong" role="menu" :aria-label="t('界面语言', 'Language')" @keydown="localeKeydown">
+          <div class="wl-palette-menu-header">{{ t('语言 / Language', 'Language') }}</div>
+          <button v-for="(item, index) in localeItems" :id="`${uid}-locale-${index}`" :key="item.id" type="button"
+            class="wl-palette-menu-item" :class="{ active: locale === item.id }" role="menuitemradio"
+            :aria-checked="locale === item.id" :tabindex="index === localeActive ? 0 : -1" @focus="localeActive = index" @click="pickLocale(item.id)">
+            <span class="wl-locale-item-badge" aria-hidden="true">{{ item.code }}</span>
+            <span class="wl-palette-item-name">{{ item.label }}</span>
+            <WlIcon v-if="locale === item.id" name="check" :size="15" />
+          </button>
+        </div>
+      </Transition>
+    </div>
+    <button class="wl-tone-toggle" type="button" :aria-label="theme.tone === 'dark' ? t('切换为日间模式', 'Switch to light mode') : t('切换为夜间模式', 'Switch to dark mode')"
       :aria-pressed="theme.tone === 'dark'" @click="toggleTone">
       <span class="icon-sun" aria-hidden="true"><WlIcon name="sun" :size="18" /></span>
       <span class="icon-moon" aria-hidden="true"><WlIcon name="moon" :size="18" /></span>

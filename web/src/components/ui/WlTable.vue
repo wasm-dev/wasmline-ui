@@ -5,6 +5,7 @@ import WlEmptyState from './WlEmptyState.vue'
 import WlIcon from './WlIcon.vue'
 import WlInput from './WlInput.vue'
 import WlSkeleton from './WlSkeleton.vue'
+import { locale, t } from '../../i18n'
 
 // Cell renderers are intentionally open; HTTP/domain data is typed before it
 // reaches this presentation component.
@@ -17,7 +18,11 @@ const props = withDefaults(defineProps<{
   searchable?: boolean; searchPlaceholder?: string; pageSize?: number; initialSort?: string; initialSortDesc?: boolean
   emptyText?: string; emptyDescription?: string; emptyIcon?: string; loading?: boolean; maxHeight?: string
   clickableRows?: boolean; ariaLabel?: string
-}>(), { searchable: false, searchPlaceholder: '搜索…', pageSize: 0, emptyText: '暂无数据', emptyDescription: '', emptyIcon: 'inbox', initialSortDesc: true, loading: false, clickableRows: false, ariaLabel: '数据表' })
+}>(), { searchable: false, pageSize: 0, emptyDescription: '', emptyIcon: 'inbox', initialSortDesc: true, loading: false, clickableRows: false })
+const resolvedSearchPlaceholder = computed(() => props.searchPlaceholder ?? t('搜索…', 'Search…'))
+const resolvedEmptyText = computed(() => props.emptyText ?? t('暂无数据', 'No data'))
+const resolvedAriaLabel = computed(() => props.ariaLabel ?? t('数据表', 'Data table'))
+const paginationLabel = computed(() => t(`${resolvedAriaLabel.value}分页`, `${resolvedAriaLabel.value} pagination`))
 const emit = defineEmits<{ (event: 'rowClick', row: Record<string, any>): void }>()
 const search = ref('')
 const sortKey = ref(props.initialSort || '')
@@ -35,7 +40,7 @@ function compare(a: unknown, b: unknown): number {
   if (a == null && b == null) return 0
   if (a == null) return -1
   if (b == null) return 1
-  return typeof a === 'number' && typeof b === 'number' ? a - b : String(a).localeCompare(String(b), 'zh-CN', { numeric: true })
+  return typeof a === 'number' && typeof b === 'number' ? a - b : String(a).localeCompare(String(b), locale.value === 'en' ? 'en' : 'zh-CN', { numeric: true })
 }
 const filtered = computed(() => {
   const query = search.value.trim().toLowerCase()
@@ -67,12 +72,12 @@ function onRowKeydown(event: KeyboardEvent, row: Record<string, any>) {
 <template>
   <div class="wl-table-shell" :class="{ 'is-refreshing': loading && rows.length > 0 }" :aria-busy="loading || undefined">
     <div v-if="searchable || $slots.toolbar" class="wl-table-toolbar">
-      <div v-if="searchable" class="wl-table-search"><WlInput v-model="search" type="search" size="sm" prefix-icon="search" clearable :placeholder="searchPlaceholder" :aria-label="searchPlaceholder" /></div>
-      <div class="wl-row"><slot name="toolbar" /><span v-if="searchable" class="wl-section-sub">{{ filtered.length }} / {{ rows.length }} 条</span></div>
+      <div v-if="searchable" class="wl-table-search"><WlInput v-model="search" type="search" size="sm" prefix-icon="search" clearable :placeholder="resolvedSearchPlaceholder" :aria-label="resolvedSearchPlaceholder" /></div>
+      <div class="wl-row"><slot name="toolbar" /><span v-if="searchable" class="wl-section-sub">{{ filtered.length }} / {{ rows.length }} {{ t('条', 'rows') }}</span></div>
     </div>
     <div class="wl-table-wrap" :style="maxHeight ? { maxHeight } : undefined">
       <WlSkeleton v-if="loading && !rows.length" variant="table" :rows="Math.min(pageSize || 5, 6)" :cols="Math.min(columns.length, 5)" />
-      <table v-else class="wl-table" :aria-label="ariaLabel">
+      <table v-else class="wl-table" :aria-label="resolvedAriaLabel">
         <thead><tr>
           <th v-for="column in columns" :key="column.key" scope="col" :tabindex="column.sortable ? 0 : undefined"
             :class="{ 'is-sortable': column.sortable, 'is-right': column.align === 'right', 'is-center': column.align === 'center' }"
@@ -85,9 +90,9 @@ function onRowKeydown(event: KeyboardEvent, row: Record<string, any>) {
         </tr></thead>
         <tbody>
           <tr v-if="!paged.length"><td :colspan="Math.max(columns.length, 1)" class="wl-table-empty-cell">
-            <WlEmptyState compact :icon="isSearchEmpty ? 'search' : emptyIcon" :title="isSearchEmpty ? '没有匹配搜索条件的记录' : emptyText"
-              :description="isSearchEmpty ? `未找到包含 “${search.trim()}” 的条目` : emptyDescription">
-              <template #action><WlButton v-if="isSearchEmpty" variant="outlined" size="sm" @click="search = ''">清除搜索</WlButton><slot v-else name="empty-action" /></template>
+            <WlEmptyState compact :icon="isSearchEmpty ? 'search' : emptyIcon" :title="isSearchEmpty ? t('没有匹配搜索条件的记录', 'No records match your search') : resolvedEmptyText"
+              :description="isSearchEmpty ? t(`未找到包含 “${search.trim()}” 的条目`, `No items contain “${search.trim()}”`) : emptyDescription">
+              <template #action><WlButton v-if="isSearchEmpty" variant="outlined" size="sm" @click="search = ''">{{ t('清除搜索', 'Clear search') }}</WlButton><slot v-else name="empty-action" /></template>
             </WlEmptyState>
           </td></tr>
           <tr v-for="(row, index) in paged" :key="keyFor(row, index)" :class="{ 'is-clickable': clickableRows }"
@@ -101,11 +106,11 @@ function onRowKeydown(event: KeyboardEvent, row: Record<string, any>) {
       </table>
     </div>
     <div v-if="pageSize > 0 && totalPages > 1" class="wl-table-footer">
-      <span class="wl-section-sub">共 {{ filtered.length }} 条<span v-if="loading"> · 正在刷新</span></span>
-      <nav class="wl-table-pagination" :aria-label="`${ariaLabel}分页`">
-        <WlButton variant="outlined" size="sm" icon="chevron-left" :disabled="page <= 1" @click="page--">上一页</WlButton>
+      <span class="wl-section-sub">{{ t(`共 ${filtered.length} 条`, `${filtered.length} items`) }}<span v-if="loading"> · {{ t('正在刷新', 'Refreshing') }}</span></span>
+      <nav class="wl-table-pagination" :aria-label="paginationLabel">
+        <WlButton variant="outlined" size="sm" icon="chevron-left" :disabled="page <= 1" @click="page--">{{ t('上一页', 'Previous') }}</WlButton>
         <span class="wl-table-page-info" aria-live="polite">{{ page }} / {{ totalPages }}</span>
-        <WlButton variant="outlined" size="sm" icon-right="chevron-right" :disabled="page >= totalPages" @click="page++">下一页</WlButton>
+        <WlButton variant="outlined" size="sm" icon-right="chevron-right" :disabled="page >= totalPages" @click="page++">{{ t('下一页', 'Next') }}</WlButton>
       </nav>
     </div>
   </div>

@@ -117,7 +117,22 @@
 
 @media (max-width: 640px) {
   .wl-topbar-inner {
-    padding: 0 12px 0 16px;
+    padding: 0 10px 0 12px;
+    gap: 8px;
+  }
+
+  .wl-theme-controls {
+    gap: 6px;
+  }
+
+  .wl-palette-trigger {
+    padding: 0 9px;
+    gap: 6px;
+  }
+
+  .wl-palette-trigger-label,
+  .wl-palette-chevron {
+    display: none;
   }
 
   .wl-page {

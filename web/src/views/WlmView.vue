@@ -9,6 +9,7 @@ import { useAsyncTask } from '../composables/useAsyncTask'
 import { validateGitHubUrl } from '../features/github/validateUrl'
 import { useToastStore } from '../stores/toast'
 import { formatBytes, formatTime, shortHash, triggerDownload } from '../utils/format'
+import { t } from '../i18n'
 
 type Source = { file: File } | { url: string }
 const toast = useToastStore()
@@ -27,8 +28,17 @@ const packagesLoading = packageTask.pending
 const packages = computed(() => packageTask.data.value?.packages || [])
 const error = computed(() => [validationError.value, inspection.error.value, downloadTask.error.value].filter(Boolean).join('\n'))
 let lastRequest: Source | undefined
-const tabItems = computed(() => [{ id: 'file', label: '检查文件', icon: 'upload' }, { id: 'github', label: 'GitHub 地址', icon: 'github' }, { id: 'packages', label: '已签名包', icon: 'package', count: packages.value.length }])
-const packageColumns: TableColumn[] = [{ key: 'pluginId', label: 'Plugin', sortable: true }, { key: 'version', label: '版本' }, { key: 'sizeBytes', label: '大小', align: 'right', sortable: true, format: (value) => formatBytes(value) }, { key: 'createdAt', label: '创建时间', format: (value) => formatTime(value) }, { key: 'sha256', label: 'SHA-256', mono: true, format: (value) => shortHash(value, 20) }, { key: 'downloadUrl', label: '下载' }]
+const tabItems = computed(() => [
+  { id: 'file', label: t('检查文件', 'Inspect file'), icon: 'upload' },
+  { id: 'github', label: t('GitHub 地址', 'GitHub URL'), icon: 'github' },
+  { id: 'packages', label: t('已签名包', 'Signed packages'), icon: 'package', count: packages.value.length },
+])
+const packageColumns = computed<TableColumn[]>(() => [
+  { key: 'pluginId', label: 'Plugin', sortable: true }, { key: 'version', label: t('版本', 'Version') },
+  { key: 'sizeBytes', label: t('大小', 'Size'), align: 'right', sortable: true, format: (value) => formatBytes(value) },
+  { key: 'createdAt', label: t('创建时间', 'Created'), format: (value) => formatTime(value) },
+  { key: 'sha256', label: 'SHA-256', mono: true, format: (value) => shortHash(value, 20) }, { key: 'downloadUrl', label: t('下载', 'Download') },
+])
 const releaseRows = computed(() => {
   const result = githubResult.value
   if (!result) return []
@@ -36,7 +46,11 @@ const releaseRows = computed(() => {
   if (!rows.length && result.manifestInspection) rows.push({ tagName: result.assetName || result.kind, name: result.kind, publishedAt: undefined, assets: [], inspection: result.manifestInspection })
   return rows
 })
-const releaseColumns: TableColumn[] = [{ key: 'tagName', label: 'Tag' }, { key: 'name', label: 'Release' }, { key: 'publishedAt', label: '发布时间', format: (value) => formatTime(value) }, { key: 'assets', label: '资产数', align: 'right', format: (value) => String(value?.length || 0) }, { key: 'inspection', label: 'manifest.wlm' }]
+const releaseColumns = computed<TableColumn[]>(() => [
+  { key: 'tagName', label: 'Tag' }, { key: 'name', label: 'Release' },
+  { key: 'publishedAt', label: t('发布时间', 'Published'), format: (value) => formatTime(value) },
+  { key: 'assets', label: t('资产数', 'Assets'), align: 'right', format: (value) => String(value?.length || 0) }, { key: 'inspection', label: 'manifest.wlm' },
+])
 async function inspect(source: Source) {
   if (loading.value) return
   validationError.value = ''
@@ -50,7 +64,7 @@ async function inspect(source: Source) {
   } else report.value = result.value
 }
 function inspectSelectedFile() {
-  if (!selectedFile.value) { validationError.value = '请先选择 manifest.wlm 文件'; return }
+  if (!selectedFile.value) { validationError.value = t('请先选择 manifest.wlm 文件', 'Select a manifest.wlm file first'); return }
   return inspect({ file: selectedFile.value })
 }
 function inspectUrl() {
@@ -61,20 +75,20 @@ function loadPackages() { return packageTask.run() }
 async function downloadPackage(sha: string) {
   if (downloadTask.pending.value) return
   const result = await downloadTask.run(sha)
-  if (result.ok) { triggerDownload(result.value, `manifest-${shortHash(sha, 8).replace('…', '')}.wlm`); toast.show('已开始下载 manifest.wlm') }
+  if (result.ok) { triggerDownload(result.value, `manifest-${shortHash(sha, 8).replace('…', '')}.wlm`); toast.show(t('已开始下载 manifest.wlm', 'Started downloading manifest.wlm')) }
 }
 onMounted(loadPackages)
 </script>
 
 <template>
-  <WlPageHeader eyebrow="Manifest Inspector" title="manifest.wlm 检查器" description="检查签名信封、运行契约、产物目标和完整 Profile ID。文件解析与签名验证在当前服务端进行。"><template #actions><WlButton variant="outlined" icon="refresh" :loading="packagesLoading" @click="loadPackages">刷新包列表</WlButton></template></WlPageHeader>
-  <WlErrorState v-if="error" title="检查或下载失败" :message="error" :show-retry="!!inspection.error.value" @retry="retryInspection" />
-  <WlVerticalTabs v-model="activeTab" :items="tabItems" storage-key="wl-wlm-tabs-collapsed" aria-label="Manifest 检查来源">
-    <section v-if="activeTab === 'file'" class="wl-card wl-card-spaced"><div class="wl-section-head-main"><h2 class="wl-section-title">检查本地文件</h2><span class="wl-section-sub">Protobuf manifest envelope · 不上传至第三方</span></div><WlFileDropzone v-model="selectedFile" accept=".wlm" icon="manifest" title="选择或拖放 manifest.wlm" hint="上传大小限制以服务端配置为准" :disabled="loading" @reject="toast.show" /><div class="wl-form-actions"><p>报告区分结构有效性、签名状态与 Profile 兼容性。</p><WlButton variant="primary" icon="shield" :loading="loading" :disabled="!selectedFile" @click="inspectSelectedFile">解析并验证</WlButton></div></section>
-    <section v-else-if="activeTab === 'github'" class="wl-card wl-card-spaced"><div class="wl-section-head-main"><h2 class="wl-section-title">检查 GitHub 地址</h2><span class="wl-section-sub">仓库、Release、下载或 raw URL</span></div><WlInput v-model="url" prefix-icon="github" clearable aria-label="Manifest GitHub URL" placeholder="https://github.com/owner/repo/releases/tag/v1.0.0" :disabled="loading" @enter="inspectUrl" /><p class="wl-info-box">仅接受 GitHub 的 HTTPS 地址。私有仓库使用服务端 GitHub token；离线模式不能解析远程地址。</p><div class="wl-form-actions"><p>从响应中选择实际存在的 manifest。</p><WlButton variant="primary" icon="search" :loading="loading" @click="inspectUrl">解析 GitHub</WlButton></div></section>
-    <section v-else class="wl-card wl-card-spaced"><div class="wl-section-head-main"><h2 class="wl-section-title">已签名包</h2><span class="wl-section-sub">{{ packages.length }} 个本地包 · 构建详情页可生成新包</span></div><WlErrorState v-if="packageTask.error.value" title="包列表读取失败" :message="packageTask.error.value" @retry="loadPackages" /><WlTable :columns="packageColumns" :rows="packages" row-key="sha256" :loading="packagesLoading" searchable :page-size="15" aria-label="已签名包" search-placeholder="搜索 Plugin、版本或摘要" empty-icon="manifest" empty-text="还没有已签名包" empty-description="构建成功后，在构建详情中签名并保存 manifest.wlm。"><template #cell-downloadUrl="{ row }"><WlButton variant="tonal" size="sm" icon="download" :disabled="downloadTask.pending.value" @click="downloadPackage(row.sha256)">下载</WlButton></template><template #empty-action><WlButton variant="tonal" size="sm" to="/builds">构建中心</WlButton></template></WlTable></section>
+  <WlPageHeader eyebrow="Manifest Inspector" :title="t('manifest.wlm 检查器', 'manifest.wlm Inspector')" :description="t('检查签名信封、运行契约、产物目标和完整 Profile ID。文件解析与签名验证在当前服务端进行。', 'Inspect signature envelopes, runtime contracts, artifact targets, and full Profile IDs. File parsing and signature verification run on the current server.')"><template #actions><WlButton variant="outlined" icon="refresh" :loading="packagesLoading" @click="loadPackages">{{ t('刷新包列表', 'Refresh packages') }}</WlButton></template></WlPageHeader>
+  <WlErrorState v-if="error" :title="t('检查或下载失败', 'Inspection or download failed')" :message="error" :show-retry="!!inspection.error.value" @retry="retryInspection" />
+  <WlVerticalTabs v-model="activeTab" :items="tabItems" storage-key="wl-wlm-tabs-collapsed" :aria-label="t('Manifest 检查来源', 'Manifest inspection source')">
+    <section v-if="activeTab === 'file'" class="wl-card wl-card-spaced"><div class="wl-section-head-main"><h2 class="wl-section-title">{{ t('检查本地文件', 'Inspect local file') }}</h2><span class="wl-section-sub">{{ t('Protobuf manifest envelope · 不上传至第三方', 'Protobuf manifest envelope · never sent to third parties') }}</span></div><WlFileDropzone v-model="selectedFile" accept=".wlm" icon="manifest" :title="t('选择或拖放 manifest.wlm', 'Select or drop manifest.wlm')" :hint="t('上传大小限制以服务端配置为准', 'Upload size limit follows server configuration')" :disabled="loading" @reject="toast.show" /><div class="wl-form-actions"><p>{{ t('报告区分结构有效性、签名状态与 Profile 兼容性。', 'The report distinguishes structural validity, signature status, and Profile compatibility.') }}</p><WlButton variant="primary" icon="shield" :loading="loading" :disabled="!selectedFile" @click="inspectSelectedFile">{{ t('解析并验证', 'Parse and verify') }}</WlButton></div></section>
+    <section v-else-if="activeTab === 'github'" class="wl-card wl-card-spaced"><div class="wl-section-head-main"><h2 class="wl-section-title">{{ t('检查 GitHub 地址', 'Inspect GitHub URL') }}</h2><span class="wl-section-sub">{{ t('仓库、Release、下载或 raw URL', 'Repository, release, download, or raw URL') }}</span></div><WlInput v-model="url" prefix-icon="github" clearable aria-label="Manifest GitHub URL" placeholder="https://github.com/owner/repo/releases/tag/v1.0.0" :disabled="loading" @enter="inspectUrl" /><p class="wl-info-box">{{ t('仅接受 GitHub 的 HTTPS 地址。私有仓库使用服务端 GitHub token；离线模式不能解析远程地址。', 'Only GitHub HTTPS URLs are accepted. Private repositories use the server-side GitHub token; offline mode cannot resolve remote URLs.') }}</p><div class="wl-form-actions"><p>{{ t('从响应中选择实际存在的 manifest。', 'Select an existing manifest from the response.') }}</p><WlButton variant="primary" icon="search" :loading="loading" @click="inspectUrl">{{ t('解析 GitHub', 'Resolve GitHub') }}</WlButton></div></section>
+    <section v-else class="wl-card wl-card-spaced"><div class="wl-section-head-main"><h2 class="wl-section-title">{{ t('已签名包', 'Signed packages') }}</h2><span class="wl-section-sub">{{ t(`${packages.length} 个本地包 · 构建详情页可生成新包`, `${packages.length} local packages · create new ones from a build detail page`) }}</span></div><WlErrorState v-if="packageTask.error.value" :title="t('包列表读取失败', 'Failed to load packages')" :message="packageTask.error.value" @retry="loadPackages" /><WlTable :columns="packageColumns" :rows="packages" row-key="sha256" :loading="packagesLoading" searchable :page-size="15" :aria-label="t('已签名包', 'Signed packages')" :search-placeholder="t('搜索 Plugin、版本或摘要', 'Search plugin, version, or digest')" empty-icon="manifest" :empty-text="t('还没有已签名包', 'No signed packages yet')" :empty-description="t('构建成功后，在构建详情中签名并保存 manifest.wlm。', 'After a successful build, sign and save manifest.wlm from the build details page.')"><template #cell-downloadUrl="{ row }"><WlButton variant="tonal" size="sm" icon="download" :disabled="downloadTask.pending.value" @click="downloadPackage(row.sha256)">{{ t('下载', 'Download') }}</WlButton></template><template #empty-action><WlButton variant="tonal" size="sm" to="/builds">{{ t('构建中心', 'Build Center') }}</WlButton></template></WlTable></section>
   </WlVerticalTabs>
-  <section v-if="githubResult && releaseRows.length" class="wl-card wl-card-spaced"><div class="wl-section-head-main"><h2 class="wl-section-title">GitHub manifest 结果</h2><span class="wl-section-sub">{{ githubResult.owner || '—' }} / {{ githubResult.repo || '—' }}</span></div><WlTable :columns="releaseColumns" :rows="releaseRows" row-key="tagName" aria-label="GitHub manifest 结果"><template #cell-inspection="{ row }"><WlButton v-if="row.inspection" variant="tonal" size="sm" icon="manifest" @click="report = row.inspection">查看报告</WlButton><WlBadge v-else variant="neutral">未发现 manifest</WlBadge></template></WlTable></section>
-  <div v-if="report" class="wl-resource-notes">已完成检查的来源：<span class="wl-break">{{ sourceLabel }}</span></div>
+  <section v-if="githubResult && releaseRows.length" class="wl-card wl-card-spaced"><div class="wl-section-head-main"><h2 class="wl-section-title">{{ t('GitHub manifest 结果', 'GitHub manifest results') }}</h2><span class="wl-section-sub">{{ githubResult.owner || '—' }} / {{ githubResult.repo || '—' }}</span></div><WlTable :columns="releaseColumns" :rows="releaseRows" row-key="tagName" :aria-label="t('GitHub manifest 结果', 'GitHub manifest results')"><template #cell-inspection="{ row }"><WlButton v-if="row.inspection" variant="tonal" size="sm" icon="manifest" @click="report = row.inspection">{{ t('查看报告', 'View report') }}</WlButton><WlBadge v-else variant="neutral">{{ t('未发现 manifest', 'No manifest found') }}</WlBadge></template></WlTable></section>
+  <div v-if="report" class="wl-resource-notes">{{ t('已完成检查的来源：', 'Inspected source:') }}<span class="wl-break">{{ sourceLabel }}</span></div>
   <WlmReport :report="report" />
 </template>

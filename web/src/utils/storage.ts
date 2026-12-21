@@ -3,6 +3,7 @@ export const STORAGE_KEYS = {
   palette: 'wasmline_ui_palette',
   tone: 'wasmline_ui_tone',
   customSeeds: 'wasmline_ui_custom_seeds',
+  locale: 'wasmline_ui_locale',
   sidebar: 'wl-sidebar-collapsed',
 } as const
 

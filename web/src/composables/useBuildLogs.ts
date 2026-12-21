@@ -1,5 +1,6 @@
 import { computed, onScopeDispose, ref, watch, type Ref } from 'vue'
 import { errorMessage, streamBuildLogs } from '../api/client'
+import { t } from '../i18n'
 
 const MAX_LINES = 10_000
 const MAX_CHARACTERS = 2 * 1024 * 1024
@@ -57,10 +58,10 @@ export function useBuildLogs(jobId: Ref<string>, active: Ref<boolean>, snapshot:
       error.value = ''
       attempts = 0
     }, ownController.signal).then(() => {
-      if (current === revision && !disposed && active.value) reconnect('日志连接已结束，正在重新连接')
+      if (current === revision && !disposed && active.value) reconnect(t('日志连接已结束，正在重新连接', 'Log connection ended. Reconnecting…'))
     }).catch((cause) => {
       if (current !== revision || disposed || ownController.signal.aborted) return
-      reconnect(`日志连接失败：${errorMessage(cause)}`)
+      reconnect(t(`日志连接失败：${errorMessage(cause)}`, `Log connection failed: ${errorMessage(cause)}`))
     })
   }
   function reconnect(message: string) {

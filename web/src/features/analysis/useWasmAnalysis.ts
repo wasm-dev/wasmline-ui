@@ -5,6 +5,7 @@ import { useAsyncTask } from '../../composables/useAsyncTask'
 import { getCachedAnalysis, setCachedAnalysis } from '../../stores/analysisCache'
 import { useThemeStore } from '../../stores/theme'
 import { createWasmCharts, type ChartOption } from './charts'
+import { t } from '../../i18n'
 
 type Source = { kind: 'file'; file: File } | { kind: 'sha'; sha: string }
 export function useWasmAnalysis() {
@@ -27,7 +28,7 @@ export function useWasmAnalysis() {
   }
   async function analyzeSelected() {
     if (resource.pending.value) return
-    if (!selectedFile.value) { validationError.value = '请先选择 .wasm 文件'; return }
+    if (!selectedFile.value) { validationError.value = t('请先选择 .wasm 文件', 'Select a .wasm file first'); return }
     const result = await run({ kind: 'file', file: selectedFile.value })
     if (result.ok) await router.push(`/wasm?sha=${encodeURIComponent(result.value.wasm.sha256)}`)
   }

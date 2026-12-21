@@ -4,6 +4,7 @@ import * as echarts from 'echarts'
 import { buildChartOption } from '../../design/charts'
 import { useThemeStore } from '../../stores/theme'
 import { useMediaQuery } from '../../composables/useMediaQuery'
+import { t } from '../../i18n'
 
 const props = defineProps<{ option: Record<string, any>; height?: string; ariaLabel?: string }>()
 const el = ref<HTMLDivElement | null>(null)
@@ -34,5 +35,5 @@ watch(() => [theme.tone, theme.palette, ...theme.customSeeds, reduced.value, for
 </script>
 
 <template>
-  <div ref="el" class="wl-chart" :style="height ? { height } : undefined" role="img" :aria-label="ariaLabel || '图表'"></div>
+  <div ref="el" class="wl-chart" :style="height ? { height } : undefined" role="img" :aria-label="ariaLabel || t('图表', 'Chart')"></div>
 </template>

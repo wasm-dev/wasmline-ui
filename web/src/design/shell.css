@@ -78,18 +78,24 @@
 .wl-brand-mark {
   width: 38px;
   height: 38px;
-  border-radius: 14px;
+  border-radius: 12px;
   background: linear-gradient(145deg, var(--wl-primary), color-mix(in srgb, var(--wl-primary) 68%, var(--wl-tertiary)));
   color: var(--wl-on-primary);
-  border: 1px solid color-mix(in srgb, var(--wl-primary) 55%, transparent);
-  box-shadow: 0 4px 12px -4px color-mix(in srgb, var(--wl-primary) 55%, transparent);
+  border: 1px solid color-mix(in srgb, var(--wl-outline-variant) 55%, transparent);
+  box-shadow: 0 4px 12px -4px rgba(45, 58, 128, 0.38);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 17px;
-  line-height: 1;
+  overflow: hidden;
   flex-shrink: 0;
-  transition: transform var(--wl-dur-component) var(--wl-ease-product), background-color var(--wl-dur-exit) var(--wl-ease-product);
+  transition: transform var(--wl-dur-component) var(--wl-ease-product), box-shadow var(--wl-dur-component) var(--wl-ease-product);
+}
+
+.wl-brand-mark-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
 }
 
 .wl-brand:hover .wl-brand-mark {
@@ -419,9 +425,8 @@
 }
 
 .wl-topbar-inner {
-  max-width: 1400px;
+  width: 100%;
   height: 100%;
-  margin: 0 auto;
   padding: 0 12px 0 24px;
   display: flex;
   align-items: center;
@@ -469,15 +474,30 @@
   line-height: 20px;
 }
 
+.wl-breadcrumb-icon {
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--wl-primary-container) 72%, var(--wl-surface));
+  color: var(--wl-on-primary-container);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: background-color var(--wl-dur-exit) var(--wl-ease-product), color var(--wl-dur-exit) var(--wl-ease-product);
+}
+
 .wl-breadcrumb-group {
   color: var(--wl-on-surface-variant);
-  font-size: var(--wl-text-xs);
+  font-size: var(--wl-text-body);
+  line-height: 20px;
   white-space: nowrap;
 }
 
 .wl-breadcrumb-parent {
   color: var(--wl-on-surface-variant);
-  font-size: var(--wl-text-sm);
+  font-size: var(--wl-text-body);
+  line-height: 20px;
   white-space: nowrap;
   text-decoration: none;
 }
@@ -489,13 +509,16 @@
 
 .wl-breadcrumb-sep {
   color: var(--wl-outline);
-  font-size: var(--wl-text-xs);
+  font-size: var(--wl-text-body);
+  line-height: 20px;
+  opacity: 0.7;
   user-select: none;
 }
 
 .wl-breadcrumb-current {
   color: var(--wl-on-surface);
   font-size: var(--wl-text-body);
+  line-height: 20px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -508,6 +531,70 @@
   gap: 8px;
   position: relative;
   flex-shrink: 0;
+}
+
+.wl-locale-menu {
+  position: relative;
+}
+
+.wl-locale-trigger {
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid var(--wl-outline-variant);
+  background: var(--wl-surface-container-low);
+  color: var(--wl-on-surface-variant);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color var(--wl-dur-fast) var(--wl-ease-product), color var(--wl-dur-fast) var(--wl-ease-product), border-color var(--wl-dur-fast) var(--wl-ease-product), transform var(--wl-dur-fast) var(--wl-ease-product);
+}
+
+.wl-locale-trigger:hover {
+  background: var(--wl-surface-container-high);
+  color: var(--wl-on-surface);
+}
+
+.wl-locale-trigger:active {
+  transform: scale(0.94);
+}
+
+.wl-locale-trigger[aria-expanded="true"] {
+  background: var(--wl-surface-container-highest);
+  border-color: var(--wl-primary);
+  color: var(--wl-on-surface);
+}
+
+.wl-locale-popover {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 10px);
+  width: 184px;
+  padding: 8px;
+  border-radius: var(--wl-r-md);
+  z-index: 200;
+  transform-origin: top right;
+}
+
+.wl-locale-item-badge {
+  width: 24px;
+  height: 22px;
+  border-radius: var(--wl-r-xs);
+  background: var(--wl-surface-container);
+  color: var(--wl-on-surface-variant);
+  font-size: 11px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.wl-palette-menu-item.active .wl-locale-item-badge {
+  background: color-mix(in srgb, var(--wl-primary) 16%, transparent);
+  color: var(--wl-on-primary-container);
 }
 
 .wl-palette-menu {

@@ -53,6 +53,18 @@ describe('analysis chart data', () => {
     expect(result.series[0].data[0].label.color).toBe('#000000')
     expect(result.series[0].data[0].name).toBe('<img src=x>')
   })
+  it('centers donut summary text on the pie ring without double horizontal offset', () => {
+    const donutOption = createWasmCharts(report()).sectionPie
+    expect(donutOption.title.left).toBe('center')
+    expect(donutOption.title.textAlign).toBeUndefined()
+    expect(donutOption.title.top).toBe(donutOption.series[0].center[1])
+    expect(donutOption.title.textVerticalAlign).toBe('middle')
+    expect(donutOption.title.padding).toBe(0)
+    const built = buildChartOption({ title: { text: 'Summary', textStyle: { fontSize: 20 } }, series: [] })
+    expect(built.title.textStyle.fontSize).toBe(20)
+    expect(built.title.textStyle.color).toBeTruthy()
+    expect(built.title.textStyle.fontFamily).toBeTruthy()
+  })
   it('exposes heatmap coordinates and hierarchical values through a table', () => {
     const heatmap = chartDataRows({ xAxis: { data: ['target'] }, yAxis: { data: ['profile'] }, series: [{ type: 'heatmap', data: [{ value: [0, 0, 1] }] }] })
     expect(heatmap[0]).toEqual({ series: '系列 1', label: 'profile / target', value: 1 })

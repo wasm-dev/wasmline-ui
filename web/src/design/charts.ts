@@ -366,9 +366,19 @@ export function buildChartOption(raw: Record<string, any>, tokens = chartTokens(
 
   if (raw.title) {
     base.title = {
-      textStyle: { color: tokens.onSurface, fontFamily: tokens.font, fontSize: 14 },
-      subtextStyle: { color: tokens.onSurfaceVariant, fontFamily: tokens.font, fontSize: 11 },
       ...raw.title,
+      textStyle: {
+        color: tokens.onSurface,
+        fontFamily: tokens.font,
+        fontSize: 14,
+        ...(raw.title.textStyle || {}),
+      },
+      subtextStyle: {
+        color: tokens.onSurfaceVariant,
+        fontFamily: tokens.font,
+        fontSize: 11,
+        ...(raw.title.subtextStyle || {}),
+      },
     }
   }
 

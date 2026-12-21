@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia'
 import { onScopeDispose, ref } from 'vue'
+import { t } from '../i18n'
 
 export interface ConfirmOptions {
   title: string; message: string; detail?: string; confirmText?: string; cancelText?: string
@@ -9,7 +10,7 @@ export const useConfirmStore = defineStore('confirm', () => {
   const open = ref(false)
   const busy = ref(false)
   const error = ref('')
-  const options = ref<ConfirmOptions>({ title: '确认操作', message: '', confirmText: '确认', cancelText: '取消', variant: 'primary' })
+  const options = ref<ConfirmOptions>({ title: t('确认操作', 'Confirm action'), message: '', confirmText: t('确认', 'Confirm'), cancelText: t('取消', 'Cancel'), variant: 'primary' })
   let resolver: ((value: boolean) => void) | undefined
   let revision = 0
   function ask(value: ConfirmOptions): Promise<boolean> {
@@ -17,7 +18,7 @@ export const useConfirmStore = defineStore('confirm', () => {
     if (busy.value) return Promise.resolve(false)
     resolver?.(false)
     revision++
-    options.value = { confirmText: value.variant === 'danger' ? '确认删除' : '确认', cancelText: '取消', variant: 'primary', ...value }
+    options.value = { confirmText: value.variant === 'danger' ? t('确认删除', 'Delete') : t('确认', 'Confirm'), cancelText: t('取消', 'Cancel'), variant: 'primary', ...value }
     error.value = ''; open.value = true
     return new Promise((resolve) => { resolver = resolve })
   }

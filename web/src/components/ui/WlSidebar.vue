@@ -6,6 +6,7 @@ import WlIcon from './WlIcon.vue'
 import { useMediaQuery } from '../../composables/useMediaQuery'
 import { useModalFocus } from '../../composables/useModalFocus'
 import { useSelectionIndicator } from '../../composables/useSelectionIndicator'
+import { t } from '../../i18n'
 
 export interface SidebarItem { to: string; label: string; icon: string }
 export interface SidebarGroup { id: string; label: string; items: SidebarItem[] }
@@ -31,16 +32,18 @@ watch(mobile, (value) => { if (!value && props.mobileOpen) emit('close-mobile') 
 <template>
   <Transition name="wl-fade"><div v-if="modalOpen" class="wl-sidebar-backdrop" aria-hidden="true" @click="emit('close-mobile')"></div></Transition>
   <aside :id="sidebarId" ref="asideRef" class="wl-sidebar" :class="{ 'is-collapsed': collapsed, 'is-drawer-open': mobileOpen }"
-    :role="modalOpen ? 'dialog' : undefined" :aria-modal="modalOpen ? true : undefined" aria-label="主导航"
+    :role="modalOpen ? 'dialog' : undefined" :aria-modal="modalOpen ? true : undefined" :aria-label="t('主导航', 'Main navigation')"
     :inert="mobile && !mobileOpen || undefined" tabindex="-1">
     <div class="wl-sidebar-header">
-      <RouterLink to="/" class="wl-brand" :title="collapsed ? 'wasmline-ui' : undefined" aria-label="wasmline-ui 总览">
-        <span class="wl-brand-mark" aria-hidden="true">W</span>
+      <RouterLink to="/" class="wl-brand" :title="collapsed ? 'wasmline-ui' : undefined" :aria-label="t('wasmline-ui 总览', 'wasmline-ui overview')">
+        <span class="wl-brand-mark" aria-hidden="true">
+          <img src="/brand-icon.png" alt="" class="wl-brand-mark-img" width="38" height="38" />
+        </span>
         <span class="wl-brand-text"><span class="wl-brand-title">wasmline-ui</span><span class="wl-brand-sub">AOT · Matrix · Analysis</span></span>
       </RouterLink>
-      <WlButton class="wl-sidebar-mobile-close" variant="icon" size="sm" icon="close" aria-label="关闭导航菜单" @click="emit('close-mobile')" />
+      <WlButton class="wl-sidebar-mobile-close" variant="icon" size="sm" icon="close" :aria-label="t('关闭导航菜单', 'Close navigation menu')" @click="emit('close-mobile')" />
     </div>
-    <nav ref="navRef" class="wl-sidebar-nav" aria-label="主导航">
+    <nav ref="navRef" class="wl-sidebar-nav" :aria-label="t('主导航', 'Main navigation')">
       <div class="wl-sidebar-indicator" :class="{ 'is-visible': visible }" :style="{ transform: `translateY(${top}px)`, height: `${height}px` }" aria-hidden="true"></div>
       <div v-for="group in groups" :key="group.id" class="wl-sidebar-group">
         <div class="wl-sidebar-group-header"><span class="wl-sidebar-group-label">{{ group.label }}</span><span class="wl-sidebar-group-divider" aria-hidden="true"></span></div>
@@ -52,9 +55,9 @@ watch(mobile, (value) => { if (!value && props.mobileOpen) emit('close-mobile') 
       </div>
     </nav>
     <div class="wl-sidebar-footer">
-      <button class="wl-sidebar-toggle" type="button" :aria-expanded="!collapsed" :aria-label="collapsed ? '展开侧边栏' : '收起侧边栏'"
-        :title="collapsed ? '展开侧边栏' : '收起侧边栏'" @click="emit('toggle-collapse')">
-        <span class="wl-sidebar-toggle-icon" aria-hidden="true"><WlIcon name="chevron-left" :size="16" /></span><span class="wl-sidebar-toggle-label">收起导航</span>
+      <button class="wl-sidebar-toggle" type="button" :aria-expanded="!collapsed" :aria-label="collapsed ? t('展开侧边栏', 'Expand sidebar') : t('收起侧边栏', 'Collapse sidebar')"
+        :title="collapsed ? t('展开侧边栏', 'Expand sidebar') : t('收起侧边栏', 'Collapse sidebar')" @click="emit('toggle-collapse')">
+        <span class="wl-sidebar-toggle-icon" aria-hidden="true"><WlIcon name="chevron-left" :size="16" /></span><span class="wl-sidebar-toggle-label">{{ t('收起导航', 'Collapse navigation') }}</span>
       </button>
     </div>
   </aside>

@@ -6,6 +6,7 @@ import { useAsyncTask } from '../../composables/useAsyncTask'
 import { splitValues } from '../../utils/build'
 import { createBuildRequest, protocolsFor } from './buildRequest'
 import { readUiPreferences } from '../../utils/preferences'
+import { t } from '../../i18n'
 
 export function useBuildForm() {
   const file = ref<File | null>(null)
@@ -39,7 +40,7 @@ export function useBuildForm() {
   async function submit() {
     if (submission.pending.value) return { ok: false as const }
     validationError.value = ''
-    if (!file.value) { validationError.value = '请先选择 .wasm 文件'; return { ok: false as const } }
+    if (!file.value) { validationError.value = t('请先选择 .wasm 文件', 'Select a .wasm file first'); return { ok: false as const } }
     try {
       return await submission.run(file.value, createBuildRequest({
         executionModel: executionModel.value, invocationProtocol: invocationProtocol.value,

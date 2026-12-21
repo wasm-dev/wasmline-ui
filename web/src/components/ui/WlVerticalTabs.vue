@@ -3,11 +3,13 @@ import { computed, nextTick, ref, useId } from 'vue'
 import WlIcon from './WlIcon.vue'
 import { useSelectionIndicator } from '../../composables/useSelectionIndicator'
 import { readStored, writeStored } from '../../utils/storage'
+import { t } from '../../i18n'
 
 export interface VerticalTabItem { id: string; label: string; icon?: string; count?: number }
 const props = withDefaults(defineProps<{
   modelValue: string; items: VerticalTabItem[]; collapsible?: boolean; storageKey?: string; ariaLabel?: string
-}>(), { collapsible: true, ariaLabel: '分析视图页签' })
+}>(), { collapsible: true })
+const resolvedAriaLabel = computed(() => props.ariaLabel ?? t('分析视图页签', 'Analysis view tabs'))
 const emit = defineEmits<{ (event: 'update:modelValue', value: string): void }>()
 const uid = useId()
 const listRef = ref<HTMLElement | null>(null)
@@ -42,7 +44,7 @@ function onTabKeydown(event: KeyboardEvent, index: number) {
 <template>
   <div class="wl-vtabs" :class="{ 'is-collapsed': collapsed }">
     <div class="wl-vtabs-rail">
-      <div ref="listRef" class="wl-vtabs-list" role="tablist" aria-orientation="vertical" :aria-label="ariaLabel">
+      <div ref="listRef" class="wl-vtabs-list" role="tablist" aria-orientation="vertical" :aria-label="resolvedAriaLabel">
         <div class="wl-vtabs-indicator" :class="{ 'is-visible': visible }" :style="{ transform: `translateY(${top}px)`, height: `${height}px` }" aria-hidden="true"></div>
         <button v-for="(item, index) in items" :id="`${uid}-tab-${item.id}`" :key="item.id" type="button" role="tab"
           class="wl-vtabs-tab" :class="{ 'is-active': item.id === modelValue }" :aria-selected="item.id === modelValue"
@@ -53,9 +55,9 @@ function onTabKeydown(event: KeyboardEvent, index: number) {
         </button>
       </div>
       <div v-if="collapsible" class="wl-vtabs-toggle">
-        <button class="wl-vtabs-toggle-btn" type="button" :aria-expanded="!collapsed" :aria-label="collapsed ? '展开页签栏' : '收起页签栏'"
-          :title="collapsed ? '展开页签栏' : '收起页签栏'" @click="toggleCollapse">
-          <span class="wl-vtabs-toggle-icon" aria-hidden="true"><WlIcon name="chevron-left" :size="15" /></span><span class="wl-vtabs-label">收起栏</span>
+        <button class="wl-vtabs-toggle-btn" type="button" :aria-expanded="!collapsed" :aria-label="collapsed ? t('展开页签栏', 'Expand tab rail') : t('收起页签栏', 'Collapse tab rail')"
+          :title="collapsed ? t('展开页签栏', 'Expand tab rail') : t('收起页签栏', 'Collapse tab rail')" @click="toggleCollapse">
+          <span class="wl-vtabs-toggle-icon" aria-hidden="true"><WlIcon name="chevron-left" :size="15" /></span><span class="wl-vtabs-label">{{ t('收起栏', 'Collapse') }}</span>
         </button>
       </div>
     </div>

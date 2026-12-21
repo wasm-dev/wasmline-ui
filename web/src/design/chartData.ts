@@ -1,3 +1,5 @@
+import { t } from '../i18n'
+
 export interface ChartDataRow { series: string; label: string; value: number | string | null }
 
 // The table reads the very same option as the plot, including hidden zero values.
@@ -21,7 +23,7 @@ export function chartDataRows(option: Record<string, any>): ChartDataRow[] {
           ? `${yAxis?.data?.[tuple[1]] ?? tuple[1]} / ${xAxis?.data?.[tuple[0]] ?? tuple[0]}`
           : String(object?.name ?? categories[index] ?? index + 1)
         const path = prefix ? `${prefix} › ${label}` : label
-        rows.push({ series: entry.name || `系列 ${seriesIndex + 1}`, label: path, value: valueOf(object ? object.value : item) })
+        rows.push({ series: entry.name || t(`系列 ${seriesIndex + 1}`, `Series ${seriesIndex + 1}`), label: path, value: valueOf(object ? object.value : item) })
         if (Array.isArray(object?.children)) walk(object.children, path)
       }
     }

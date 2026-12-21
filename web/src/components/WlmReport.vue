@@ -4,6 +4,7 @@ import { WlBadge, WlChartCard, WlEmptyState, WlErrorState, WlKpiCard, WlTable, W
 import type { ManifestInspection, RuntimeContract } from '../api/types'
 import { horizontalBars } from '../features/analysis/charts'
 import { formatBytes, formatTime, shortHash } from '../utils/format'
+import { t } from '../i18n'
 
 const props = defineProps<{ report: ManifestInspection | null }>()
 const activeTab = ref('metadata')
@@ -13,7 +14,10 @@ const known = computed(() => props.report?.compatibility?.knownProfileIds.length
 const unknown = computed(() => props.report?.compatibility?.unknownProfileIds.length || 0)
 const signatureBadge = computed(() => {
   const status = signature.value?.status
-  return status === 'valid' ? { text: '签名有效', variant: 'success' as const } : status === 'invalid' ? { text: '签名无效', variant: 'error' as const } : status === 'unknown_key' ? { text: '未知公钥', variant: 'warning' as const } : { text: '未验证', variant: 'neutral' as const }
+  return status === 'valid' ? { text: t('签名有效', 'Valid signature'), variant: 'success' as const }
+    : status === 'invalid' ? { text: t('签名无效', 'Invalid signature'), variant: 'error' as const }
+    : status === 'unknown_key' ? { text: t('未知公钥', 'Unknown public key'), variant: 'warning' as const }
+    : { text: t('未验证', 'Unverified'), variant: 'neutral' as const }
 })
 function formatExecution(contract?: RuntimeContract) {
   if (!contract) return '—'
@@ -27,27 +31,78 @@ const targetRows = computed(() => (props.report?.targets || []).flatMap((target)
   format: target.format, label: target.label, variants: target.variants, profileIds: variant.aotCompatibilityProfileIds,
   sha256: variant.sha256, sizeBytes: variant.sizeBytes, compatible: variant.compatible,
 }))))
-const profileColumns: TableColumn[] = [{ key: 'id', label: 'Profile ID', mono: true }, { key: 'artifactBackend', label: 'Backend' }, { key: 'wasmtimeVersion', label: 'Wasmtime' }, { key: 'wasmtimeDistributionVersion', label: 'Distribution' }, { key: 'known', label: 'Catalog', format: (value) => value ? '已知' : '未知' }]
-const targetColumns: TableColumn[] = [{ key: 'format', label: '格式' }, { key: 'label', label: '目标' }, { key: 'variants', label: '变体数', align: 'right', format: (value) => String(value?.length || 0) }, { key: 'profileIds', label: 'Profile IDs', mono: true, format: (value) => (value || []).join(', ') }, { key: 'sha256', label: 'SHA-256', mono: true, format: (value) => shortHash(value, 20) }, { key: 'sizeBytes', label: '大小', align: 'right', sortable: true, format: (value) => formatBytes(value) }, { key: 'compatible', label: '兼容性' }]
-const tabItems = computed(() => [{ id: 'metadata', label: '元数据', icon: 'manifest' }, { id: 'profiles', label: 'Profiles', icon: 'shield', count: props.report?.profiles?.length || 0 }, { id: 'targets', label: '产物目标', icon: 'package', count: targetRows.value.length }, { id: 'size', label: '大小组成', icon: 'chart' }])
+const profileColumns = computed<TableColumn[]>(() => [
+  { key: 'id', label: 'Profile ID', mono: true }, { key: 'artifactBackend', label: 'Backend' }, { key: 'wasmtimeVersion', label: 'Wasmtime' },
+  { key: 'wasmtimeDistributionVersion', label: 'Distribution' },
+  { key: 'known', label: 'Catalog', format: (value) => value ? t('已知', 'Known') : t('未知', 'Unknown') },
+])
+const targetColumns = computed<TableColumn[]>(() => [
+  { key: 'format', label: t('格式', 'Format') }, { key: 'label', label: t('目标', 'Target') },
+  { key: 'variants', label: t('变体数', 'Variants'), align: 'right', format: (value) => String(value?.length || 0) },
+  { key: 'profileIds', label: 'Profile IDs', mono: true, format: (value) => (value || []).join(', ') },
+  { key: 'sha256', label: 'SHA-256', mono: true, format: (value) => shortHash(value, 20) },
+  { key: 'sizeBytes', label: t('大小', 'Size'), align: 'right', sortable: true, format: (value) => formatBytes(value) },
+  { key: 'compatible', label: t('兼容性', 'Compatibility') },
+])
+const tabItems = computed(() => [
+  { id: 'metadata', label: t('元数据', 'Metadata'), icon: 'manifest' },
+  { id: 'profiles', label: 'Profiles', icon: 'shield', count: props.report?.profiles?.length || 0 },
+  { id: 'targets', label: t('产物目标', 'Artifact targets'), icon: 'package', count: targetRows.value.length },
+  { id: 'size', label: t('大小组成', 'Size composition'), icon: 'chart' },
+])
 const compositionParts = computed(() => {
   const value = composition.value
-  return value ? [{ name: '引用产物', value: value.artifactBytes }, { name: 'Manifest payload', value: value.payloadBytes }, { name: '签名', value: value.signatureBytes }, { name: '其他信封字段', value: value.otherBytes }].filter((part) => part.value > 0) : []
+  return value ? [
+    { name: t('引用产物', 'Referenced artifacts'), value: value.artifactBytes },
+    { name: 'Manifest payload', value: value.payloadBytes },
+    { name: t('签名', 'Signature'), value: value.signatureBytes },
+    { name: t('其他信封字段', 'Other envelope fields'), value: value.otherBytes },
+  ].filter((part) => part.value > 0) : []
 })
 const compositionOption = computed(() => horizontalBars(compositionParts.value))
 const artifactOption = computed(() => horizontalBars([...(composition.value?.artifacts || [])].sort((a, b) => b.sizeBytes - a.sizeBytes).map((artifact) => ({ name: shortHash(artifact.sha256, 12), value: artifact.sizeBytes }))))
 </script>
 
 <template>
-  <WlEmptyState v-if="!report" icon="manifest" title="尚未解析 manifest.wlm" description="上传本地文件或解析 GitHub 地址后，查看元数据、签名、产物与兼容信息。" />
+  <WlEmptyState v-if="!report" icon="manifest" :title="t('尚未解析 manifest.wlm', 'No manifest.wlm parsed yet')" :description="t('上传本地文件或解析 GitHub 地址后，查看元数据、签名、产物与兼容信息。', 'Upload a local file or resolve a GitHub URL to view metadata, signature, artifacts, and compatibility.')" />
   <div v-else class="wl-stack-lg">
-    <WlErrorState v-if="report.error || report.validationError" title="Manifest 检查告警" :message="report.error || report.validationError || ''" :show-retry="false" />
-    <div class="wl-kpi-grid"><WlKpiCard label="Manifest 文件大小" icon="file" :value="formatBytes(report.sizeBytes)" :sub="shortHash(report.sha256, 24)" /><WlKpiCard label="签名状态" icon="shield" :sub="`${signature?.algorithm || '未知算法'} · format ${signature?.formatVersion ?? '—'}`"><template #value><WlBadge :variant="signatureBadge.variant" dot>{{ signatureBadge.text }}</WlBadge></template></WlKpiCard><WlKpiCard label="已知 / 声明 Profiles" icon="layers" :value="report.manifest ? `${known} / ${known + unknown}` : '—'" :sub="report.manifest ? `未知 ${unknown}` : 'Manifest 尚未解析'" /><WlKpiCard label="引用产物" icon="package" :value="composition ? composition.artifactCount : '—'" :sub="composition ? formatBytes(composition.artifactBytes) : '尚未解析产物'" /><WlKpiCard label="结构校验" icon="check" :sub="report.validationError || report.error || '信封与 Manifest 结构检查'"><template #value><WlBadge :variant="report.valid ? 'success' : 'error'" dot>{{ report.valid ? '有效' : '无效' }}</WlBadge></template></WlKpiCard></div>
-    <WlVerticalTabs v-model="activeTab" :items="tabItems" storage-key="wl-report-tabs-collapsed" aria-label="Manifest 报告视图">
-      <section v-if="activeTab === 'metadata'" class="wl-card wl-card-spaced"><div class="wl-section-head-main"><h2 class="wl-section-title">Manifest 元数据</h2><span class="wl-section-sub">{{ report.manifest?.pluginId || '未提供 pluginId' }}</span></div><dl v-if="report.manifest" class="wl-kv"><dt>pluginId</dt><dd>{{ report.manifest.pluginId }}</dd><dt>版本 / versionCode</dt><dd>{{ report.manifest.version }} · {{ report.manifest.versionCode }}</dd><dt>显示名称</dt><dd>{{ report.manifest.displayName || '—' }}</dd><dt>作者</dt><dd>{{ report.manifest.author || '—' }}</dd><dt>描述</dt><dd>{{ report.manifest.description || '—' }}</dd><dt>构建时间</dt><dd>{{ formatTime(report.manifest.buildTimestamp) }}</dd><dt>执行契约</dt><dd>{{ formatExecution(report.runtimeContract) }}</dd><dt>公钥 ID</dt><dd>{{ signature?.publicKeyId || '—' }}</dd><dt>信封大小</dt><dd>{{ formatBytes(signature?.envelopeSizeBytes) }}</dd></dl><WlEmptyState v-else compact icon="manifest" title="没有可解析的 Manifest 元数据" description="检查文件格式和上面的校验告警。" /></section>
-      <section v-else-if="activeTab === 'profiles'" class="wl-card wl-card-spaced"><h2 class="wl-section-title">声明的 Profiles</h2><WlTable :columns="profileColumns" :rows="report.profiles || []" row-key="id" searchable :page-size="15" aria-label="Manifest Profiles" empty-text="没有声明 AOT Profiles" empty-description="包可能仅引用原始 Wasm。" /></section>
-      <section v-else-if="activeTab === 'targets'" class="wl-card wl-card-spaced"><h2 class="wl-section-title">产物目标与变体</h2><WlTable :columns="targetColumns" :rows="targetRows" searchable :page-size="15" aria-label="Manifest 产物目标" search-placeholder="搜索目标、格式或 SHA-256" empty-text="没有声明产物目标"><template #cell-compatible="{ row }"><WlBadge :variant="row.compatible ? 'success' : 'warning'" dot>{{ row.compatible ? '已知 Profile' : '包含未知 Profile' }}</WlBadge></template></WlTable></section>
-      <template v-else><p class="wl-info-box">引用产物是 Manifest 描述的外部文件，不包含在 .wlm 本体中；以下分别显示这些大小，不将它们当成 .wlm 文件占比。</p><WlChartCard title="Manifest 与引用产物大小" subtitle="按服务端报告的字节数列出" :option="compositionOption" :empty="!compositionParts.length" height="260px" unit="bytes" /><WlChartCard title="引用产物大小" subtitle="按大小降序" :option="artifactOption" :empty="!composition?.artifacts.length" height="300px" unit="bytes" /></template>
+    <WlErrorState v-if="report.error || report.validationError" :title="t('Manifest 检查告警', 'Manifest inspection warning')" :message="report.error || report.validationError || ''" :show-retry="false" />
+    <div class="wl-kpi-grid">
+      <WlKpiCard :label="t('Manifest 文件大小', 'Manifest file size')" icon="file" :value="formatBytes(report.sizeBytes)" :sub="shortHash(report.sha256, 24)" />
+      <WlKpiCard :label="t('签名状态', 'Signature status')" icon="shield" :sub="`${signature?.algorithm || t('未知算法', 'Unknown algorithm')} · format ${signature?.formatVersion ?? '—'}`"><template #value><WlBadge :variant="signatureBadge.variant" dot>{{ signatureBadge.text }}</WlBadge></template></WlKpiCard>
+      <WlKpiCard :label="t('已知 / 声明 Profiles', 'Known / declared Profiles')" icon="layers" :value="report.manifest ? `${known} / ${known + unknown}` : '—'" :sub="report.manifest ? t(`未知 ${unknown}`, `Unknown ${unknown}`) : t('Manifest 尚未解析', 'Manifest not parsed')" />
+      <WlKpiCard :label="t('引用产物', 'Referenced artifacts')" icon="package" :value="composition ? composition.artifactCount : '—'" :sub="composition ? formatBytes(composition.artifactBytes) : t('尚未解析产物', 'Artifacts not parsed')" />
+      <WlKpiCard :label="t('结构校验', 'Structure validation')" icon="check" :sub="report.validationError || report.error || t('信封与 Manifest 结构检查', 'Envelope and Manifest structure check')"><template #value><WlBadge :variant="report.valid ? 'success' : 'error'" dot>{{ report.valid ? t('有效', 'Valid') : t('无效', 'Invalid') }}</WlBadge></template></WlKpiCard>
+    </div>
+    <WlVerticalTabs v-model="activeTab" :items="tabItems" storage-key="wl-report-tabs-collapsed" :aria-label="t('Manifest 报告视图', 'Manifest report views')">
+      <section v-if="activeTab === 'metadata'" class="wl-card wl-card-spaced">
+        <div class="wl-section-head-main"><h2 class="wl-section-title">{{ t('Manifest 元数据', 'Manifest metadata') }}</h2><span class="wl-section-sub">{{ report.manifest?.pluginId || t('未提供 pluginId', 'No pluginId provided') }}</span></div>
+        <dl v-if="report.manifest" class="wl-kv">
+          <dt>pluginId</dt><dd>{{ report.manifest.pluginId }}</dd>
+          <dt>{{ t('版本 / versionCode', 'Version / versionCode') }}</dt><dd>{{ report.manifest.version }} · {{ report.manifest.versionCode }}</dd>
+          <dt>{{ t('显示名称', 'Display name') }}</dt><dd>{{ report.manifest.displayName || '—' }}</dd>
+          <dt>{{ t('作者', 'Author') }}</dt><dd>{{ report.manifest.author || '—' }}</dd>
+          <dt>{{ t('描述', 'Description') }}</dt><dd>{{ report.manifest.description || '—' }}</dd>
+          <dt>{{ t('构建时间', 'Build time') }}</dt><dd>{{ formatTime(report.manifest.buildTimestamp) }}</dd>
+          <dt>{{ t('执行契约', 'Runtime contract') }}</dt><dd>{{ formatExecution(report.runtimeContract) }}</dd>
+          <dt>{{ t('公钥 ID', 'Public key ID') }}</dt><dd>{{ signature?.publicKeyId || '—' }}</dd>
+          <dt>{{ t('信封大小', 'Envelope size') }}</dt><dd>{{ formatBytes(signature?.envelopeSizeBytes) }}</dd>
+        </dl>
+        <WlEmptyState v-else compact icon="manifest" :title="t('没有可解析的 Manifest 元数据', 'No Manifest metadata to parse')" :description="t('检查文件格式和上面的校验告警。', 'Check the file format and the validation warning above.')" />
+      </section>
+      <section v-else-if="activeTab === 'profiles'" class="wl-card wl-card-spaced">
+        <h2 class="wl-section-title">{{ t('声明的 Profiles', 'Declared Profiles') }}</h2>
+        <WlTable :columns="profileColumns" :rows="report.profiles || []" row-key="id" searchable :page-size="15" aria-label="Manifest Profiles" :empty-text="t('没有声明 AOT Profiles', 'No AOT Profiles declared')" :empty-description="t('包可能仅引用原始 Wasm。', 'The package may only reference raw Wasm.')" />
+      </section>
+      <section v-else-if="activeTab === 'targets'" class="wl-card wl-card-spaced">
+        <h2 class="wl-section-title">{{ t('产物目标与变体', 'Artifact targets and variants') }}</h2>
+        <WlTable :columns="targetColumns" :rows="targetRows" searchable :page-size="15" :aria-label="t('Manifest 产物目标', 'Manifest artifact targets')" :search-placeholder="t('搜索目标、格式或 SHA-256', 'Search target, format, or SHA-256')" :empty-text="t('没有声明产物目标', 'No artifact targets declared')"><template #cell-compatible="{ row }"><WlBadge :variant="row.compatible ? 'success' : 'warning'" dot>{{ row.compatible ? t('已知 Profile', 'Known Profile') : t('包含未知 Profile', 'Contains unknown Profile') }}</WlBadge></template></WlTable>
+      </section>
+      <template v-else>
+        <p class="wl-info-box">{{ t('引用产物是 Manifest 描述的外部文件，不包含在 .wlm 本体中；以下分别显示这些大小，不将它们当成 .wlm 文件占比。', 'Referenced artifacts are external files described by the Manifest and are not part of the .wlm file itself; sizes are listed separately rather than as a share of the .wlm file.') }}</p>
+        <WlChartCard :title="t('Manifest 与引用产物大小', 'Manifest and referenced artifact sizes')" :subtitle="t('按服务端报告的字节数列出', 'Bytes as reported by the server')" :option="compositionOption" :empty="!compositionParts.length" height="260px" unit="bytes" />
+        <WlChartCard :title="t('引用产物大小', 'Referenced artifact sizes')" :subtitle="t('按大小降序', 'Sorted by size, descending')" :option="artifactOption" :empty="!composition?.artifacts.length" height="300px" unit="bytes" />
+      </template>
     </WlVerticalTabs>
   </div>
 </template>

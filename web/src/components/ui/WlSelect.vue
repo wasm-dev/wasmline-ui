@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
 import WlIcon from './WlIcon.vue'
+import { t } from '../../i18n'
 
 type OptionInput = string | number | { label: string; value: string | number }
 
@@ -15,15 +16,15 @@ const props = withDefaults(
     emptyText?: string
   }>(),
   {
-    placeholder: '请选择',
     size: 'normal',
     disabled: false,
-    emptyText: '暂无可选项',
   },
 )
 
 const emit = defineEmits<{ (event: 'update:modelValue', value: string | number): void }>()
 
+const resolvedPlaceholder = computed(() => props.placeholder ?? t('请选择', 'Select…'))
+const resolvedEmptyText = computed(() => props.emptyText ?? t('暂无可选项', 'No options'))
 const uid = useId()
 const listboxId = `wl-listbox-${uid}`
 const root = ref<HTMLElement | null>(null)
@@ -187,7 +188,7 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onPointerDown)
       @keydown="onKeydown"
     >
       <span class="wl-select-value" :class="{ 'wl-select-placeholder': !selected }">
-        {{ selected?.label ?? placeholder }}
+        {{ selected?.label ?? resolvedPlaceholder }}
       </span>
       <span class="wl-select-chevron" aria-hidden="true">
         <WlIcon name="chevron" :size="15" />
@@ -199,9 +200,9 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onPointerDown)
         :id="listboxId"
         class="wl-select-popover wl-glass-strong"
         role="listbox"
-        :aria-label="ariaLabel || placeholder"
+        :aria-label="ariaLabel || resolvedPlaceholder"
       >
-        <div v-if="options.length === 0" class="wl-select-empty">{{ emptyText }}</div>
+        <div v-if="options.length === 0" class="wl-select-empty">{{ resolvedEmptyText }}</div>
         <button
           v-for="(option, index) in options"
           :id="`${listboxId}-opt-${index}`"

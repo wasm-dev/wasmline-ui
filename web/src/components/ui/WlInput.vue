@@ -2,6 +2,7 @@
 import { computed, onScopeDispose, ref, useId } from 'vue'
 import WlIcon from './WlIcon.vue'
 import { useToastStore } from '../../stores/toast'
+import { t } from '../../i18n'
 
 const props = withDefaults(
   defineProps<{
@@ -107,11 +108,11 @@ async function copyValue() {
     await navigator.clipboard.writeText(text)
     if (disposed) return
     copied.value = true
-    toast.show('已复制到剪贴板')
+    toast.show(t('已复制到剪贴板', 'Copied to clipboard'))
     clearTimeout(copyTimer)
     copyTimer = setTimeout(() => { copied.value = false }, 1600)
   } catch (_) {
-    toast.show('复制失败，请手动选择复制')
+    toast.show(t('复制失败，请手动选择复制', 'Copy failed. Select and copy manually.'))
   }
 }
 </script>
@@ -152,7 +153,7 @@ async function copyValue() {
         v-if="clearable && hasValue && !disabled && !readonly && type !== 'number'"
         type="button"
         class="wl-input-action"
-        aria-label="清空输入"
+        :aria-label="t('清空输入', 'Clear input')"
         @click="clear"
       >
         <WlIcon name="close" :size="14" />
@@ -161,7 +162,7 @@ async function copyValue() {
         v-if="copyable && hasValue"
         type="button"
         class="wl-input-action"
-        :aria-label="copied ? '已复制' : '复制内容'"
+        :aria-label="copied ? t('已复制', 'Copied') : t('复制内容', 'Copy content')"
         :disabled="disabled"
         @click="copyValue"
       >
@@ -171,7 +172,7 @@ async function copyValue() {
         v-if="type === 'password'"
         type="button"
         class="wl-input-action"
-        :aria-label="passwordVisible ? '隐藏内容' : '显示内容'"
+        :aria-label="passwordVisible ? t('隐藏内容', 'Hide content') : t('显示内容', 'Show content')"
         :aria-pressed="passwordVisible"
         :disabled="disabled"
         @click="passwordVisible = !passwordVisible"
@@ -182,7 +183,7 @@ async function copyValue() {
         <button
           type="button"
           class="wl-input-action"
-          aria-label="减少数值"
+          :aria-label="t('减少数值', 'Decrease value')"
           :disabled="disabled || readonly || !canDecrement"
           @click="stepBy(-1)"
         >
@@ -191,7 +192,7 @@ async function copyValue() {
         <button
           type="button"
           class="wl-input-action"
-          aria-label="增加数值"
+          :aria-label="t('增加数值', 'Increase value')"
           :disabled="disabled || readonly || !canIncrement"
           @click="stepBy(1)"
         >

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from '../../i18n'
 const props = withDefaults(
   defineProps<{
     modelValue: boolean
@@ -27,7 +28,7 @@ function toggle() {
       role="switch"
       :disabled="disabled"
       :aria-checked="modelValue"
-      :aria-label="ariaLabel || label || '开关'"
+      :aria-label="ariaLabel || label || t('开关', 'Switch')"
       @click.stop="toggle"
     >
       <span class="wl-switch-thumb" aria-hidden="true"></span>

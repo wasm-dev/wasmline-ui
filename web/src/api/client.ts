@@ -1,5 +1,6 @@
 import { createEventParser } from './sse'
 import { readStored, STORAGE_KEYS } from '../utils/storage'
+import { t } from '../i18n'
 
 export interface RequestOptions { signal?: AbortSignal }
 
@@ -12,7 +13,7 @@ export class ApiError extends Error {
 
 export function errorMessage(error: unknown): string {
   if (error instanceof ApiError && (error.status === 401 || error.status === 403)) {
-    return `${error.message}。请检查设置中的 API token 与服务端配置。`
+    return t(`${error.message}。请检查设置中的 API token 与服务端配置。`, `${error.message}. Check the API token and server configuration in Settings.`)
   }
   return error instanceof Error ? error.message : String(error)
 }
@@ -93,7 +94,7 @@ export async function streamBuildLogs(jobId: string, onLine: (line: string) => v
   const response = await request(`/api/builds/${encodeURIComponent(jobId)}/logs/stream`, {
     signal, headers: { Accept: 'text/event-stream' },
   })
-  if (!response.body) throw new ApiError(response.status, '服务端未返回日志流')
+  if (!response.body) throw new ApiError(response.status, t('服务端未返回日志流', 'The server did not return a log stream'))
   const reader = response.body.getReader()
   const decoder = new TextDecoder()
   const parser = createEventParser((event) => {

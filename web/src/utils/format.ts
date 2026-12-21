@@ -1,3 +1,5 @@
+import { locale } from '../i18n'
+
 export function formatBytes(value: number | string | null | undefined): string {
   const bytes = Number(value || 0)
   if (!Number.isFinite(bytes) || bytes <= 0) return '0 B'
@@ -20,7 +22,7 @@ export function formatTime(value: string | number | null | undefined): string {
   if (!value) return '—'
   const date = new Date(value)
   if (Number.isNaN(date.getTime())) return String(value)
-  return date.toLocaleString()
+  return date.toLocaleString(locale.value === 'en' ? 'en-US' : 'zh-CN')
 }
 
 export function shortHash(value: string | null | undefined, length = 12): string {
