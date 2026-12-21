@@ -19,7 +19,6 @@ const collapsed = ref(props.storageKey ? readStored(props.storageKey) === '1' : 
 const transitionName = ref('wl-vtab-down')
 const activeIndex = computed(() => props.items.findIndex((item) => item.id === props.modelValue))
 const { top, height, visible } = useSelectionIndicator(listRef, '.wl-vtabs-tab.is-active', () => [props.modelValue, props.items, collapsed.value])
-let heightTimer: number | undefined
 
 function selectTab(id: string) {
   if (id === props.modelValue) return
@@ -30,33 +29,30 @@ function toggleCollapse() {
   collapsed.value = !collapsed.value
   if (props.storageKey) writeStored(props.storageKey, collapsed.value ? '1' : '0')
 }
+function clearContainerMinHeight() {
+  const container = contentRef.value
+  if (!container) return
+  container.style.minHeight = ''
+}
 function onBeforeLeave() {
   const container = contentRef.value
   if (!container || !getMotionSettings().layoutEnabled) return
-  window.clearTimeout(heightTimer)
   const h = container.getBoundingClientRect().height
   if (h > 0) {
-    container.style.height = `${h}px`
-    container.style.overflow = 'hidden'
+    container.style.minHeight = `${Math.max(320, Math.round(h))}px`
   }
 }
 function onEnter(el: Element) {
   const container = contentRef.value
   if (!container || !getMotionSettings().layoutEnabled) return
-  const nextHeight = (el as HTMLElement).scrollHeight
+  const nextHeight = (el as HTMLElement).getBoundingClientRect().height
   if (nextHeight > 0) {
     void container.offsetHeight
-    container.style.height = `${Math.max(320, nextHeight)}px`
+    container.style.minHeight = `${Math.max(320, Math.round(nextHeight))}px`
   }
 }
 function onAfterEnter() {
-  const container = contentRef.value
-  if (!container) return
-  window.clearTimeout(heightTimer)
-  heightTimer = window.setTimeout(() => {
-    container.style.height = ''
-    container.style.overflow = ''
-  }, getMotionSettings().layoutDuration + 40)
+  clearContainerMinHeight()
 }
 function onTabKeydown(event: KeyboardEvent, index: number) {
   const count = props.items.length
@@ -96,7 +92,15 @@ function onTabKeydown(event: KeyboardEvent, index: number) {
       </div>
     </div>
     <div ref="contentRef" class="wl-vtabs-content">
-      <Transition :name="transitionName" mode="out-in" @before-leave="onBeforeLeave" @enter="onEnter" @after-enter="onAfterEnter">
+      <Transition
+        :name="transitionName"
+        mode="out-in"
+        @before-leave="onBeforeLeave"
+        @enter="onEnter"
+        @after-enter="onAfterEnter"
+        @enter-cancelled="clearContainerMinHeight"
+        @leave-cancelled="clearContainerMinHeight"
+      >
         <div :id="`${uid}-panel-${modelValue}`" :key="modelValue" class="wl-vtabs-pane" role="tabpanel" :aria-labelledby="`${uid}-tab-${modelValue}`">
           <slot :active="modelValue" />
         </div>

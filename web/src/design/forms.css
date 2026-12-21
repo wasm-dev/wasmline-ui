@@ -343,6 +343,128 @@
 /* ============================================================================
    WlCheckGroup & WlCheckCard
    ============================================================================ */
+.wl-check-group-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.wl-check-group-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.wl-batch-toggle {
+  position: relative;
+  display: inline-grid;
+  grid-template-columns: 1fr 1fr;
+  padding: 3px;
+  border-radius: var(--wl-r-pill);
+  background: var(--wl-surface-container-low);
+  border: 1px solid color-mix(in srgb, var(--wl-outline-variant) 80%, transparent);
+  isolation: isolate;
+  transition: border-color var(--wl-dur-component) var(--wl-ease-product), background-color var(--wl-dur-component) var(--wl-ease-product);
+}
+
+.wl-batch-toggle-thumb {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  left: 3px;
+  width: calc(50% - 3px);
+  border-radius: var(--wl-r-pill);
+  background: var(--wl-primary-container);
+  border: 1px solid color-mix(in srgb, var(--wl-primary) 26%, transparent);
+  box-shadow: 0 2px 8px -3px color-mix(in srgb, var(--wl-primary) 34%, transparent);
+  z-index: 0;
+  opacity: 0;
+  transform: translateX(0) scale(0.92);
+  pointer-events: none;
+  transition:
+    transform var(--wl-dur-sidebar) var(--wl-ease-nav),
+    opacity var(--wl-dur-component) var(--wl-ease-product),
+    background-color var(--wl-dur-component) var(--wl-ease-product);
+}
+
+.wl-batch-toggle.is-all .wl-batch-toggle-thumb {
+  opacity: 1;
+  transform: translateX(0%) scale(1);
+}
+
+.wl-batch-toggle.is-none .wl-batch-toggle-thumb {
+  opacity: 1;
+  transform: translateX(100%) scale(1);
+  background: var(--wl-surface-container-high);
+  border-color: color-mix(in srgb, var(--wl-outline) 26%, transparent);
+  box-shadow: none;
+}
+
+.wl-batch-toggle-btn {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 26px;
+  padding: 0 11px;
+  border: 0;
+  border-radius: var(--wl-r-pill);
+  background: transparent;
+  color: var(--wl-on-surface-variant);
+  font-size: 11.5px;
+  line-height: 16px;
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+  transition:
+    color var(--wl-dur-component) var(--wl-ease-product),
+    background-color var(--wl-dur-fast) var(--wl-ease-product),
+    transform var(--wl-dur-fast) var(--wl-ease-product),
+    opacity var(--wl-dur-fast) var(--wl-ease-product);
+}
+
+.wl-batch-toggle-btn:hover:not(:disabled) {
+  color: var(--wl-on-surface);
+  background: color-mix(in srgb, var(--wl-surface-container-high) 65%, transparent);
+}
+
+.wl-batch-toggle-btn:active:not(:disabled) {
+  transform: scale(0.95);
+}
+
+.wl-batch-toggle-btn:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--wl-primary) 34%, transparent);
+}
+
+.wl-batch-toggle-btn.is-active {
+  color: var(--wl-on-primary-container);
+  cursor: default;
+}
+
+.wl-batch-toggle.is-none .wl-batch-toggle-btn.is-active {
+  color: var(--wl-on-surface);
+}
+
+.wl-batch-toggle-btn:disabled:not(.is-active) {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.wl-batch-count {
+  font-size: 11px;
+  line-height: 16px;
+  padding: 2px 8px;
+  border-radius: var(--wl-r-pill);
+  background: var(--wl-surface-container-low);
+  color: var(--wl-on-surface-variant);
+  border: 1px solid color-mix(in srgb, var(--wl-outline-variant) 62%, transparent);
+}
+
 .wl-check-group {
   display: flex;
   flex-wrap: wrap;

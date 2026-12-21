@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import { WlBadge, WlCheckGroup, WlInput, WlReveal, type CheckOption } from './ui'
+import { WlBadge, WlCheckGroup, WlInput, WlReveal, WlTextTransition, type CheckOption } from './ui'
 import { api } from '../api/services'
 import type { CatalogResponse } from '../api/types'
 import { splitValues } from '../utils/build'
@@ -11,7 +11,8 @@ const props = withDefaults(defineProps<{
   catalog?: CatalogResponse | null
   disabled?: boolean
   ariaLabel?: string
-}>(), { disabled: false })
+  showSelectAll?: boolean
+}>(), { disabled: false, showSelectAll: true })
 
 const emit = defineEmits<{ (event: 'update:modelValue', value: string): void }>()
 
@@ -75,9 +76,11 @@ const selectedTokens = computed(() => splitValues(props.modelValue))
 const selectedPresets = computed(() => selectedTokens.value.filter((token) => optionValues.value.has(token)))
 const customTokens = computed(() => selectedTokens.value.filter((token) => !optionValues.value.has(token)))
 const customExpression = computed(() => customTokens.value.join(', '))
+const isEmptySelection = computed(() => selectedTokens.value.length === 0)
 
 const resolvedSummary = computed(() => {
-  const tokens = selectedTokens.value.length ? selectedTokens.value : ['current']
+  if (isEmptySelection.value) return t('未选（保存/构建时回退 current）', 'None (falls back to current)')
+  const tokens = selectedTokens.value
   if (!ranges.value.length) return tokens.join(', ')
   const matched = new Set<number>()
   for (const token of tokens) {
@@ -98,13 +101,13 @@ const resolvedSummary = computed(() => {
 
 function updatePresets(next: string[]) {
   const merged = [...next, ...customTokens.value]
-  emit('update:modelValue', (merged.length ? merged : ['current']).join(', '))
+  emit('update:modelValue', merged.join(', '))
 }
 
 function updateCustomExpression(raw: string | number) {
   const extras = splitValues(String(raw)).filter((token) => !optionValues.value.has(token))
   const merged = [...selectedPresets.value, ...extras]
-  emit('update:modelValue', (merged.length ? merged : ['current']).join(', '))
+  emit('update:modelValue', merged.join(', '))
 }
 
 onMounted(async () => {
@@ -121,15 +124,18 @@ onMounted(async () => {
 <template>
   <div class="wl-gen-selector">
     <WlCheckGroup
-      :model-value="selectedPresets.length ? selectedPresets : (customTokens.length ? [] : ['current'])"
+      :model-value="selectedPresets"
       :options="options"
       :disabled="disabled"
+      :show-select-all="showSelectAll"
       :aria-label="ariaLabel || 'AOT generations'"
       @update:model-value="updatePresets"
     />
     <div class="wl-gen-selector-foot">
       <div class="wl-row">
-        <WlBadge variant="neutral">{{ t('解析目标：', 'Resolves to: ') }}{{ resolvedSummary }}</WlBadge>
+        <WlBadge :variant="isEmptySelection ? 'warning' : 'neutral'">
+          {{ t('解析目标：', 'Resolves to: ') }}<WlTextTransition :text="resolvedSummary" />
+        </WlBadge>
         <span v-if="currentVer" class="wl-field-hint">Wasmline {{ currentVer }}</span>
       </div>
       <button

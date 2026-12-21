@@ -212,7 +212,7 @@
 .wl-vtabs-content {
   min-width: 0;
   min-height: 320px;
-  transition: height var(--wl-dur-layout) var(--wl-ease-product);
+  transition: min-height var(--wl-dur-layout) var(--wl-ease-product);
 }
 
 .wl-vtabs-pane {

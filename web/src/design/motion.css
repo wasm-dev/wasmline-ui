@@ -68,6 +68,30 @@
   z-index: 6;
 }
 
+.wl-text-transition {
+  display: inline-block;
+  min-width: 0;
+  max-width: 100%;
+  vertical-align: bottom;
+}
+
+.wl-wave-char {
+  display: inline-block;
+  will-change: transform, opacity, filter;
+}
+
+/* Compact badge / pill scale-fade transition */
+.wl-pill-pop-enter-active,
+.wl-pill-pop-leave-active {
+  transition: opacity var(--wl-dur-exit) var(--wl-ease-product), transform var(--wl-dur-component) var(--wl-ease-product);
+}
+
+.wl-pill-pop-enter-from,
+.wl-pill-pop-leave-to {
+  opacity: 0;
+  transform: scale(0.86);
+}
+
 @keyframes wl-vt-expand {
   from { --wl-vt-r: 0px; }
   to { --wl-vt-r: var(--wl-vt-cover); }
@@ -289,7 +313,8 @@
     scroll-behavior: auto;
   }
 
-  .wl-theme-disc {
+  .wl-theme-disc,
+  .wl-btn-ripples {
     display: none;
   }
 

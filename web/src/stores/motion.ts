@@ -2,12 +2,23 @@ import { defineStore } from 'pinia'
 import { reactive, watch } from 'vue'
 import { readStored, STORAGE_KEYS, writeStored } from '../utils/storage'
 
-export type TextMotionStyle = 'wipe' | 'dot-matrix' | 'fade' | 'none'
+export type TextMotionStyle =
+  | 'wipe'
+  | 'dot-matrix'
+  | 'blur-morph'
+  | 'slide-roll'
+  | 'type-decode'
+  | 'wave-split'
+  | 'fade'
+  | 'none'
+
 export type PageMotionStyle = 'slide-up' | 'fade' | 'scale' | 'blur' | 'none'
 
 export interface MotionSettings {
   textStyle: TextMotionStyle
   textDuration: number
+  textApplyToLocale: boolean
+  textApplyToContent: boolean
   layoutEnabled: boolean
   layoutDuration: number
   pageStyle: PageMotionStyle
@@ -16,14 +27,25 @@ export interface MotionSettings {
 
 export const DEFAULT_MOTION_SETTINGS: MotionSettings = {
   textStyle: 'wipe',
-  textDuration: 320,
+  textDuration: 380,
+  textApplyToLocale: true,
+  textApplyToContent: true,
   layoutEnabled: true,
-  layoutDuration: 260,
+  layoutDuration: 280,
   pageStyle: 'slide-up',
   pageDuration: 280,
 }
 
-const VALID_TEXT_STYLES: TextMotionStyle[] = ['wipe', 'dot-matrix', 'fade', 'none']
+const VALID_TEXT_STYLES: TextMotionStyle[] = [
+  'wipe',
+  'dot-matrix',
+  'blur-morph',
+  'slide-roll',
+  'type-decode',
+  'wave-split',
+  'fade',
+  'none',
+]
 const VALID_PAGE_STYLES: PageMotionStyle[] = ['slide-up', 'fade', 'scale', 'blur', 'none']
 
 function clamp(value: unknown, min: number, max: number, fallback: number): number {
@@ -41,7 +63,13 @@ function loadMotionSettings(): MotionSettings {
       textStyle: VALID_TEXT_STYLES.includes(parsed.textStyle as TextMotionStyle)
         ? (parsed.textStyle as TextMotionStyle)
         : DEFAULT_MOTION_SETTINGS.textStyle,
-      textDuration: clamp(parsed.textDuration, 120, 800, DEFAULT_MOTION_SETTINGS.textDuration),
+      textDuration: clamp(parsed.textDuration, 140, 960, DEFAULT_MOTION_SETTINGS.textDuration),
+      textApplyToLocale: typeof parsed.textApplyToLocale === 'boolean'
+        ? parsed.textApplyToLocale
+        : DEFAULT_MOTION_SETTINGS.textApplyToLocale,
+      textApplyToContent: typeof parsed.textApplyToContent === 'boolean'
+        ? parsed.textApplyToContent
+        : DEFAULT_MOTION_SETTINGS.textApplyToContent,
       layoutEnabled: typeof parsed.layoutEnabled === 'boolean'
         ? parsed.layoutEnabled
         : DEFAULT_MOTION_SETTINGS.layoutEnabled,
@@ -96,7 +124,9 @@ export const useMotionStore = defineStore('motion', () => {
 
   function update(patch: Partial<MotionSettings>) {
     if (patch.textStyle && VALID_TEXT_STYLES.includes(patch.textStyle)) currentMotion.textStyle = patch.textStyle
-    if (patch.textDuration !== undefined) currentMotion.textDuration = clamp(patch.textDuration, 120, 800, currentMotion.textDuration)
+    if (patch.textDuration !== undefined) currentMotion.textDuration = clamp(patch.textDuration, 140, 960, currentMotion.textDuration)
+    if (typeof patch.textApplyToLocale === 'boolean') currentMotion.textApplyToLocale = patch.textApplyToLocale
+    if (typeof patch.textApplyToContent === 'boolean') currentMotion.textApplyToContent = patch.textApplyToContent
     if (typeof patch.layoutEnabled === 'boolean') currentMotion.layoutEnabled = patch.layoutEnabled
     if (patch.layoutDuration !== undefined) currentMotion.layoutDuration = clamp(patch.layoutDuration, 120, 600, currentMotion.layoutDuration)
     if (patch.pageStyle && VALID_PAGE_STYLES.includes(patch.pageStyle)) currentMotion.pageStyle = patch.pageStyle

@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId } from 'vue'
 import { WlIcon } from './ui'
+import { useAboutStore } from '../stores/about'
 import { PRESETS, schemeFor, useThemeStore } from '../stores/theme'
 import { useUpdateStore } from '../stores/update'
 import { locale, setLocale, t, type Locale } from '../i18n'
 
+const about = useAboutStore()
 const theme = useThemeStore()
 const update = useUpdateStore()
 const uid = useId()
@@ -157,6 +159,15 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', outside))
       :aria-pressed="theme.tone === 'dark'" @click="toggleTone">
       <span class="icon-sun" aria-hidden="true"><WlIcon name="sun" :size="18" /></span>
       <span class="icon-moon" aria-hidden="true"><WlIcon name="moon" :size="18" /></span>
+    </button>
+    <button
+      class="wl-about-trigger"
+      type="button"
+      :aria-label="t('关于 wasmline-ui', 'About wasmline-ui')"
+      :data-wl-tooltip="t('关于 wasmline-ui', 'About wasmline-ui')"
+      @click="about.show"
+    >
+      <WlIcon name="info" :size="17" />
     </button>
   </div>
 </template>

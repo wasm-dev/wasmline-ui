@@ -1,9 +1,20 @@
-.wl-btn-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.wl-btn-label {
+  position: relative;
+  z-index: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 
 /* ============================================================================
-   WlButton
+   WlButton — tactile state layer, focus/blur rings, hover lift, press ripple
    ============================================================================ */
 .wl-btn {
+  --wl-btn-state-color: currentColor;
+  --wl-btn-ring-color: var(--wl-primary);
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
   min-height: var(--wl-ctrl-h);
   padding: 0 18px;
   border-radius: var(--wl-r-pill);
@@ -18,7 +29,48 @@
   text-decoration: none;
   white-space: nowrap;
   user-select: none;
-  transition: background-color var(--wl-dur-fast) var(--wl-ease-product), color var(--wl-dur-fast) var(--wl-ease-product), border-color var(--wl-dur-fast) var(--wl-ease-product), transform var(--wl-dur-fast) var(--wl-ease-product), box-shadow var(--wl-dur-exit) var(--wl-ease-product), opacity var(--wl-dur-fast) var(--wl-ease-product);
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    background-color var(--wl-dur-component) var(--wl-ease-product),
+    color var(--wl-dur-fast) var(--wl-ease-product),
+    border-color var(--wl-dur-component) var(--wl-ease-product),
+    transform var(--wl-dur-fast) var(--wl-ease-product),
+    box-shadow var(--wl-dur-component) var(--wl-ease-product),
+    opacity var(--wl-dur-fast) var(--wl-ease-product);
+}
+
+/* State-layer overlay (hover / focus / press lighting without replacing background-image) */
+.wl-btn::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background-color: var(--wl-btn-state-color);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 0;
+  transition: opacity var(--wl-dur-fast) var(--wl-ease-product);
+}
+
+/* Subtle top specular sheen on elevated buttons */
+.wl-btn::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(120deg, transparent 22%, rgba(255, 255, 255, 0.22) 50%, transparent 78%);
+  transform: translateX(-115%);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 0;
+  transition: transform 420ms var(--wl-ease-decelerate), opacity var(--wl-dur-fast) var(--wl-ease-product);
+}
+
+.wl-btn > .wl-icon,
+.wl-btn > .wl-spinner {
+  position: relative;
+  z-index: 1;
+  transition: transform var(--wl-dur-component) var(--wl-ease-product);
 }
 
 .wl-btn:hover {
@@ -29,8 +81,37 @@
   transform: translateY(-1px);
 }
 
-.wl-btn:active:not(:disabled):not(.is-disabled) {
-  transform: translateY(0) scale(0.97);
+.wl-btn:hover:not(:disabled):not(.is-disabled)::before {
+  opacity: 0.08;
+}
+
+.wl-btn:hover:not(:disabled):not(.is-disabled) > .wl-icon {
+  transform: scale(1.07);
+}
+
+/* Focus & blur ring transitions (smooth enter and smooth exit on blur) */
+.wl-btn:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--wl-btn-ring-color) 28%, transparent);
+}
+
+.wl-btn:focus-visible::before {
+  opacity: 0.11;
+}
+
+.wl-btn:active:not(:disabled):not(.is-disabled),
+.wl-btn.is-pressed:not(:disabled):not(.is-disabled) {
+  transform: translateY(0) scale(0.968);
+}
+
+.wl-btn:active:not(:disabled):not(.is-disabled)::before,
+.wl-btn.is-pressed:not(:disabled):not(.is-disabled)::before {
+  opacity: 0.15;
+}
+
+.wl-btn:active:not(:disabled):not(.is-disabled) > .wl-icon,
+.wl-btn.is-pressed:not(:disabled):not(.is-disabled) > .wl-icon {
+  transform: scale(0.94);
 }
 
 .wl-btn:disabled,
@@ -40,74 +121,167 @@
   pointer-events: none;
 }
 
+/* Ripple layer */
+.wl-btn-ripples {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.wl-btn-ripple {
+  position: absolute;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--wl-btn-state-color) 28%, transparent) 0%,
+    color-mix(in srgb, var(--wl-btn-state-color) 16%, transparent) 55%,
+    transparent 100%
+  );
+  transform: translate(-50%, -50%) scale(0);
+  opacity: 0.95;
+  pointer-events: none;
+  will-change: transform, opacity;
+  animation: wl-btn-ripple-expand 520ms cubic-bezier(0.2, 0, 0, 1) forwards;
+  transition: opacity 260ms var(--wl-ease-product);
+}
+
+.wl-btn-ripple.is-fading {
+  opacity: 0;
+}
+
+@keyframes wl-btn-ripple-expand {
+  from {
+    transform: translate(-50%, -50%) scale(0);
+  }
+  to {
+    transform: translate(-50%, -50%) scale(1);
+  }
+}
+
+/* Primary variant: keep solid background-color + persistent top gradient overlay so hover NEVER flashes white */
 .wl-btn-primary {
-  background: linear-gradient(180deg, color-mix(in srgb, var(--wl-primary) 90%, #ffffff), var(--wl-primary));
+  --wl-btn-state-color: var(--wl-on-primary);
+  --wl-btn-ring-color: var(--wl-primary);
+  background-color: var(--wl-primary);
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0) 100%);
   color: var(--wl-on-primary);
   box-shadow: 0 6px 16px -6px color-mix(in srgb, var(--wl-primary) 55%, transparent);
 }
 
-.wl-btn-primary:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--wl-primary) 88%, var(--wl-on-primary));
-  box-shadow: 0 4px 12px color-mix(in srgb, var(--wl-primary) 28%, transparent);
+.wl-btn-primary:hover:not(:disabled):not(.is-disabled) {
+  background-color: color-mix(in srgb, var(--wl-primary) 88%, #000000);
+  box-shadow: 0 8px 20px -6px color-mix(in srgb, var(--wl-primary) 52%, transparent);
 }
 
+.wl-btn-primary:hover:not(:disabled):not(.is-disabled)::before {
+  opacity: 0.1;
+}
+
+.wl-btn-primary:hover:not(:disabled):not(.is-disabled)::after {
+  transform: translateX(115%);
+  opacity: 1;
+}
+
+.wl-btn-primary:focus-visible {
+  box-shadow:
+    0 6px 16px -6px color-mix(in srgb, var(--wl-primary) 50%, transparent),
+    0 0 0 3px color-mix(in srgb, var(--wl-primary) 30%, transparent);
+}
+
+.wl-btn-primary:active:not(:disabled):not(.is-disabled),
+.wl-btn-primary.is-pressed:not(:disabled):not(.is-disabled) {
+  background-color: color-mix(in srgb, var(--wl-primary) 82%, #000000);
+  box-shadow: 0 2px 8px -2px color-mix(in srgb, var(--wl-primary) 42%, transparent);
+}
+
+/* Tonal variant */
 .wl-btn-tonal {
-  background: var(--wl-secondary-container);
+  --wl-btn-state-color: var(--wl-on-secondary-container);
+  --wl-btn-ring-color: var(--wl-primary);
+  background-color: var(--wl-secondary-container);
   color: var(--wl-on-secondary-container);
 }
 
-.wl-btn-tonal:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--wl-secondary-container) 86%, var(--wl-on-secondary-container));
+.wl-btn-tonal:hover:not(:disabled):not(.is-disabled) {
+  background-color: color-mix(in srgb, var(--wl-secondary-container) 88%, var(--wl-primary));
+  box-shadow: 0 4px 12px -4px color-mix(in srgb, var(--wl-primary) 22%, transparent);
 }
 
+/* Outlined variant */
 .wl-btn-outlined {
-  background: var(--wl-control-bg);
+  --wl-btn-state-color: var(--wl-primary);
+  --wl-btn-ring-color: var(--wl-primary);
+  background-color: var(--wl-control-bg);
   border-color: var(--wl-outline-variant);
   color: var(--wl-on-surface);
 }
 
-.wl-btn-outlined:hover:not(:disabled) {
-  border-color: var(--wl-primary);
+.wl-btn-outlined:hover:not(:disabled):not(.is-disabled) {
+  border-color: color-mix(in srgb, var(--wl-primary) 72%, var(--wl-outline-variant));
   color: var(--wl-primary);
-  background: color-mix(in srgb, var(--wl-primary) 6%, var(--wl-control-bg));
+  background-color: color-mix(in srgb, var(--wl-primary) 5%, var(--wl-control-bg));
+  box-shadow: 0 4px 12px -6px color-mix(in srgb, var(--wl-primary) 26%, transparent);
 }
 
+.wl-btn-outlined:focus-visible {
+  border-color: var(--wl-primary);
+}
+
+/* Text variant */
 .wl-btn-text {
-  background: transparent;
+  --wl-btn-state-color: var(--wl-primary);
+  --wl-btn-ring-color: var(--wl-primary);
+  background-color: transparent;
   color: var(--wl-primary);
   padding: 0 12px;
 }
 
-.wl-btn-text:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--wl-primary) 10%, transparent);
+.wl-btn-text:hover:not(:disabled):not(.is-disabled) {
+  background-color: color-mix(in srgb, var(--wl-primary) 9%, transparent);
 }
 
+/* Danger variant */
 .wl-btn-danger {
-  background: var(--wl-error-container);
+  --wl-btn-state-color: var(--wl-on-error);
+  --wl-btn-ring-color: var(--wl-error);
+  background-color: var(--wl-error-container);
   color: var(--wl-on-error-container);
   border-color: color-mix(in srgb, var(--wl-error) 22%, transparent);
 }
 
-.wl-btn-danger:hover:not(:disabled) {
-  background: var(--wl-error);
+.wl-btn-danger:hover:not(:disabled):not(.is-disabled) {
+  background-color: var(--wl-error);
   color: var(--wl-on-error);
   border-color: var(--wl-error);
+  box-shadow: 0 6px 16px -6px color-mix(in srgb, var(--wl-error) 48%, transparent);
 }
 
+.wl-btn-danger:focus-visible {
+  border-color: var(--wl-error);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--wl-error) 28%, transparent);
+}
+
+/* Icon variant */
 .wl-btn-icon {
+  --wl-btn-state-color: var(--wl-on-surface);
+  --wl-btn-ring-color: var(--wl-primary);
   width: var(--wl-ctrl-h);
   min-width: var(--wl-ctrl-h);
   height: var(--wl-ctrl-h);
   padding: 0;
   border-radius: 50%;
-  background: var(--wl-surface-container-low);
+  background-color: var(--wl-surface-container-low);
   color: var(--wl-on-surface-variant);
   border-color: color-mix(in srgb, var(--wl-outline-variant) 80%, transparent);
 }
 
-.wl-btn-icon:hover:not(:disabled) {
-  background: var(--wl-surface-container-high);
+.wl-btn-icon:hover:not(:disabled):not(.is-disabled) {
+  background-color: var(--wl-surface-container-high);
   color: var(--wl-on-surface);
+  border-color: color-mix(in srgb, var(--wl-primary) 35%, var(--wl-outline-variant));
 }
 
 .wl-btn-sm {

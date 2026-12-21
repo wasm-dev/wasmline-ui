@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch, watchEffect } from 'vue'
 import { RouterLink, RouterView, useRoute } from 'vue-router'
-import { WlConfirmDialog, WlIcon, WlSidebar, WlToast } from './components/ui'
+import { WlConfirmDialog, WlIcon, WlSidebar, WlTextTransition, WlToast } from './components/ui'
+import AboutDialog from './components/AboutDialog.vue'
 import ThemeControls from './components/ThemeControls.vue'
 import UpdateDialog from './components/UpdateDialog.vue'
 import WlTooltipLayer from './components/WlTooltipLayer.vue'
@@ -97,13 +98,13 @@ onBeforeUnmount(() => {
             <nav class="wl-breadcrumb" :aria-label="t('当前位置', 'Breadcrumb')">
               <span class="wl-breadcrumb-icon" aria-hidden="true"><WlIcon :name="breadcrumb.icon" :size="16" /></span>
               <template v-if="breadcrumb.parentTitle && breadcrumb.parentPath">
-                <RouterLink :to="breadcrumb.parentPath" class="wl-breadcrumb-parent">{{ breadcrumb.parentTitle }}</RouterLink>
+                <RouterLink :to="breadcrumb.parentPath" class="wl-breadcrumb-parent"><WlTextTransition :text="breadcrumb.parentTitle" /></RouterLink>
                 <span class="wl-breadcrumb-sep" aria-hidden="true">/</span>
               </template>
               <template v-else-if="breadcrumb.group">
-                <span class="wl-breadcrumb-group">{{ breadcrumb.group }}</span><span class="wl-breadcrumb-sep" aria-hidden="true">/</span>
+                <span class="wl-breadcrumb-group"><WlTextTransition :text="breadcrumb.group" /></span><span class="wl-breadcrumb-sep" aria-hidden="true">/</span>
               </template>
-              <span class="wl-breadcrumb-current">{{ breadcrumb.title }}</span>
+              <span class="wl-breadcrumb-current"><WlTextTransition :text="breadcrumb.title" /></span>
             </nav>
           </div>
           <ThemeControls />
@@ -118,6 +119,6 @@ onBeforeUnmount(() => {
       </main>
       <div class="wl-scroll-fade-bottom" :class="{ 'is-visible': showBottomFade }" aria-hidden="true"></div>
     </div>
-    <WlToast /><WlConfirmDialog /><UpdateDialog /><WlTooltipLayer />
+    <WlToast /><WlConfirmDialog /><UpdateDialog /><AboutDialog /><WlTooltipLayer />
   </div>
 </template>

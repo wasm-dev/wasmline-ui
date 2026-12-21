@@ -1,12 +1,16 @@
 import { mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import AboutDialog from '../components/AboutDialog.vue'
 import CustomPaletteDialog from '../components/CustomPaletteDialog.vue'
 import ThemeControls from '../components/ThemeControls.vue'
 import UpdateDialog from '../components/UpdateDialog.vue'
+import { WlButton, WlCheckGroup, WlTextTransition } from '../components/ui'
+import { useAboutStore } from '../stores/about'
 import { useMotionStore } from '../stores/motion'
 import { useThemeStore } from '../stores/theme'
 import { useUpdateStore } from '../stores/update'
+import { recommendHostBuildPreset } from '../utils/build'
 import { locale, setLocale } from '../i18n'
 
 describe('New UI features (motion, update pill/dialog, custom palette studio)', () => {
@@ -133,5 +137,117 @@ describe('New UI features (motion, update pill/dialog, custom palette studio)', 
     expect(theme.palette).toBe('custom')
     expect(wrapper.emitted('close')).toBeTruthy()
     wrapper.unmount()
+  })
+
+  it('spawns button ripples on pointer/keyboard interaction and tracks focus/blur states', async () => {
+    const wrapper = mount(WlButton, {
+      props: { variant: 'primary' },
+      slots: { default: '安装' },
+      attachTo: document.body,
+    })
+    vi.spyOn(wrapper.element, 'getBoundingClientRect').mockReturnValue({
+      left: 0, top: 0, width: 96, height: 34, right: 96, bottom: 34, x: 0, y: 0, toJSON: () => ({}),
+    } as DOMRect)
+
+    await wrapper.trigger('focus')
+    expect(wrapper.classes()).toContain('is-focused')
+    await wrapper.trigger('pointerdown', { button: 0, clientX: 24, clientY: 16 })
+    expect(wrapper.classes()).toContain('is-pressed')
+    expect(wrapper.findAll('.wl-btn-ripple')).toHaveLength(1)
+
+    await wrapper.trigger('pointerup')
+    expect(wrapper.classes()).not.toContain('is-pressed')
+    await wrapper.trigger('blur')
+    expect(wrapper.classes()).not.toContain('is-focused')
+    wrapper.unmount()
+  })
+
+  it('supports extended text transition styles and dynamic WlTextTransition updates', async () => {
+    const motion = useMotionStore()
+    motion.update({ textStyle: 'slide-roll', textApplyToContent: true, textDuration: 300 })
+
+    const animateCalls: unknown[][] = []
+    const origAnimate = HTMLElement.prototype.animate
+    HTMLElement.prototype.animate = function (...args: unknown[]) {
+      animateCalls.push(args)
+      return { cancel() {} } as unknown as Animation
+    }
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
+      left: 10, top: 10, width: 120, height: 22, right: 130, bottom: 32, x: 10, y: 10, toJSON: () => ({}),
+    } as DOMRect)
+
+    const wrapper = mount(WlTextTransition, {
+      props: { text: '初始文案' },
+      attachTo: document.body,
+    })
+    await wrapper.setProps({ text: '更新后的文案' })
+    await Promise.resolve()
+    await wrapper.vm.$nextTick()
+
+    expect(wrapper.text()).toBe('更新后的文案')
+    expect(animateCalls.length).toBeGreaterThanOrEqual(2)
+
+    // Verify other new styles persist cleanly in motion store
+    for (const style of ['blur-morph', 'type-decode', 'wave-split'] as const) {
+      motion.update({ textStyle: style })
+      expect(motion.settings.textStyle).toBe(style)
+    }
+
+    HTMLElement.prototype.animate = origAnimate
+    motion.reset()
+    wrapper.unmount()
+  })
+
+  it('supports batch select-all/clear-all in WlCheckGroup and host build preset recommendations', async () => {
+    const wrapper = mount(WlCheckGroup, {
+      props: {
+        modelValue: ['pulley64'],
+        options: ['pulley32', 'pulley64', 'x86_64-linux'],
+        showSelectAll: true,
+      },
+    })
+    const buttons = wrapper.findAll('.wl-batch-toggle-btn')
+    expect(buttons).toHaveLength(2)
+
+    await buttons[0].trigger('click')
+    expect(wrapper.emitted('update:modelValue')?.[0]).toEqual([['pulley32', 'pulley64', 'x86_64-linux']])
+
+    await wrapper.setProps({ modelValue: ['pulley32', 'pulley64', 'x86_64-linux'] })
+    expect(wrapper.find('.wl-batch-toggle').classes()).toContain('is-all')
+
+    await buttons[1].trigger('click')
+    expect(wrapper.emitted('update:modelValue')?.[1]).toEqual([[]])
+
+    const linuxRec = recommendHostBuildPreset('x86_64-linux', false)
+    expect(linuxRec.defaultGenerations).toBe('current')
+    expect(linuxRec.defaultTargets).toEqual(['pulley64', 'x86_64-linux'])
+    expect(linuxRec.autoDownload).toBe(true)
+
+    const macOfflineRec = recommendHostBuildPreset('aarch64-macos', true)
+    expect(macOfflineRec.defaultTargets).toEqual(['pulley64', 'aarch64-macos'])
+    expect(macOfflineRec.autoDownload).toBe(false)
+
+    wrapper.unmount()
+  })
+
+  it('opens AboutDialog from the topbar About button with project info and links', async () => {
+    const about = useAboutStore()
+    const controls = mount(ThemeControls, { attachTo: document.body })
+    const dialog = mount(AboutDialog, { attachTo: document.body })
+
+    const trigger = controls.find('.wl-about-trigger')
+    expect(trigger.exists()).toBe(true)
+    await trigger.trigger('click')
+    await dialog.vm.$nextTick()
+
+    expect(about.open).toBe(true)
+    expect(document.body.textContent).toContain('crowforkotlin')
+    expect(document.body.textContent).toContain('Apache License 2.0')
+    const hrefs = Array.from(document.querySelectorAll<HTMLAnchorElement>('.wl-about-link-card')).map((a) => a.href)
+    expect(hrefs).toContain('https://github.com/wasm-dev/wasmline-ui')
+    expect(hrefs).toContain('https://github.com/wasm-dev/wasmline')
+
+    controls.unmount()
+    dialog.unmount()
   })
 })

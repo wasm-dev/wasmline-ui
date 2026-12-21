@@ -10,7 +10,7 @@ import { t } from '../i18n'
 export const useUpdateStore = defineStore('update', () => {
   const autoCheckEnabled = ref(readStored(STORAGE_KEYS.autoCheckUpdates, '0') === '1')
   const mirror = ref(readStored(STORAGE_KEYS.updateMirror, ''))
-  const appVersion = ref(typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '0.1.5')
+  const appVersion = ref(typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '0.1.6')
   const info = ref<UpdateCheckResult | null>(null)
   const checking = ref(false)
   const applying = ref(false)

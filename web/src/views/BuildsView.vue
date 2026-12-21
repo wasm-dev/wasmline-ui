@@ -72,7 +72,7 @@ usePolling(loadJobs, 3000, () => activeCount.value > 0 && !loading.value)
         </div>
         <div class="wl-form-section">
           <span class="wl-form-section-title">{{ t('3. 编译目标与选项', '3. Targets and options') }}</span>
-          <div class="wl-field"><label class="wl-field-label">{{ t(`目标平台 · 已选 ${targets.length}`, `Targets · ${targets.length} selected`) }}</label><WlCheckGroup v-model="targets" :options="TARGET_OPTIONS" :disabled="submitting" :aria-label="t('目标平台', 'Targets')" /></div>
+          <div class="wl-field"><label class="wl-field-label">{{ t(`目标平台 · 已选 ${targets.length}`, `Targets · ${targets.length} selected`) }}</label><WlCheckGroup v-model="targets" :options="TARGET_OPTIONS" :disabled="submitting" show-select-all :aria-label="t('目标平台', 'Targets')" /></div>
           <div class="wl-field"><label class="wl-field-label">{{ t(`Backend · 已选 ${backends.length}`, `Backend · ${backends.length} selected`) }}</label><WlCheckGroup v-model="backends" :options="BACKEND_OPTIONS" :disabled="submitting" aria-label="Backend" /></div>
           <p v-if="!targets.length || !backends.length" class="wl-info-box">{{ t('未选择的目标或 Backend 将使用服务端默认集合，而不是跳过编译。', 'Empty target or Backend selections fall back to the server defaults instead of skipping compilation.') }}</p>
           <div class="wl-form-grid">

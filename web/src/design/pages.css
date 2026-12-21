@@ -843,9 +843,208 @@
   color: var(--wl-on-surface);
 }
 
+/* ============================================================================
+   About Dialog
+   ============================================================================ */
+.wl-about-hero {
+  padding: 16px 18px;
+  border-radius: var(--wl-r-md);
+  background:
+    radial-gradient(360px 160px at 100% 0%, color-mix(in srgb, var(--wl-primary) 12%, transparent), transparent 72%),
+    color-mix(in srgb, var(--wl-panel-bg) 82%, var(--wl-surface));
+  border: 1px solid color-mix(in srgb, var(--wl-outline-variant) 68%, transparent);
+}
+
+.wl-about-brand {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+.wl-about-mark {
+  width: 52px;
+  height: 52px;
+  border-radius: 16px;
+  background: linear-gradient(145deg, var(--wl-primary), color-mix(in srgb, var(--wl-primary) 68%, var(--wl-tertiary)));
+  border: 1px solid color-mix(in srgb, var(--wl-outline-variant) 55%, transparent);
+  box-shadow: 0 6px 18px -6px color-mix(in srgb, var(--wl-primary) 42%, transparent);
+  overflow: hidden;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.wl-about-title-block {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  flex: 1;
+}
+
+.wl-about-name {
+  font-size: 18px;
+  line-height: 24px;
+  font-weight: 600;
+  color: var(--wl-on-surface);
+}
+
+.wl-about-tagline {
+  font-size: var(--wl-text-xs);
+  line-height: 19px;
+  color: var(--wl-on-surface-variant);
+}
+
+.wl-about-meta-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.wl-about-meta-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 13px;
+  border-radius: var(--wl-r-sm);
+  background: var(--wl-surface-container-low);
+  border: 1px solid color-mix(in srgb, var(--wl-outline-variant) 62%, transparent);
+  min-width: 0;
+}
+
+.wl-about-meta-icon {
+  width: 30px;
+  height: 30px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--wl-primary-container) 70%, var(--wl-surface));
+  color: var(--wl-on-primary-container);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.wl-about-meta-body {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.wl-about-meta-label {
+  font-size: 11px;
+  line-height: 15px;
+  color: var(--wl-on-surface-variant);
+}
+
+.wl-about-meta-value {
+  font-size: var(--wl-text-xs);
+  line-height: 18px;
+  color: var(--wl-on-surface);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wl-about-links-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.wl-about-links {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.wl-about-link-card {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 12px 14px;
+  border-radius: var(--wl-r-md);
+  background: var(--wl-surface);
+  border: 1px solid color-mix(in srgb, var(--wl-outline-variant) 75%, transparent);
+  color: var(--wl-on-surface);
+  text-decoration: none;
+  transition:
+    border-color var(--wl-dur-component) var(--wl-ease-product),
+    background-color var(--wl-dur-component) var(--wl-ease-product),
+    transform var(--wl-dur-fast) var(--wl-ease-product),
+    box-shadow var(--wl-dur-component) var(--wl-ease-product);
+}
+
+.wl-about-link-card:hover {
+  text-decoration: none;
+  border-color: color-mix(in srgb, var(--wl-primary) 55%, var(--wl-outline-variant));
+  background: color-mix(in srgb, var(--wl-primary-container) 26%, var(--wl-surface));
+  transform: translateY(-1px);
+  box-shadow: var(--wl-shadow-card);
+}
+
+.wl-about-link-card:active {
+  transform: scale(0.985);
+}
+
+.wl-about-link-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 11px;
+  background: var(--wl-surface-container-low);
+  color: var(--wl-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: background-color var(--wl-dur-fast) var(--wl-ease-product), transform var(--wl-dur-fast) var(--wl-ease-product);
+}
+
+.wl-about-link-card:hover .wl-about-link-icon {
+  background: var(--wl-primary-container);
+  color: var(--wl-on-primary-container);
+  transform: scale(1.06);
+}
+
+.wl-about-link-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+
+.wl-about-link-title {
+  font-size: var(--wl-text-xs);
+  line-height: 17px;
+  font-weight: 600;
+  color: var(--wl-on-surface);
+}
+
+.wl-about-link-desc {
+  font-size: 11px;
+  line-height: 15px;
+  color: var(--wl-on-surface-variant);
+}
+
+.wl-about-link-arrow {
+  color: var(--wl-on-surface-variant);
+  display: inline-flex;
+  flex-shrink: 0;
+  transition: transform var(--wl-dur-fast) var(--wl-ease-product), color var(--wl-dur-fast) var(--wl-ease-product);
+}
+
+.wl-about-link-card:hover .wl-about-link-arrow {
+  color: var(--wl-primary);
+  transform: translate(2px, -2px);
+}
+
 @media (max-width: 640px) {
   .wl-palette-role-tabs,
-  .wl-palette-picker-grid {
+  .wl-palette-picker-grid,
+  .wl-about-meta-grid,
+  .wl-about-links {
     grid-template-columns: 1fr;
   }
 

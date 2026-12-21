@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
-import { WlBadge, WlButton, WlCheckGroup, WlEmptyState, WlErrorState, WlIcon, WlInput, WlPageHeader, WlPasswordInput, WlSkeleton, WlSwitch, WlVerticalTabs } from '../components/ui'
+import { WlBadge, WlButton, WlCheckGroup, WlEmptyState, WlErrorState, WlIcon, WlInput, WlPageHeader, WlPasswordInput, WlSkeleton, WlSwitch, WlTextTransition, WlVerticalTabs } from '../components/ui'
 import AotGenerationSelector from '../components/AotGenerationSelector.vue'
 import CustomPaletteDialog from '../components/CustomPaletteDialog.vue'
 import MemoryCachePanel from '../components/MemoryCachePanel.vue'
@@ -9,15 +9,17 @@ import { api } from '../api/services'
 import { joinErrorMessages } from '../api/client'
 import { useAsyncTask } from '../composables/useAsyncTask'
 import { useClipboard } from '../composables/useClipboard'
+import { useAboutStore } from '../stores/about'
 import { PRESETS, schemeFor, useThemeStore } from '../stores/theme'
 import { useToastStore } from '../stores/toast'
 import { useUpdateStore } from '../stores/update'
-import { splitValues, TARGET_OPTIONS } from '../utils/build'
+import { recommendHostBuildPreset, splitValues, TARGET_OPTIONS } from '../utils/build'
 import { formatBytes, formatTime } from '../utils/format'
 import { readStored, STORAGE_KEYS, writeStored } from '../utils/storage'
 import { readUiPreferences } from '../utils/preferences'
 import { locale, t } from '../i18n'
 
+const about = useAboutStore()
 const theme = useThemeStore()
 const toast = useToastStore()
 const update = useUpdateStore()
@@ -85,6 +87,25 @@ function saveToken() {
 }
 function clearToken() { token.value = ''; saveToken() }
 
+const hostRecommendation = computed(() =>
+  recommendHostBuildPreset(settings.value?.service.buildHost || status.value?.buildHost, settings.value?.service.offline ?? status.value?.offline),
+)
+
+function applyHostRecommendedPresets() {
+  const rec = hostRecommendation.value
+  defaultGenerations.value = rec.defaultGenerations
+  defaultTargets.value = [...rec.defaultTargets]
+  autoDownload.value = rec.autoDownload
+  dirty.value = true
+  const modeText = rec.autoDownload ? t('自动下载开启', 'auto-download on') : t('离线模式关闭下载', 'offline mode')
+  toast.show(
+    t(
+      `已按本机（${rec.hostLabel} · ${modeText}）应用推荐预设：${rec.defaultGenerations} / ${rec.defaultTargets.join(', ')}`,
+      `Applied host preset (${rec.hostLabel} · ${modeText}): ${rec.defaultGenerations} / ${rec.defaultTargets.join(', ')}`,
+    ),
+  )
+}
+
 async function saveUi() {
   if (savingUi.value) return
   const result = await saving.run({
@@ -118,7 +139,7 @@ onMounted(load)
   <WlErrorState v-if="error" :title="t('设置请求失败', 'Settings request failed')" :message="error" @retry="load" />
   <WlVerticalTabs v-model="activeTab" :items="tabItems" storage-key="wl-settings-tabs-collapsed" :aria-label="t('设置类别', 'Settings categories')">
     <section v-if="activeTab === 'appearance'" class="wl-card wl-card-spaced">
-      <div class="wl-section-head"><div class="wl-section-head-main"><h2 class="wl-section-title">{{ t('外观与主题', 'Appearance & theme') }}</h2><span class="wl-section-sub">{{ appearanceSummary }}</span></div><WlButton variant="tonal" size="sm" :icon="theme.tone === 'dark' ? 'sun' : 'moon'" @click="theme.toggleTone()">{{ t('切换明暗', 'Toggle theme') }}</WlButton></div>
+      <div class="wl-section-head"><div class="wl-section-head-main"><h2 class="wl-section-title">{{ t('外观与主题', 'Appearance & theme') }}</h2><span class="wl-section-sub"><WlTextTransition :text="appearanceSummary" /></span></div><WlButton variant="tonal" size="sm" :icon="theme.tone === 'dark' ? 'sun' : 'moon'" @click="theme.toggleTone()">{{ t('切换明暗', 'Toggle theme') }}</WlButton></div>
       <div class="wl-palette-grid" role="group" :aria-label="t('主题配色', 'Color theme')"><button v-for="preset in PRESETS" :key="preset.id" type="button" class="wl-palette-card" :class="{ 'is-selected': theme.palette === preset.id }" :aria-pressed="theme.palette === preset.id"
         :style="{ background: schemeFor(preset.id, theme.tone === 'dark').surface, color: schemeFor(preset.id, theme.tone === 'dark').onSurface, borderColor: theme.palette === preset.id ? schemeFor(preset.id, theme.tone === 'dark').primary : undefined }" @click="pickPalette(preset.id, $event)"><div class="wl-palette-card-top"><span class="wl-palette-card-dots" aria-hidden="true"><span class="wl-palette-card-dot" :style="{ background: schemeFor(preset.id, theme.tone === 'dark').primary }"></span><span class="wl-palette-card-dot" :style="{ background: schemeFor(preset.id, theme.tone === 'dark').tertiary }"></span><span class="wl-palette-card-dot" :style="{ background: schemeFor(preset.id, theme.tone === 'dark').secondary }"></span></span><span class="wl-palette-card-check" aria-hidden="true"><WlIcon v-if="theme.palette === preset.id" name="check" :size="12" /></span></div><span class="wl-palette-card-name">{{ locale === 'en' ? preset.en : `${preset.zh} · ${preset.en}` }}</span></button></div>
 
@@ -152,15 +173,37 @@ onMounted(load)
     </section>
 
     <section v-else-if="activeTab === 'defaults'" class="wl-card wl-card-spaced">
-      <div class="wl-section-head"><div class="wl-section-head-main"><h2 class="wl-section-title">{{ t('新建构建预设', 'New build presets') }}</h2><span class="wl-section-sub">{{ t('所有选项均来自 wasmline 固定支持的策略与目标集合，只影响之后打开的构建表单。', 'All choices come from wasmline’s supported strategies and targets; only affects newly opened build forms.') }}</span></div><WlBadge v-if="dirty" variant="warning">{{ t('未保存', 'Unsaved') }}</WlBadge></div>
+      <div class="wl-section-head">
+        <div class="wl-section-head-main">
+          <h2 class="wl-section-title">{{ t('新建构建预设', 'New build presets') }}</h2>
+          <span class="wl-section-sub">{{ t('所有选项均来自 wasmline 固定支持的策略与目标集合，只影响之后打开的构建表单。', 'All choices come from wasmline’s supported strategies and targets; only affects newly opened build forms.') }}</span>
+        </div>
+        <div class="wl-btn-row-tight">
+          <Transition name="wl-pill-pop">
+            <WlBadge v-if="dirty" variant="warning">{{ t('未保存', 'Unsaved') }}</WlBadge>
+          </Transition>
+          <WlButton
+            variant="tonal"
+            size="sm"
+            icon="wand"
+            :disabled="savingUi"
+            :title="t(`检测本机：${hostRecommendation.hostLabel} → ${hostRecommendation.defaultTargets.join(', ')}`, `Detected host: ${hostRecommendation.hostLabel} → ${hostRecommendation.defaultTargets.join(', ')}`)"
+            @click="applyHostRecommendedPresets"
+          >
+            {{ t('根据本机推荐', 'Host recommended') }}
+          </WlButton>
+        </div>
+      </div>
       <div class="wl-form-section">
         <div class="wl-field">
           <label class="wl-field-label">{{ t('默认 AOT generations', 'Default AOT generations') }}</label>
-          <AotGenerationSelector v-model="defaultGenerations" :catalog="catalog" :disabled="savingUi" :aria-label="t('默认 AOT generations', 'Default AOT generations')" />
+          <AotGenerationSelector v-model="defaultGenerations" :catalog="catalog" :disabled="savingUi" show-select-all :aria-label="t('默认 AOT generations', 'Default AOT generations')" />
         </div>
         <div class="wl-field">
-          <label class="wl-field-label">{{ t(`默认编译目标（Targets）· 已选 ${defaultTargets.length}`, `Default targets · ${defaultTargets.length} selected`) }}</label>
-          <WlCheckGroup v-model="defaultTargets" :options="TARGET_OPTIONS" :disabled="savingUi" :aria-label="t('默认 targets', 'Default targets')" />
+          <label class="wl-field-label">
+            <WlTextTransition :text="t(`默认编译目标（Targets）· 已选 ${defaultTargets.length}`, `Default targets · ${defaultTargets.length} selected`)" />
+          </label>
+          <WlCheckGroup v-model="defaultTargets" :options="TARGET_OPTIONS" :disabled="savingUi" show-select-all :aria-label="t('默认 targets', 'Default targets')" />
         </div>
         <div class="wl-field">
           <WlSwitch v-model="autoDownload" :label="t('自动下载缺失编译器', 'Auto-download missing compilers')" :description="t('服务端离线时仍禁止下载。', 'Downloads remain disabled when the server is offline.')" :disabled="savingUi" />
@@ -227,7 +270,7 @@ onMounted(load)
             </div>
           </div>
         </section>
-        <section class="wl-card wl-card-spaced"><h2 class="wl-section-title">{{ t('运行中的服务', 'Running service') }}</h2><dl class="wl-kv"><dt>{{ t('版本', 'Version') }}</dt><dd>v{{ settings.service.version }}</dd><dt>Build host</dt><dd>{{ settings.service.buildHost }}</dd><dt>{{ t('离线模式', 'Offline mode') }}</dt><dd>{{ settings.service.offline ? t('禁止远程下载', 'Remote downloads disabled') : t('在线', 'Online') }}</dd><dt>{{ t('API 认证', 'API auth') }}</dt><dd>{{ settings.service.authEnabled ? t('开启', 'On') : t('关闭', 'Off') }}</dd><dt>{{ t('签名密钥', 'Signing key') }}</dt><dd>{{ settings.service.signingConfigured ? t('已配置，仅服务端持有', 'Configured, server-side only') : t('未配置', 'Not configured') }}</dd><dt>{{ t('可信公钥', 'Trusted keys') }}</dt><dd>{{ settings.service.trustedKeyCount }}</dd><dt>Wasmline</dt><dd>{{ status?.catalog.currentWasmlineVersion || '—' }}</dd></dl></section>
+        <section class="wl-card wl-card-spaced"><div class="wl-section-head"><h2 class="wl-section-title">{{ t('运行中的服务', 'Running service') }}</h2><WlButton variant="text" size="sm" icon="info" @click="about.show">{{ t('关于 wasmline-ui', 'About wasmline-ui') }}</WlButton></div><dl class="wl-kv"><dt>{{ t('版本', 'Version') }}</dt><dd>v{{ settings.service.version }}</dd><dt>Build host</dt><dd>{{ settings.service.buildHost }}</dd><dt>{{ t('离线模式', 'Offline mode') }}</dt><dd>{{ settings.service.offline ? t('禁止远程下载', 'Remote downloads disabled') : t('在线', 'Online') }}</dd><dt>{{ t('API 认证', 'API auth') }}</dt><dd>{{ settings.service.authEnabled ? t('开启', 'On') : t('关闭', 'Off') }}</dd><dt>{{ t('签名密钥', 'Signing key') }}</dt><dd>{{ settings.service.signingConfigured ? t('已配置，仅服务端持有', 'Configured, server-side only') : t('未配置', 'Not configured') }}</dd><dt>{{ t('可信公钥', 'Trusted keys') }}</dt><dd>{{ settings.service.trustedKeyCount }}</dd><dt>Wasmline</dt><dd>{{ status?.catalog.currentWasmlineVersion || '—' }}</dd></dl></section>
         <section class="wl-card wl-card-spaced"><h2 class="wl-section-title">{{ t('路径与缓存', 'Paths & cache') }}</h2><dl class="wl-kv"><dt>Wasmline home</dt><dd>{{ settings.paths.wasmlineHome }}</dd><dt>Data</dt><dd>{{ settings.paths.dataDir }}</dd><dt>Compiler cache</dt><dd>{{ settings.paths.cacheDir }}</dd><dt>Artifacts</dt><dd>{{ settings.paths.artifactsDir }}</dd><dt>Packages</dt><dd>{{ settings.paths.packagesDir }}</dd><dt>{{ t('编译器缓存大小', 'Compiler cache size') }}</dt><dd>{{ status ? formatBytes(status.compilers.cacheBytes) : '—' }}</dd><dt>{{ t('产物磁盘占用', 'Artifact disk usage') }}</dt><dd>{{ status ? formatBytes(status.artifacts.bytesOnDisk) : '—' }}</dd></dl></section>
       </template>
       <WlEmptyState v-else-if="!loading" compact icon="settings" :title="t('没有读取到服务信息', 'No service information loaded')" :description="t('检查服务是否在线以及 API token，然后刷新。', 'Check whether the service is online and the API token, then refresh.')" />

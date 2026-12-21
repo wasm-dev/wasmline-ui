@@ -787,6 +787,38 @@
   transition: background-color var(--wl-dur-fast) var(--wl-ease-product), color var(--wl-dur-fast) var(--wl-ease-product), border-color var(--wl-dur-fast) var(--wl-ease-product), transform var(--wl-dur-fast) var(--wl-ease-product);
 }
 
+.wl-about-trigger {
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid var(--wl-outline-variant);
+  background: var(--wl-surface-container-low);
+  color: var(--wl-on-surface-variant);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color var(--wl-dur-fast) var(--wl-ease-product), color var(--wl-dur-fast) var(--wl-ease-product), border-color var(--wl-dur-fast) var(--wl-ease-product), transform var(--wl-dur-fast) var(--wl-ease-product), box-shadow var(--wl-dur-fast) var(--wl-ease-product);
+}
+
+.wl-about-trigger:hover {
+  background: var(--wl-surface-container-high);
+  color: var(--wl-primary);
+  border-color: color-mix(in srgb, var(--wl-primary) 42%, var(--wl-outline-variant));
+  transform: translateY(-1px);
+}
+
+.wl-about-trigger:active {
+  transform: scale(0.94);
+}
+
+.wl-about-trigger:focus-visible {
+  outline: none;
+  border-color: var(--wl-primary);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--wl-primary) 24%, transparent);
+}
+
 .wl-tone-toggle:hover {
   background: var(--wl-surface-container-high);
   color: var(--wl-on-surface);
