@@ -24,14 +24,26 @@ export function useSelectionIndicator(container: Ref<HTMLElement | null>, select
     update()
     timer = setTimeout(update, 250)
   }, { immediate: true })
+  function onTransitionEnd(event: TransitionEvent) {
+    if (event.propertyName === 'height' || event.propertyName === 'gap' || event.propertyName === 'margin-bottom') {
+      update()
+    }
+  }
   onMounted(() => {
     update()
     window.addEventListener('resize', update)
+    container.value?.addEventListener('transitionend', onTransitionEnd)
     if (container.value && typeof ResizeObserver !== 'undefined') {
       observer = new ResizeObserver(update)
       observer.observe(container.value)
     }
   })
-  onScopeDispose(() => { disposed = true; clearTimeout(timer); observer?.disconnect(); window.removeEventListener('resize', update) })
+  onScopeDispose(() => {
+    disposed = true
+    clearTimeout(timer)
+    observer?.disconnect()
+    container.value?.removeEventListener('transitionend', onTransitionEnd)
+    window.removeEventListener('resize', update)
+  })
   return { top, height, visible, update }
 }

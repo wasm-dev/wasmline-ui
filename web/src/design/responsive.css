@@ -65,9 +65,15 @@
     gap: 11px;
   }
 
-  .wl-sidebar.is-collapsed .wl-sidebar-group-header {
+  .wl-sidebar.is-collapsed .wl-sidebar-nav {
+    gap: 16px;
+  }
+
+  .wl-sidebar.is-collapsed .wl-sidebar-group-header,
+  .wl-sidebar.is-collapsed .wl-sidebar-group ~ .wl-sidebar-group .wl-sidebar-group-header {
     height: 24px;
     padding: 0 14px;
+    margin-bottom: 0;
   }
 
   .wl-sidebar.is-collapsed .wl-sidebar-group-label {
@@ -76,7 +82,8 @@
     pointer-events: auto;
   }
 
-  .wl-sidebar.is-collapsed .wl-sidebar-group-divider {
+  .wl-sidebar.is-collapsed .wl-sidebar-group-divider,
+  .wl-sidebar.is-collapsed .wl-sidebar-group ~ .wl-sidebar-group .wl-sidebar-group-divider {
     opacity: 0;
   }
 
