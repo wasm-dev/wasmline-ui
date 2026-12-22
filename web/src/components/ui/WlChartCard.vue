@@ -1,7 +1,9 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref, useId } from 'vue'
 import WlChart from './WlChart.vue'
 import WlEmptyState from './WlEmptyState.vue'
+import WlIcon from './WlIcon.vue'
+import WlReveal from './WlReveal.vue'
 import WlSkeleton from './WlSkeleton.vue'
 import WlTable from './WlTable.vue'
 import { chartDataRows } from '../../design/chartData'
@@ -13,6 +15,8 @@ const props = withDefaults(defineProps<{
   loading?: boolean; empty?: boolean; emptyTitle?: string; emptyDescription?: string; nested?: boolean
   unit?: 'bytes' | 'count'
 }>(), { height: '260px', loading: false, empty: false, nested: false })
+const dataOpen = ref(false)
+const dataPanelId = useId()
 const resolvedEmptyTitle = computed(() => props.emptyTitle ?? t('暂无图表数据', 'No chart data'))
 const resolvedEmptyDescription = computed(() => props.emptyDescription ?? t('当前没有可供可视化的条目。', 'There are no items to visualize.'))
 const rows = computed(() => props.option ? chartDataRows(props.option) : [])
@@ -41,9 +45,24 @@ const tableLabel = computed(() => t(`${props.title}数据`, `${props.title} data
       <div v-else-if="singleValue" class="wl-panel" role="group" :aria-label="title"><span class="wl-section-sub">{{ singleValue.label }}</span><span class="wl-kpi-value">{{ singleValue.value === null ? '—' : unit === 'bytes' && typeof singleValue.value === 'number' ? formatBytes(singleValue.value) : singleValue.value }}</span></div>
       <WlChart v-else :option="option" :height="height" :aria-label="ariaLabel || title" />
     </div>
-    <details v-if="!empty && rows.length" class="wl-chart-data">
-      <summary>{{ t('查看图表数据', 'View chart data') }} · {{ rows.length }} {{ t('条', 'items') }}</summary>
-      <WlTable :columns="columns" :rows="rows" :page-size="10" :aria-label="tableLabel" />
-    </details>
+    <div v-if="!empty && rows.length" class="wl-chart-data" :class="{ 'is-open': dataOpen }">
+      <button
+        type="button"
+        class="wl-chart-data-toggle"
+        :aria-expanded="dataOpen"
+        :aria-controls="dataPanelId"
+        @click="dataOpen = !dataOpen"
+      >
+        <span class="wl-chart-data-chevron" aria-hidden="true">
+          <WlIcon name="chevron-right" :size="14" />
+        </span>
+        <span>{{ t('查看图表数据', 'View chart data') }} · {{ rows.length }} {{ t('条', 'items') }}</span>
+      </button>
+      <WlReveal :show="dataOpen">
+        <div :id="dataPanelId" class="wl-chart-data-body">
+          <WlTable :columns="columns" :rows="rows" :page-size="10" :aria-label="tableLabel" />
+        </div>
+      </WlReveal>
+    </div>
   </div>
 </template>

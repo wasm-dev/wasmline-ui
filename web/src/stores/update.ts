@@ -20,7 +20,7 @@ export const useUpdateStore = defineStore('update', () => {
   const autoCheckEnabled = ref(readStored(STORAGE_KEYS.autoCheckUpdates, '1') !== '0')
   const checkIntervalSeconds = ref(loadIntervalSeconds())
   const mirror = ref(readStored(STORAGE_KEYS.updateMirror, ''))
-  const appVersion = ref(typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '1.0.3')
+  const appVersion = ref(typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '1.0.4')
   const info = ref<UpdateCheckResult | null>(null)
   const task = ref<UpdateTaskProgress | null>(null)
   const history = ref<ChangelogEntry[]>([])

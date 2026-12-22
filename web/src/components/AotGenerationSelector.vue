@@ -159,7 +159,9 @@ onMounted(async () => {
         :aria-expanded="showAdvanced"
         @click="showAdvanced = !showAdvanced"
       >
-        <WlIcon :name="showAdvanced ? 'chevron-down' : 'sliders'" :size="13" />
+        <Transition name="wl-icon-swap" mode="out-in">
+          <WlIcon :key="showAdvanced ? 'open' : 'closed'" :name="showAdvanced ? 'chevron-down' : 'sliders'" :size="13" />
+        </Transition>
         <span>{{ showAdvanced ? t('收起按版本区间筛选', 'Hide custom version range') : t('按版本区间筛选（高级）', 'Custom version range (Advanced)') }}</span>
       </button>
     </div>

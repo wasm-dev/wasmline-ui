@@ -3,11 +3,13 @@ import { computed } from 'vue'
 import { WlBadge, WlButton, WlChartCard, WlEmptyState, WlErrorState, WlFileDropzone, WlKpiCard,
   WlPageHeader, WlSkeleton, WlTable, WlVerticalTabs, type TableColumn, type VerticalTabItem } from '../components/ui'
 import { useWasmAnalysis } from '../features/analysis/useWasmAnalysis'
+import { useClipboard } from '../composables/useClipboard'
 import { useToastStore } from '../stores/toast'
 import { formatBytes, formatPercent, shortHash } from '../utils/format'
 import { t } from '../i18n'
 
 const toast = useToastStore()
+const copyText = useClipboard()
 const { selectedFile, loading, error, report, activeTab, analyzeSelected, refresh, retry, canRetry, overlapping,
   sectionPieOption, sectionBarOption, treemapOption, sunburstOption, functionBarOption, artifactBarOption } = useWasmAnalysis()
 const wasm = computed(() => report.value?.wasm || null)
@@ -41,8 +43,12 @@ const customColumns = computed<TableColumn[]>(() => [{ key: 'name', label: 'Cust
 const artifactColumns = computed<TableColumn[]>(() => [
   { key: 'format', label: t('格式', 'Format') }, { key: 'backend', label: 'Backend' }, { key: 'target', label: 'Target', mono: true }, { key: 'profileId', label: 'Profile', mono: true, format: (value) => shortHash(value, 16) },
   { key: 'sizeBytes', label: t('大小', 'Size'), align: 'right', sortable: true, format: (value) => formatBytes(value) }, { key: 'ratioToInput', label: t('相对输入', 'vs Input'), align: 'right', sortable: true, format: (value) => value == null ? '—' : `${(Number(value) * 100).toFixed(1)}%` },
-  { key: 'sha256', label: 'SHA-256', mono: true, format: (value) => shortHash(value, 18) },
 ])
+const fileSizeSub = computed(() => {
+  if (!wasm.value) return ''
+  const codeShare = wasm.value.fileSize > 0 ? formatPercent((wasm.value.codeBytes / wasm.value.fileSize) * 100) : '0.0%'
+  return t(`${sections.value.length} 个段 · 代码占比 ${codeShare}`, `${sections.value.length} sections · code ${codeShare}`)
+})
 const sectionPieTitle = computed(() => overlapping.value ? t('Section 大小（记录合计超过文件）', 'Section sizes (records exceed file)') : t('Section 占比', 'Section share'))
 </script>
 
@@ -103,7 +109,7 @@ const sectionPieTitle = computed(() => overlapping.value ? t('Section 大小（�
 
     <div v-else-if="wasm" key="wasm-report" class="wl-stack-lg">
       <div class="wl-kpi-grid wl-kpi-grid-3">
-        <WlKpiCard :label="t('文件大小', 'File size')" icon="file" :value="formatBytes(wasm.fileSize)" :sub="shortHash(wasm.sha256, 24)" />
+        <WlKpiCard :label="t('文件大小', 'File size')" icon="file" :value="formatBytes(wasm.fileSize)" :sub="fileSizeSub" />
         <WlKpiCard :label="t('模块类型', 'Module type')" icon="wasm" :value="wasm.kind || '—'" size="sm" :sub="`${wasm.encoding} · version ${wasm.version}`" />
         <WlKpiCard :label="t('格式校验', 'Validation')" icon="shield" :sub="wasm.validationError || t('wasmparser 校验通过', 'wasmparser validation passed')">
           <template #value>
@@ -189,6 +195,11 @@ const sectionPieTitle = computed(() => overlapping.value ? t('Section 大小（�
                   <dt>Custom Sections</dt><dd>{{ t(`${customSections.length} 个`, String(customSections.length)) }}</dd>
                   <dt>Tables / Globals</dt><dd>{{ wasm.tableCount }} / {{ wasm.globalCount }}</dd>
                   <dt>Data Segments</dt><dd>{{ wasm.dataSegmentCount }} · {{ formatBytes(wasm.dataBytes) }}</dd>
+                  <dt>SHA-256</dt>
+                  <dd class="wl-inline-digest">
+                    <span class="wl-mono" :data-wl-tooltip="wasm.sha256" data-wl-tooltip-mono="true">{{ shortHash(wasm.sha256, 20) }}</span>
+                    <WlButton variant="text" size="sm" icon="copy" @click="copyText(wasm.sha256, 'Wasm SHA-256')">{{ t('复制', 'Copy') }}</WlButton>
+                  </dd>
                 </dl>
               </div>
             </div>

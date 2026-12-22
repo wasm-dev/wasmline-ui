@@ -1,10 +1,45 @@
-import type { AnalysisReport, Artifact, CatalogResponse, WasmSection } from '../../api/types'
+import type { AnalysisReport, Artifact, CatalogResponse, ManifestTarget, WasmSection } from '../../api/types'
 import { chartTokens, type ChartTokens } from '../../design/charts'
 import { formatBytes, shortHash } from '../../utils/format'
 import { t } from '../../i18n'
 
 export type ChartOption = Record<string, any>
 interface Part { name: string; value: number; itemStyle?: { color: string }; children?: Part[] }
+
+function disambiguateLabels<T>(items: T[], baseLabel: (item: T) => string, fallbackHash: (item: T) => string): string[] {
+  const bases = items.map(baseLabel)
+  const counts = new Map<string, number>()
+  for (const label of bases) counts.set(label, (counts.get(label) || 0) + 1)
+  return items.map((item, index) => {
+    const base = bases[index]
+    if (!base) return shortHash(fallbackHash(item), 12)
+    return (counts.get(base) || 0) > 1 ? `${base} · ${shortHash(fallbackHash(item), 6)}` : base
+  })
+}
+
+export function createManifestArtifactChart(
+  artifacts: { sha256: string; sizeBytes: number }[],
+  targets: ManifestTarget[] = [],
+): ChartOption {
+  const labelsBySha = new Map<string, string[]>()
+  for (const target of targets) {
+    const label = target.label && target.label.toLowerCase() !== target.format.toLowerCase()
+      ? `${target.format} · ${target.label}`
+      : target.format
+    for (const variant of target.variants || []) {
+      const existing = labelsBySha.get(variant.sha256) || []
+      if (!existing.includes(label)) existing.push(label)
+      labelsBySha.set(variant.sha256, existing)
+    }
+  }
+  const sorted = [...artifacts].sort((a, b) => b.sizeBytes - a.sizeBytes)
+  const names = disambiguateLabels(
+    sorted,
+    (artifact) => (labelsBySha.get(artifact.sha256) || []).join(' / '),
+    (artifact) => artifact.sha256,
+  )
+  return horizontalBars(sorted.map((artifact, index) => ({ name: names[index], value: artifact.sizeBytes })))
+}
 
 export function horizontalBars(rows: { name: string; value: number }[], bytes = true): ChartOption {
   return {
@@ -129,6 +164,11 @@ export function createDashboardCharts(catalog: CatalogResponse | null, artifacts
   const formats = ['CWASM', 'PWASM', 'RAW_WASM']
   const parts = formats.map((name, index) => ({ name, value: artifacts.filter((artifact) => artifact.format === name).length, itemStyle: { color: tokens.palette[index] } })).filter((part) => part.value > 0)
   const top = [...artifacts].sort((a, b) => b.sizeBytes - a.sizeBytes).slice(0, 12)
+  const topNames = disambiguateLabels(
+    top,
+    (artifact) => [artifact.format, artifact.normalizedTarget || artifact.backend].filter(Boolean).join(' · '),
+    (artifact) => artifact.sha256,
+  )
   return {
     profiles: {
       tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } }, legend: { bottom: 0, left: 'center' },
@@ -139,6 +179,6 @@ export function createDashboardCharts(catalog: CatalogResponse | null, artifacts
       })),
     } as ChartOption,
     formats: donut(parts, artifacts.length, false, tokens),
-    sizes: horizontalBars(top.map((artifact) => ({ name: `${artifact.format} ${shortHash(artifact.sha256, 6)}`, value: artifact.sizeBytes }))),
+    sizes: horizontalBars(top.map((artifact, index) => ({ name: topNames[index], value: artifact.sizeBytes }))),
   }
 }

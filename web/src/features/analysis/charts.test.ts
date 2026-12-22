@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import type { AnalysisReport, Artifact } from '../../api/types'
+import type { AnalysisReport, Artifact, ManifestTarget } from '../../api/types'
 import { setLocale } from '../../i18n'
 import { chartTokens, buildChartOption } from '../../design/charts'
 import { chartDataRows } from '../../design/chartData'
-import { createDashboardCharts, createWasmCharts, sectionComposition } from './charts'
+import { createDashboardCharts, createManifestArtifactChart, createWasmCharts, sectionComposition } from './charts'
 
 beforeEach(() => setLocale('zh'))
 
@@ -46,9 +46,32 @@ describe('analysis chart data', () => {
     const color = (value: AnalysisReport) => createWasmCharts(value).treemap.series[0].data.find((part: { name: string }) => part.name === 'type').itemStyle.color
     expect(color(full)).toBe(color(other))
   })
-  it('sorts largest artifacts rather than showing only the newest entries', () => {
-    const artifacts: Artifact[] = [{ sha256: 'a', format: 'CWASM', sizeBytes: 1, createdAt: '' }, { sha256: 'b', format: 'PWASM', sizeBytes: 200, createdAt: '' }]
-    expect(createDashboardCharts(null, artifacts).sizes.series[0].data).toEqual([200, 1])
+  it('sorts largest artifacts and labels them by format/target instead of raw hashes', () => {
+    const artifacts: Artifact[] = [
+      { sha256: 'aaaa11112222', format: 'CWASM', normalizedTarget: 'aarch64-linux', sizeBytes: 1, createdAt: '' },
+      { sha256: 'bbbb33334444', format: 'PWASM', normalizedTarget: 'pulley64', sizeBytes: 200, createdAt: '' },
+    ]
+    const chart = createDashboardCharts(null, artifacts).sizes
+    expect(chart.series[0].data).toEqual([200, 1])
+    expect(chart.yAxis.data).toEqual(['PWASM · pulley64', 'CWASM · aarch64-linux'])
+  })
+  it('labels manifest artifact size bars from target metadata and only appends short hash on collisions', () => {
+    const targets: ManifestTarget[] = [
+      { format: 'CWASM', label: 'aarch64-linux', variants: [
+        { aotCompatibilityProfileIds: ['p1'], sha256: 'd47adbefa8801111', sizeBytes: 4096, compatible: true },
+        { aotCompatibilityProfileIds: ['p2'], sha256: '8b3d2deace392222', sizeBytes: 2048, compatible: true },
+      ] },
+      { format: 'RAW_WASM', label: 'raw_wasm', variants: [
+        { aotCompatibilityProfileIds: [], sha256: '74a1b7e047703333', sizeBytes: 1024, compatible: true },
+      ] },
+    ]
+    const chart = createManifestArtifactChart([
+      { sha256: '74a1b7e047703333', sizeBytes: 1024 },
+      { sha256: 'd47adbefa8801111', sizeBytes: 4096 },
+      { sha256: '8b3d2deace392222', sizeBytes: 2048 },
+    ], targets)
+    expect(chart.series[0].data).toEqual([4096, 2048, 1024])
+    expect(chart.yAxis.data).toEqual(['CWASM · aarch64-linux · d47adb…', 'CWASM · aarch64-linux · 8b3d2d…', 'RAW_WASM'])
   })
   it('uses rich text tooltips and contrast-aware text on colored fills', () => {
     const result = buildChartOption({ series: [{ type: 'pie', data: [{ name: '<img src=x>', value: 12, itemStyle: { color: '#f2a600' } }] }], tooltip: {} })

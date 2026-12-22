@@ -12,7 +12,7 @@ async () => {
       input.setAttribute('readonly', '')
       input.setAttribute('tabindex', '-1')
     })
-    clone.querySelectorAll('button, [role="checkbox"], [role="switch"], [role="tab"]').forEach(element => element.setAttribute('tabindex', '-1'))
+    clone.querySelectorAll('button:not(.wl-chart-data-toggle), [role="checkbox"], [role="switch"], [role="tab"]').forEach(element => element.setAttribute('tabindex', '-1'))
     const sourceCharts = section.querySelectorAll('.wl-chart')
     clone.querySelectorAll('.wl-chart').forEach((target, index) => {
       const source = sourceCharts[index]

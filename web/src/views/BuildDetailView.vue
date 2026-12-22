@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, useId } from 'vue'
 import { useRoute } from 'vue-router'
-import { WlBadge, WlButton, WlCheckbox, WlEmptyState, WlErrorState, WlInput, WlKpiCard,
-  WlNumberInput, WlPageHeader, WlSkeleton, WlTable, WlVerticalTabs, type TableColumn } from '../components/ui'
+import { WlBadge, WlButton, WlCheckbox, WlEmptyState, WlErrorState, WlIcon, WlInput, WlKpiCard,
+  WlNumberInput, WlPageHeader, WlReveal, WlSkeleton, WlTable, WlVerticalTabs, type TableColumn } from '../components/ui'
 import { useBuildDetails } from '../features/builds/useBuildDetails'
 import { useClipboard } from '../composables/useClipboard'
 import { formatVariant, statusLabel, statusVariant } from '../utils/build'
@@ -16,7 +16,10 @@ const { job, record, busy, active, error, logs, autoScroll, logPanel, signForm, 
 const { lines: logLines, text: logsText, error: logError, connection, omitted } = logs
 const copyText = useClipboard()
 const activeTab = ref('overview')
+const compileOptionsOpen = ref(false)
+const compileOptionsPanelId = useId()
 const outputs = computed(() => record.value?.compiledOutputs || [])
+const totalOutputBytes = computed(() => outputs.value.reduce((sum, item) => sum + item.sizeBytes, 0))
 const profiles = computed(() => record.value?.resolvedProfiles || [])
 const provenance = computed(() => record.value?.compilerProvenance || [])
 const tabItems = computed(() => [
@@ -54,9 +57,9 @@ const provenanceColumns = computed<TableColumn[]>(() => [
     <WlErrorState v-if="job.error" :title="t('构建执行失败', 'Build execution failed')" :message="job.error" :show-retry="false" />
     <div class="wl-kpi-grid">
       <WlKpiCard :label="t('输入文件', 'Input file')" icon="file" :value="job.inputName" size="sm" :sub="formatBytes(job.inputSize)" />
-      <WlKpiCard :label="t('输入摘要', 'Input digest')" icon="shield" :value="shortHash(job.inputSha256, 28)" :title="job.inputSha256" size="mono" sub="SHA-256" />
-      <WlKpiCard :label="t('创建时间', 'Created')" icon="jobs" :value="formatTime(job.createdAt)" size="sm" :sub="t(`更新于 ${formatTime(job.updatedAt)}`, `Updated ${formatTime(job.updatedAt)}`)" />
       <WlKpiCard :label="t('已记录产物', 'Recorded outputs')" icon="package" :value="record ? outputs.length : '—'" :sub="record ? t(`${profiles.length} 个记录中的 Profile`, `${profiles.length} Profiles in record`) : t('未生成构建记录', 'No build record yet')" />
+      <WlKpiCard :label="t('产物总大小', 'Total output size')" icon="cache" :value="record ? formatBytes(totalOutputBytes) : '—'" :sub="record && job.inputSize > 0 ? t(`约为输入的 ${(totalOutputBytes / job.inputSize).toFixed(1)}×`, `~${(totalOutputBytes / job.inputSize).toFixed(1)}× input size`) : t('等待编译完成', 'Waiting for outputs')" />
+      <WlKpiCard :label="t('创建时间', 'Created')" icon="jobs" :value="formatTime(job.createdAt)" size="sm" :sub="t(`更新于 ${formatTime(job.updatedAt)}`, `Updated ${formatTime(job.updatedAt)}`)" />
     </div>
     <WlVerticalTabs v-model="activeTab" :items="tabItems" storage-key="wl-build-detail-tabs-collapsed" :aria-label="t('构建详情视图', 'Build detail views')">
       <template v-if="activeTab === 'overview'">
@@ -68,8 +71,18 @@ const provenanceColumns = computed<TableColumn[]>(() => [
         </section>
         <section class="wl-card wl-card-spaced">
           <div class="wl-section-head"><div class="wl-section-head-main"><h2 class="wl-section-title">{{ t('请求与执行契约', 'Request & runtime contract') }}</h2><span class="wl-section-sub">{{ t('提交时的配置快照', 'Configuration snapshot at submission') }}</span></div></div>
-          <dl class="wl-kv"><dt>{{ t('执行模型', 'Execution model') }}</dt><dd>{{ record?.runtimeContract?.executionModel ?? job.request?.executionModel }}</dd><dt>{{ t('调用协议', 'Invocation protocol') }}</dt><dd>{{ record?.runtimeContract?.invocationProtocol ?? job.request?.invocationProtocol }}</dd><dt>{{ t('导出名', 'Export name') }}</dt><dd>{{ record?.runtimeContract?.exportName || job.request?.exportName || '—' }}</dd><dt>Generations</dt><dd>{{ (record?.selectedAotGenerations || []).join(', ') || job.request?.generations?.join(', ') || 'current' }}</dd><dt>{{ t('请求目标', 'Requested targets') }}</dt><dd>{{ (record?.requestedTargets || job.request?.targets || []).join(', ') || t('服务端默认集合', 'Server default set') }}</dd></dl>
-          <details v-if="record?.compileOptions" class="wl-chart-data"><summary>{{ t('查看冻结编译参数', 'View frozen compile options') }}</summary><div class="wl-code-block">{{ JSON.stringify(record.compileOptions, null, 2) }}</div></details>
+          <dl class="wl-kv"><dt>{{ t('执行模型', 'Execution model') }}</dt><dd>{{ record?.runtimeContract?.executionModel ?? job.request?.executionModel }}</dd><dt>{{ t('调用协议', 'Invocation protocol') }}</dt><dd>{{ record?.runtimeContract?.invocationProtocol ?? job.request?.invocationProtocol }}</dd><dt>{{ t('导出名', 'Export name') }}</dt><dd>{{ record?.runtimeContract?.exportName || job.request?.exportName || '—' }}</dd><dt>Generations</dt><dd>{{ (record?.selectedAotGenerations || []).join(', ') || job.request?.generations?.join(', ') || 'current' }}</dd><dt>{{ t('请求目标', 'Requested targets') }}</dt><dd>{{ (record?.requestedTargets || job.request?.targets || []).join(', ') || t('服务端默认集合', 'Server default set') }}</dd><dt>{{ t('输入摘要', 'Input SHA-256') }}</dt><dd class="wl-inline-digest"><span class="wl-mono" :data-wl-tooltip="job.inputSha256" data-wl-tooltip-mono="true">{{ shortHash(job.inputSha256, 20) }}</span><WlButton variant="text" size="sm" icon="copy" @click="copyText(job.inputSha256, t('输入摘要', 'Input SHA-256'))">{{ t('复制', 'Copy') }}</WlButton></dd></dl>
+          <div v-if="record?.compileOptions" class="wl-chart-data" :class="{ 'is-open': compileOptionsOpen }">
+            <button type="button" class="wl-chart-data-toggle" :aria-expanded="compileOptionsOpen" :aria-controls="compileOptionsPanelId" @click="compileOptionsOpen = !compileOptionsOpen">
+              <span class="wl-chart-data-chevron" aria-hidden="true"><WlIcon name="chevron-right" :size="14" /></span>
+              <span>{{ t('查看冻结编译参数', 'View frozen compile options') }}</span>
+            </button>
+            <WlReveal :show="compileOptionsOpen">
+              <div :id="compileOptionsPanelId" class="wl-chart-data-body">
+                <div class="wl-code-block">{{ JSON.stringify(record.compileOptions, null, 2) }}</div>
+              </div>
+            </WlReveal>
+          </div>
         </section>
       </template>
       <section v-else-if="activeTab === 'outputs'" class="wl-card wl-card-spaced">

@@ -46,7 +46,7 @@ docker run -d --name wasmline-ui -p 3475:3475 -v wasmline-data:/data ghcr.io/was
 
 ### Windows / Prebuilt Archives
 
-Download the release archive for your target from [GitHub Releases](https://github.com/wasm-dev/wasmline-ui/releases/latest) (for example `wasmline-ui-v1.0.3-x86_64-pc-windows-msvc.zip`) and extract `wasmline-ui`.
+Download the release archive for your target from [GitHub Releases](https://github.com/wasm-dev/wasmline-ui/releases/latest) (for example `wasmline-ui-v1.0.4-x86_64-pc-windows-msvc.zip`) and extract `wasmline-ui`.
 
 ### Arch Linux (AUR)
 

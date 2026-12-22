@@ -6,7 +6,7 @@
   ],
   "tool": "HTML: design-h5/index.html; actual Vue components: /reference",
   "naming": "CSS custom property names and component export names unchanged",
-  "synced": "2026-12-21",
+  "synced": "2026-12-22",
   "tokens": {
     "--wl-chart-series-1": "#257de0",
     "--wl-chart-series-2": "#f47230",
@@ -20,14 +20,14 @@
     "--wl-log-fg": "#cbe7db",
     "--wl-log-border": "#1d2b26",
     "--wl-log-muted": "#88a69a",
-    "--wl-primary": "#006A6B",
+    "--wl-primary": "#0E7471",
     "--wl-on-primary": "#ffffff",
-    "--wl-primary-container": "#B5F0EC",
-    "--wl-on-primary-container": "#003E3F",
+    "--wl-primary-container": "#DCF2EF",
+    "--wl-on-primary-container": "#155452",
     "--wl-secondary": "#4B6462",
     "--wl-on-secondary": "#ffffff",
-    "--wl-secondary-container": "#D6E7E3",
-    "--wl-on-secondary-container": "#233B37",
+    "--wl-secondary-container": "#DFECE9",
+    "--wl-on-secondary-container": "#2A433F",
     "--wl-tertiary": "#795A30",
     "--wl-on-tertiary": "#ffffff",
     "--wl-tertiary-container": "#F7DEB2",
@@ -104,7 +104,10 @@
     "--wl-dur-fast": ".16s",
     "--wl-dur-exit": ".18s",
     "--wl-dur-component": ".22s",
-    "--wl-dur-sidebar": ".24s",
+    "--wl-dur-sidebar": ".26s",
+    "--wl-dur-layout": ".26s",
+    "--wl-dur-page-enter": ".28s",
+    "--wl-dur-page-leave": ".17s",
     "--wl-dur-capsule": ".26s",
     "--wl-dur-selection": ".3s",
     "--wl-dur-replacement": ".32s",
@@ -112,7 +115,7 @@
     "--wl-dur-theme-reveal": ".45s",
     "--wl-dur-spatial": ".46s",
     "--wl-dur-theme-disc": ".72s",
-    "--wl-dur-spin": ".85s",
+    "--wl-dur-spin": ".72s",
     "--wl-glass-shine": "rgba(255, 255, 255, .65)",
     "--wl-glass-edge": "rgba(255, 255, 255, .55)",
     "--wl-glass-top": "color-mix(in srgb, var(--wl-surface-container-lowest) 97%, transparent)",
@@ -120,6 +123,8 @@
     "--wl-appbar": "color-mix(in srgb, var(--wl-surface) 92%, var(--wl-background))",
     "--wl-sidebar-current-w": "var(--wl-sidebar-w)",
     "--wl-shell-offset": "calc(var(--wl-sidebar-current-w) + 28px)",
+    "--wl-btn-state-color": "currentColor",
+    "--wl-btn-ring-color": "var(--wl-primary)",
     "--wl-vt-r": "0px"
   },
   "components": {
@@ -152,32 +157,32 @@
   },
   "capture": {
     "light": [
-      1440,
-      1000
+      1309,
+      909
     ],
     "dark": [
-      1440,
-      1000
+      1309,
+      909
     ],
     "fixtureData": true
   },
   "sourceHashes": {
+    "web/src/design/charts.ts": "11c5d364ed7a35a1c6e9834997289de24cb8859e30f1934a5c888977a60df499",
+    "web/src/design/navigation.css": "a921a128a985612f93c29bd58b70989b5b092c999c7dd8c490e73eebeb30d268",
+    "web/src/design/pages.css": "5b9948d1da6a0a08f6756616aaad84770030c5deb21bda680519bcfb12de52af",
+    "web/src/design/forms.css": "ea0c4ec3f6017e3722709ca3bfa13ec9ea964360773712f328727f0ad0e881c0",
+    "web/src/design/palettes.ts": "5dad81512e708f2149033d973c5bed5c1872adec2784afce450ba4dda4c2422a",
     "web/src/design/app.css": "d4838e849684cc016b0b5724801c753dca56a3785a4dc8f6cf354e74337ff9bb",
-    "web/src/design/base.css": "633e84f916b52089c7c2b289375d55a8426db1dd7c383702887cbb02f23ccf61",
-    "web/src/design/buttons.css": "aaf18ae24b7c50a6c5206035c6acf1832d20861006df8068e682e9fd529340c7",
-    "web/src/design/chartData.ts": "eaf381827aabab2c89a2e21dd72b6946e0d8a7d2b987c5f8c0da17477e58e858",
-    "web/src/design/charts.ts": "1177d37f694e132833d8e3a2b069958244948479ba497861d1d1e601ab374862",
-    "web/src/design/componentIndex.ts": "cdb97863c86a091dda3ba3d2dc51d6a7f4e3f1708dd9370c413bcc0ae18f660a",
-    "web/src/design/data.css": "2ba9ebd2226e465e5594a0e8f3c9af439101d0172f96cee7f0de30b9abc9fe66",
-    "web/src/design/feedback.css": "7276a295e6168806359b526396f926e3505213666acafbfbb437c5b95e03102d",
-    "web/src/design/forms.css": "d43f23e654ee67b124b0ed3460fd03bd1ea18c8f67e1f44bc1ef36ae75855f74",
+    "web/src/design/componentIndex.ts": "ee6b251bc8c58a10790fd3ab56fd8b57d846fed3b76c5fd935aa08ca98baced1",
+    "web/src/design/base.css": "d528d4e8d23d016737f50400d6529ffee00600f1630869b647e2fc80c7229183",
+    "web/src/design/chartData.ts": "3bbceb7c8292b2c8488f7a15acaf0716f92be52a42fc779c824de68b37d762db",
+    "web/src/design/shell.css": "d818b0adb17868361f46b425fdf2d7782c2ad754d69c392c69917ea37bc0e5ea",
+    "web/src/design/tokens.css": "64da277500b7a78b2495ca99846d0ece0a490f3ccf33a1625644545dee9de855",
+    "web/src/design/motion.css": "94595fba9554f4e95500ede64ca28e828f70374514fff31553b4456984a81df1",
+    "web/src/design/responsive.css": "6346de835e457a92cce398c5a094d6c85158b70785b9b6c79d57cfbb82fda2b0",
+    "web/src/design/buttons.css": "00e9bc559d3bd4c65541da5fa0ea17243a8f2c65d1b7216a7721ba73c543d31e",
     "web/src/design/layout.css": "c1d06d07ddc6097ae0fe385b9b29099947170419d04f601112597c962d0ffa75",
-    "web/src/design/motion.css": "fca31829fd44285afbb64a69d846e9702ab319c64fbbdd5e2154601230dc1153",
-    "web/src/design/navigation.css": "afe79064faa9e3e2f690a7b284c1f3179d4f5cbbe244618729a3030ff33a7cbe",
-    "web/src/design/pages.css": "fa3a90e7b880ad11ceab0f99c3c96276e1925176aaeb40dc067f8d6ad456e5a5",
-    "web/src/design/palettes.ts": "6d20b58f2b60519bae97fede05c04031eee9463b854e18059d0e9b9000f699dd",
-    "web/src/design/responsive.css": "76728dca2adceac8d7341e59ab6ab55f03a465d8e236f9fc04d92e4d9ff78566",
-    "web/src/design/shell.css": "497860a47ac3ae98c752a3b85d1dc27908b841eeb80d21025278829263f40a36",
-    "web/src/design/tokens.css": "c10409f52e6eb02070ac347c2b2b683ede597c76a994b8ba15147fef84de1d7a"
+    "web/src/design/feedback.css": "6f25358b36756623fb1a0909c318b22fefc06567950311c19545b6c37cf67697",
+    "web/src/design/data.css": "2ba9ebd2226e465e5594a0e8f3c9af439101d0172f96cee7f0de30b9abc9fe66"
   }
 }

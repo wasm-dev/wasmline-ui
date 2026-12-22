@@ -109,6 +109,22 @@ document.getElementById('wl-ref-collapse').addEventListener('click', () => {
   const compact = document.body.classList.toggle('is-ref-collapsed');
   document.getElementById('wl-ref-collapse').setAttribute('aria-expanded', String(!compact));
 });
+document.querySelectorAll('.wl-chart-data-toggle').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const box = btn.closest('.wl-chart-data');
+    if (!box) return;
+    const next = !box.classList.contains('is-open');
+    box.classList.toggle('is-open', next);
+    btn.setAttribute('aria-expanded', String(next));
+    const reveal = box.querySelector(':scope > .wl-reveal');
+    if (reveal) {
+      reveal.classList.toggle('is-open', next);
+      if (next) reveal.removeAttribute('aria-hidden'); else reveal.setAttribute('aria-hidden', 'true');
+      const inner = reveal.querySelector(':scope > .wl-reveal-inner');
+      if (inner) inner.inert = !next;
+    }
+  });
+});
 document.querySelectorAll('[data-custom-seed], #wl-ref-custom').forEach(input => input.addEventListener('input', apply));
 apply();
 '''
@@ -118,15 +134,18 @@ layout = '''
 .wl-ref-nav a{padding:8px 10px;border-radius:var(--wl-r-sm);font-size:12px;background:var(--wl-surface-container-low)}
 .wl-ref-content{display:flex;flex-direction:column;gap:24px;min-width:0}.wl-ref-number{display:none}.is-ref-collapsed .wl-ref-shell{grid-template-columns:56px minmax(0,1fr)}.is-ref-collapsed .wl-ref-name{display:none}.is-ref-collapsed .wl-ref-number{display:inline}
 .wl-static-component{scroll-margin-top:20px}.wl-static-component button,.wl-static-component input,.wl-static-component [role=checkbox],.wl-static-component [role=switch],.wl-static-component [role=tab],.wl-static-component a{pointer-events:none}
+.wl-static-component .wl-chart-data-toggle{pointer-events:auto;cursor:pointer}
+#foundations.wl-chart-data{margin-top:0}#foundations>.wl-chart-data-toggle{font-size:var(--wl-text-section);color:var(--wl-on-surface)}
 .wl-static-component input{cursor:default}.wl-static-component .wl-sidebar{position:relative;inset:auto;height:420px;z-index:1;transform:none}.wl-static-teleport{padding-top:16px;position:relative}.wl-static-teleport .wl-toast{position:relative;max-width:100%}
 .wl-static-component .wl-chart{height:auto!important;overflow:auto}.wl-static-component .wl-dialog-panel{position:relative;margin-top:12px}.wl-ref-controls{display:flex;flex-wrap:wrap;gap:12px;align-items:center}.wl-ref-seeds{display:flex;flex-wrap:wrap;gap:12px}.wl-ref-seeds input[type=color]{width:56px;height:36px;border:1px solid var(--wl-outline-variant);border-radius:10px;background:var(--wl-surface)}.wl-ref-seeds input[type=checkbox]{width:20px;height:20px;accent-color:var(--wl-primary);vertical-align:middle}
 @media(max-width:640px){.wl-ref-shell,.is-ref-collapsed .wl-ref-shell{padding:10px;grid-template-columns:48px minmax(0,1fr);gap:10px}.wl-ref-name{display:none}.wl-ref-number{display:inline}.wl-ref-nav{padding:4px;top:10px}.wl-ref-nav a{padding:8px 4px;text-align:center}.wl-ref-content{gap:16px}}
 '''
+chevron_svg = '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-right wl-icon" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg>'
 page = f'''<!doctype html>
 <html lang="zh-CN" data-tone="light" data-palette="monochrome"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>wasmline UI Reference</title><style>{css}\n{layout}</style></head>
 <body><div class="wl-ref-shell"><nav class="wl-ref-nav" aria-label="左侧组件索引"><button id="wl-ref-collapse" class="wl-btn wl-btn-outlined wl-btn-sm" type="button" aria-label="展开或收起组件索引" aria-expanded="true">索引</button><a href="#foundations" aria-label="设计基础"><span class="wl-ref-number">0</span><span class="wl-ref-name">设计基础</span></a>{nav}</nav><main class="wl-ref-content">
 <header class="wl-card wl-card-spaced"><div class="wl-page-eyebrow">Design System · {stamp}</div><h1 class="wl-page-title">wasmline-ui 组件参考</h1><p class="wl-page-desc">全部 26 个真实共享组件的只读快照。固定数据不是业务结果；交互、焦点与动态状态请打开应用中的组件页。</p><div class="wl-ref-controls"><label class="wl-field-label" for="wl-ref-palette">预设配色</label><select id="wl-ref-palette" class="wl-select-trigger" style="width:auto;min-width:200px">{options}</select><button id="wl-ref-tone" class="wl-btn wl-btn-outlined" type="button">切换夜间</button><a class="wl-btn wl-btn-tonal" href="http://127.0.0.1:8787/reference" target="_blank" rel="noopener noreferrer">打开真实组件页</a></div><div class="wl-ref-seeds"><label><input id="wl-ref-custom" type="checkbox"> 自定义 RGB</label><input type="color" value="#006a6b" data-custom-seed aria-label="自定义主色"><input type="color" value="#4b6462" data-custom-seed aria-label="自定义辅助色"><input type="color" value="#795a30" data-custom-seed aria-label="自定义第三色"></div><p class="wl-section-sub">DOM 与样式来自构建后的应用。图表为青绿主题的明暗 PNG 快照，不在静态页重新计算。此页的设置不覆盖业务应用。</p></header>
-<details id="foundations" class="wl-card wl-card-spaced"><summary class="wl-section-title">设计基础 · {len(tokens)} 个 CSS 角色</summary><p class="wl-section-sub">寒蝉半圆体；左侧导航；圆角 10 / 14 / 18 / 24 / 28 px；减少动画；图标来自 Lucide。表中为当前主题的实际 CSS 值。</p><div class="wl-table-wrap"><table class="wl-table" aria-label="设计 Tokens"><thead><tr><th>Token</th><th>当前值</th></tr></thead><tbody>{rows}</tbody></table></div></details>
+<section id="foundations" class="wl-card wl-card-spaced wl-chart-data"><button type="button" class="wl-chart-data-toggle wl-section-title" aria-expanded="false" aria-controls="wl-foundations-body"><span class="wl-chart-data-chevron" aria-hidden="true">{chevron_svg}</span><span>设计基础 · {len(tokens)} 个 CSS 角色</span></button><div class="wl-reveal" aria-hidden="true"><div id="wl-foundations-body" class="wl-reveal-inner wl-chart-data-body" inert><p class="wl-section-sub">寒蝉半圆体；左侧导航；圆角 10 / 14 / 18 / 24 / 28 px；减少动画；图标来自 Lucide。表中为当前主题的实际 CSS 值。</p><div class="wl-table-wrap"><table class="wl-table" aria-label="设计 Tokens"><thead><tr><th>Token</th><th>当前值</th></tr></thead><tbody>{rows}</tbody></table></div></div></div></section>
 {''.join(sections)}
 <footer class="wl-card wl-card-spaced"><p>来源：web/src/design/、web/src/components/ui/ 与 /reference。同步记录：design-sync.json。</p><p class="wl-section-sub">字体和图标授权：<a href="fonts/ChillRound-OFL.txt">ChillRound OFL</a> · <a href="lucide-LICENSE.txt">Lucide ISC / Feather MIT</a>。生成后没有第三方网络依赖。</p></footer>
 </main></div><script type="module">{palette_js}\n{behavior}</script></body></html>'''

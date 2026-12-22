@@ -1,12 +1,14 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { WlBadge, WlChartCard, WlEmptyState, WlErrorState, WlKpiCard, WlTable, WlVerticalTabs, type TableColumn } from './ui'
+import { WlBadge, WlButton, WlChartCard, WlEmptyState, WlErrorState, WlKpiCard, WlTable, WlVerticalTabs, type TableColumn } from './ui'
 import type { ManifestInspection, RuntimeContract } from '../api/types'
-import { horizontalBars } from '../features/analysis/charts'
+import { useClipboard } from '../composables/useClipboard'
+import { createManifestArtifactChart, horizontalBars } from '../features/analysis/charts'
 import { formatBytes, formatTime, shortHash } from '../utils/format'
 import { t } from '../i18n'
 
 const props = defineProps<{ report: ManifestInspection | null }>()
+const copyText = useClipboard()
 const activeTab = ref('metadata')
 const signature = computed(() => props.report?.signature)
 const composition = computed(() => props.report?.sizeComposition)
@@ -60,7 +62,12 @@ const compositionParts = computed(() => {
   ].filter((part) => part.value > 0) : []
 })
 const compositionOption = computed(() => horizontalBars(compositionParts.value))
-const artifactOption = computed(() => horizontalBars([...(composition.value?.artifacts || [])].sort((a, b) => b.sizeBytes - a.sizeBytes).map((artifact) => ({ name: shortHash(artifact.sha256, 12), value: artifact.sizeBytes }))))
+const artifactOption = computed(() => createManifestArtifactChart(composition.value?.artifacts || [], props.report?.targets || []))
+const manifestSizeSub = computed(() =>
+  composition.value
+    ? `payload ${formatBytes(composition.value.payloadBytes)} · ${t('签名', 'sig')} ${formatBytes(composition.value.signatureBytes)}`
+    : t('Protobuf 签名信封', 'Protobuf signed envelope'),
+)
 </script>
 
 <template>
@@ -68,7 +75,7 @@ const artifactOption = computed(() => horizontalBars([...(composition.value?.art
   <div v-else class="wl-stack-lg">
     <WlErrorState v-if="report.error || report.validationError" :title="t('Manifest 检查告警', 'Manifest inspection warning')" :message="report.error || report.validationError || ''" :show-retry="false" />
     <div class="wl-kpi-grid">
-      <WlKpiCard :label="t('Manifest 文件大小', 'Manifest file size')" icon="file" :value="formatBytes(report.sizeBytes)" :sub="shortHash(report.sha256, 24)" />
+      <WlKpiCard :label="t('Manifest 文件大小', 'Manifest file size')" icon="file" :value="formatBytes(report.sizeBytes)" :sub="manifestSizeSub" />
       <WlKpiCard :label="t('签名状态', 'Signature status')" icon="shield" :sub="`${signature?.algorithm || t('未知算法', 'Unknown algorithm')} · format ${signature?.formatVersion ?? '—'}`"><template #value><WlBadge :variant="signatureBadge.variant" dot>{{ signatureBadge.text }}</WlBadge></template></WlKpiCard>
       <WlKpiCard :label="t('已知 / 声明 Profiles', 'Known / declared Profiles')" icon="layers" :value="report.manifest ? `${known} / ${known + unknown}` : '—'" :sub="report.manifest ? t(`未知 ${unknown}`, `Unknown ${unknown}`) : t('Manifest 尚未解析', 'Manifest not parsed')" />
       <WlKpiCard :label="t('引用产物', 'Referenced artifacts')" icon="package" :value="composition ? composition.artifactCount : '—'" :sub="composition ? formatBytes(composition.artifactBytes) : t('尚未解析产物', 'Artifacts not parsed')" />
@@ -87,6 +94,11 @@ const artifactOption = computed(() => horizontalBars([...(composition.value?.art
           <dt>{{ t('执行契约', 'Runtime contract') }}</dt><dd>{{ formatExecution(report.runtimeContract) }}</dd>
           <dt>{{ t('公钥 ID', 'Public key ID') }}</dt><dd>{{ signature?.publicKeyId || '—' }}</dd>
           <dt>{{ t('信封大小', 'Envelope size') }}</dt><dd>{{ formatBytes(signature?.envelopeSizeBytes) }}</dd>
+          <dt>SHA-256</dt>
+          <dd class="wl-inline-digest">
+            <span class="wl-mono" :data-wl-tooltip="report.sha256" data-wl-tooltip-mono="true">{{ shortHash(report.sha256, 20) }}</span>
+            <WlButton variant="text" size="sm" icon="copy" @click="copyText(report.sha256, 'Manifest SHA-256')">{{ t('复制', 'Copy') }}</WlButton>
+          </dd>
         </dl>
         <WlEmptyState v-else compact icon="manifest" :title="t('没有可解析的 Manifest 元数据', 'No Manifest metadata to parse')" :description="t('检查文件格式和上面的校验告警。', 'Check the file format and the validation warning above.')" />
       </section>
@@ -96,7 +108,12 @@ const artifactOption = computed(() => horizontalBars([...(composition.value?.art
       </section>
       <section v-else-if="activeTab === 'targets'" class="wl-card wl-card-spaced">
         <h2 class="wl-section-title">{{ t('产物目标与变体', 'Artifact targets and variants') }}</h2>
-        <WlTable :columns="targetColumns" :rows="targetRows" searchable :page-size="15" :aria-label="t('Manifest 产物目标', 'Manifest artifact targets')" :search-placeholder="t('搜索目标、格式或 SHA-256', 'Search target, format, or SHA-256')" :empty-text="t('没有声明产物目标', 'No artifact targets declared')"><template #cell-compatible="{ row }"><WlBadge :variant="row.compatible ? 'success' : 'warning'" dot>{{ row.compatible ? t('已知 Profile', 'Known Profile') : t('包含未知 Profile', 'Contains unknown Profile') }}</WlBadge></template></WlTable>
+        <WlTable :columns="targetColumns" :rows="targetRows" searchable :page-size="15" :aria-label="t('Manifest 产物目标', 'Manifest artifact targets')" :search-placeholder="t('搜索目标、格式或 SHA-256', 'Search target, format, or SHA-256')" :empty-text="t('没有声明产物目标', 'No artifact targets declared')">
+          <template #cell-sha256="{ row }">
+            <WlButton variant="text" size="sm" icon="copy" :data-wl-tooltip="row.sha256" data-wl-tooltip-mono="true" @click.stop="copyText(row.sha256, 'SHA-256')">{{ shortHash(row.sha256, 14) }}</WlButton>
+          </template>
+          <template #cell-compatible="{ row }"><WlBadge :variant="row.compatible ? 'success' : 'warning'" dot>{{ row.compatible ? t('已知 Profile', 'Known Profile') : t('包含未知 Profile', 'Contains unknown Profile') }}</WlBadge></template>
+        </WlTable>
       </section>
       <template v-else>
         <p class="wl-info-box">{{ t('引用产物是 Manifest 描述的外部文件，不包含在 .wlm 本体中；以下分别显示这些大小，不将它们当成 .wlm 文件占比。', 'Referenced artifacts are external files described by the Manifest and are not part of the .wlm file itself; sizes are listed separately rather than as a share of the .wlm file.') }}</p>

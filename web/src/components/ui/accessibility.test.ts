@@ -51,13 +51,22 @@ describe('component interaction contracts', () => {
       expect(wrapper.findAll('tbody tr').length).toBe(1)
     } finally { wrapper.unmount() }
   })
-  it('uses a compact value instead of a one-bar chart', () => {
+  it('uses a compact value instead of a one-bar chart and toggles chart data via rounded icon reveal', async () => {
     const wrapper = mount(WlChartCard, { props: { title: 'Fixed single value', unit: 'bytes', option: { yAxis: { type: 'category', data: ['fixed'] }, series: [{ type: 'bar', data: [512] }] } } })
     try {
       expect(wrapper.classes()).toContain('wl-chart-single')
       expect(wrapper.find('.wl-chart-body').attributes('style')).toContain('96px')
       expect(wrapper.text()).toContain('512 B')
       expect(wrapper.find('.wl-chart').exists()).toBe(false)
+      expect(wrapper.find('details').exists()).toBe(false)
+      const toggle = wrapper.find('.wl-chart-data-toggle')
+      expect(toggle.attributes('aria-expanded')).toBe('false')
+      expect(toggle.find('svg.wl-icon').exists()).toBe(true)
+      expect(wrapper.find('.wl-reveal').classes()).not.toContain('is-open')
+      await toggle.trigger('click')
+      expect(toggle.attributes('aria-expanded')).toBe('true')
+      expect(wrapper.find('.wl-chart-data').classes()).toContain('is-open')
+      expect(wrapper.find('.wl-reveal').classes()).toContain('is-open')
     } finally { wrapper.unmount() }
   })
 
