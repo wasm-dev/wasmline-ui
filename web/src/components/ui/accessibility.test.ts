@@ -38,15 +38,22 @@ describe('component interaction contracts', () => {
       expect(wrapper.find('[role="listbox"]').exists()).toBe(false)
     } finally { wrapper.unmount() }
   })
-  it('keeps the current table page on a same-sized refresh and supports keyboard rows', async () => {
+  it('keeps the current table page on a same-sized refresh and supports keyboard rows and page jumps', async () => {
     const rows = Array.from({ length: 6 }, (_, index) => ({ id: String(index), name: String(index) }))
     const wrapper = mount(WlTable, { props: { columns: [{ key: 'name', label: 'Name', sortable: true }], rows, rowKey: 'id', pageSize: 2, clickableRows: true } })
     try {
-      await wrapper.findAll('.wl-table-pagination button')[1].trigger('click')
+      await wrapper.find('.wl-page-next').trigger('click')
       await wrapper.setProps({ rows: [...rows] })
       expect(wrapper.find('.wl-table-page-info').text()).toBe('2 / 3')
       await wrapper.find('tbody tr').trigger('keydown', { key: 'Enter' })
       expect(wrapper.emitted('rowClick')?.[0]).toEqual([rows[2]])
+      await wrapper.find('.wl-page-last').trigger('click')
+      expect(wrapper.find('.wl-table-page-info').text()).toBe('3 / 3')
+      await wrapper.find('.wl-page-first').trigger('click')
+      expect(wrapper.find('.wl-table-page-info').text()).toBe('1 / 3')
+      await wrapper.find('.wl-table-jump-input').setValue('3')
+      await wrapper.find('.wl-table-jump').trigger('submit')
+      expect(wrapper.find('.wl-table-page-info').text()).toBe('3 / 3')
       await wrapper.setProps({ rows: rows.slice(0, 1) })
       expect(wrapper.findAll('tbody tr').length).toBe(1)
     } finally { wrapper.unmount() }

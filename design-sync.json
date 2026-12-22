@@ -167,14 +167,14 @@
     "fixtureData": true
   },
   "sourceHashes": {
-    "web/src/design/charts.ts": "11c5d364ed7a35a1c6e9834997289de24cb8859e30f1934a5c888977a60df499",
+    "web/src/design/charts.ts": "ca10d13c3b884c04aaeff9a778dadfed5b863fc3cad1a3b4d59d88657cf6c740",
     "web/src/design/navigation.css": "a921a128a985612f93c29bd58b70989b5b092c999c7dd8c490e73eebeb30d268",
-    "web/src/design/pages.css": "5b9948d1da6a0a08f6756616aaad84770030c5deb21bda680519bcfb12de52af",
-    "web/src/design/forms.css": "ea0c4ec3f6017e3722709ca3bfa13ec9ea964360773712f328727f0ad0e881c0",
+    "web/src/design/pages.css": "29a790c0184063548661986d50b6584e7ab439b876f0b0638a690c2c2375e437",
+    "web/src/design/forms.css": "dbdaa628a4a54b79d506920e02a6c1148c685d6318295034f16c5d91a92d66d1",
     "web/src/design/palettes.ts": "5dad81512e708f2149033d973c5bed5c1872adec2784afce450ba4dda4c2422a",
     "web/src/design/app.css": "d4838e849684cc016b0b5724801c753dca56a3785a4dc8f6cf354e74337ff9bb",
     "web/src/design/componentIndex.ts": "ee6b251bc8c58a10790fd3ab56fd8b57d846fed3b76c5fd935aa08ca98baced1",
-    "web/src/design/base.css": "d528d4e8d23d016737f50400d6529ffee00600f1630869b647e2fc80c7229183",
+    "web/src/design/base.css": "1f61033a3da5fe9e4984b0f26e97c6cf5a716b50c16b43b8b0e2dd7a5ed749b0",
     "web/src/design/chartData.ts": "3bbceb7c8292b2c8488f7a15acaf0716f92be52a42fc779c824de68b37d762db",
     "web/src/design/shell.css": "d818b0adb17868361f46b425fdf2d7782c2ad754d69c392c69917ea37bc0e5ea",
     "web/src/design/tokens.css": "64da277500b7a78b2495ca99846d0ece0a490f3ccf33a1625644545dee9de855",
@@ -183,6 +183,6 @@
     "web/src/design/buttons.css": "00e9bc559d3bd4c65541da5fa0ea17243a8f2c65d1b7216a7721ba73c543d31e",
     "web/src/design/layout.css": "c1d06d07ddc6097ae0fe385b9b29099947170419d04f601112597c962d0ffa75",
     "web/src/design/feedback.css": "6f25358b36756623fb1a0909c318b22fefc06567950311c19545b6c37cf67697",
-    "web/src/design/data.css": "2ba9ebd2226e465e5594a0e8f3c9af439101d0172f96cee7f0de30b9abc9fe66"
+    "web/src/design/data.css": "88c1d57bf5cdf164bbe2a4b1eacde4c600047745901dfd3bbc916fb08898a55b"
   }
 }

@@ -4,6 +4,7 @@ import { WlBadge, WlButton, WlChartCard, WlEmptyState, WlErrorState, WlKpiCard, 
 import type { ManifestInspection, RuntimeContract } from '../api/types'
 import { useClipboard } from '../composables/useClipboard'
 import { createManifestArtifactChart, horizontalBars } from '../features/analysis/charts'
+import { backendVariant, formatVariant, targetTagLabel, targetVariant } from '../utils/build'
 import { formatBytes, formatTime, shortHash } from '../utils/format'
 import { t } from '../i18n'
 
@@ -34,17 +35,17 @@ const targetRows = computed(() => (props.report?.targets || []).flatMap((target)
   sha256: variant.sha256, sizeBytes: variant.sizeBytes, compatible: variant.compatible,
 }))))
 const profileColumns = computed<TableColumn[]>(() => [
-  { key: 'id', label: 'Profile ID', mono: true }, { key: 'artifactBackend', label: 'Backend' }, { key: 'wasmtimeVersion', label: 'Wasmtime' },
+  { key: 'artifactBackend', label: 'Backend', compact: true }, { key: 'wasmtimeVersion', label: 'Wasmtime', compact: true },
   { key: 'wasmtimeDistributionVersion', label: 'Distribution' },
-  { key: 'known', label: 'Catalog', format: (value) => value ? t('已知', 'Known') : t('未知', 'Unknown') },
+  { key: 'known', label: 'Catalog', compact: true, format: (value) => value ? t('当前目录已收录', 'In catalog') : t('未收录', 'Not in catalog') },
+  { key: 'id', label: 'Profile ID', compact: true },
 ])
 const targetColumns = computed<TableColumn[]>(() => [
-  { key: 'format', label: t('格式', 'Format') }, { key: 'label', label: t('目标', 'Target') },
+  { key: 'format', label: t('格式', 'Format'), compact: true }, { key: 'label', label: t('目标架构', 'Target'), compact: true },
   { key: 'variants', label: t('变体数', 'Variants'), align: 'right', format: (value) => String(value?.length || 0) },
-  { key: 'profileIds', label: 'Profile IDs', mono: true, format: (value) => (value || []).join(', ') },
-  { key: 'sha256', label: 'SHA-256', mono: true, format: (value) => shortHash(value, 20) },
   { key: 'sizeBytes', label: t('大小', 'Size'), align: 'right', sortable: true, format: (value) => formatBytes(value) },
-  { key: 'compatible', label: t('兼容性', 'Compatibility') },
+  { key: 'compatible', label: t('兼容性', 'Compatibility'), compact: true },
+  { key: 'sha256', label: t('校验摘要', 'Digest'), compact: true },
 ])
 const tabItems = computed(() => [
   { id: 'metadata', label: t('元数据', 'Metadata'), icon: 'manifest' },
@@ -83,36 +84,48 @@ const manifestSizeSub = computed(() =>
     </div>
     <WlVerticalTabs v-model="activeTab" :items="tabItems" storage-key="wl-report-tabs-collapsed" :aria-label="t('Manifest 报告视图', 'Manifest report views')">
       <section v-if="activeTab === 'metadata'" class="wl-card wl-card-spaced">
-        <div class="wl-section-head-main"><h2 class="wl-section-title">{{ t('Manifest 元数据', 'Manifest metadata') }}</h2><span class="wl-section-sub">{{ report.manifest?.pluginId || t('未提供 pluginId', 'No pluginId provided') }}</span></div>
+        <div class="wl-section-head">
+          <div class="wl-section-head-main"><h2 class="wl-section-title">{{ t('Manifest 元数据', 'Manifest metadata') }}</h2><span class="wl-section-sub">{{ report.manifest?.pluginId || t('未提供 pluginId', 'No pluginId provided') }}</span></div>
+          <WlButton variant="text" size="sm" icon="copy" :data-wl-tooltip="report.sha256" data-wl-tooltip-mono="true" @click="copyText(report.sha256, 'Manifest SHA-256')">{{ t('复制摘要', 'Copy digest') }}</WlButton>
+        </div>
         <dl v-if="report.manifest" class="wl-kv">
-          <dt>pluginId</dt><dd>{{ report.manifest.pluginId }}</dd>
-          <dt>{{ t('版本 / versionCode', 'Version / versionCode') }}</dt><dd>{{ report.manifest.version }} · {{ report.manifest.versionCode }}</dd>
-          <dt>{{ t('显示名称', 'Display name') }}</dt><dd>{{ report.manifest.displayName || '—' }}</dd>
-          <dt>{{ t('作者', 'Author') }}</dt><dd>{{ report.manifest.author || '—' }}</dd>
-          <dt>{{ t('描述', 'Description') }}</dt><dd>{{ report.manifest.description || '—' }}</dd>
-          <dt>{{ t('构建时间', 'Build time') }}</dt><dd>{{ formatTime(report.manifest.buildTimestamp) }}</dd>
-          <dt>{{ t('执行契约', 'Runtime contract') }}</dt><dd>{{ formatExecution(report.runtimeContract) }}</dd>
-          <dt>{{ t('公钥 ID', 'Public key ID') }}</dt><dd>{{ signature?.publicKeyId || '—' }}</dd>
-          <dt>{{ t('信封大小', 'Envelope size') }}</dt><dd>{{ formatBytes(signature?.envelopeSizeBytes) }}</dd>
-          <dt>SHA-256</dt>
-          <dd class="wl-inline-digest">
-            <span class="wl-mono" :data-wl-tooltip="report.sha256" data-wl-tooltip-mono="true">{{ shortHash(report.sha256, 20) }}</span>
-            <WlButton variant="text" size="sm" icon="copy" @click="copyText(report.sha256, 'Manifest SHA-256')">{{ t('复制', 'Copy') }}</WlButton>
-          </dd>
+          <div class="wl-kv-item"><dt>pluginId</dt><dd class="wl-mono">{{ report.manifest.pluginId }}</dd></div>
+          <div class="wl-kv-item"><dt>{{ t('版本 / versionCode', 'Version / versionCode') }}</dt><dd>{{ report.manifest.version }} · {{ report.manifest.versionCode }}</dd></div>
+          <div class="wl-kv-item"><dt>{{ t('显示名称', 'Display name') }}</dt><dd><template v-if="report.manifest.displayName">{{ report.manifest.displayName }}</template><span v-else class="wl-kv-empty">{{ t('未填写', 'Not set') }}</span></dd></div>
+          <div class="wl-kv-item"><dt>{{ t('作者', 'Author') }}</dt><dd><template v-if="report.manifest.author">{{ report.manifest.author }}</template><span v-else class="wl-kv-empty">{{ t('未填写', 'Not set') }}</span></dd></div>
+          <div class="wl-kv-item"><dt>{{ t('构建时间', 'Build time') }}</dt><dd><template v-if="report.manifest.buildTimestamp">{{ formatTime(report.manifest.buildTimestamp) }}</template><span v-else class="wl-kv-empty">{{ t('未记录', 'Not recorded') }}</span></dd></div>
+          <div class="wl-kv-item"><dt>{{ t('执行契约', 'Runtime contract') }}</dt><dd>{{ formatExecution(report.runtimeContract) }}</dd></div>
+          <div class="wl-kv-item"><dt>{{ t('公钥 ID', 'Public key ID') }}</dt><dd><template v-if="signature?.publicKeyId"><WlBadge variant="neutral">{{ signature.publicKeyId }}</WlBadge></template><span v-else class="wl-kv-empty">{{ t('未指定', 'Not specified') }}</span></dd></div>
+          <div class="wl-kv-item"><dt>{{ t('信封大小', 'Envelope size') }}</dt><dd>{{ formatBytes(signature?.envelopeSizeBytes) }}</dd></div>
+          <div v-if="report.manifest.description" class="wl-kv-item is-wide"><dt>{{ t('描述', 'Description') }}</dt><dd>{{ report.manifest.description }}</dd></div>
         </dl>
         <WlEmptyState v-else compact icon="manifest" :title="t('没有可解析的 Manifest 元数据', 'No Manifest metadata to parse')" :description="t('检查文件格式和上面的校验告警。', 'Check the file format and the validation warning above.')" />
       </section>
       <section v-else-if="activeTab === 'profiles'" class="wl-card wl-card-spaced">
         <h2 class="wl-section-title">{{ t('声明的 Profiles', 'Declared Profiles') }}</h2>
-        <WlTable :columns="profileColumns" :rows="report.profiles || []" row-key="id" searchable :page-size="15" aria-label="Manifest Profiles" :empty-text="t('没有声明 AOT Profiles', 'No AOT Profiles declared')" :empty-description="t('包可能仅引用原始 Wasm。', 'The package may only reference raw Wasm.')" />
+        <WlTable :columns="profileColumns" :rows="report.profiles || []" row-key="id" searchable :page-size="15" aria-label="Manifest Profiles" :empty-text="t('没有声明 AOT Profiles', 'No AOT Profiles declared')" :empty-description="t('包可能仅引用原始 Wasm。', 'The package may only reference raw Wasm.')">
+          <template #cell-artifactBackend="{ row }"><WlBadge :variant="backendVariant(row.artifactBackend)">{{ row.artifactBackend }}</WlBadge></template>
+          <template #cell-known="{ row }"><WlBadge :variant="row.known ? 'success' : 'warning'" dot :data-wl-tooltip="row.known ? t('该编译 Profile 存在于当前服务端 Catalog 中，可直接兼容运行。', 'This compile Profile exists in the current server Catalog and is compatible.') : t('当前服务端 Catalog 未收录此 Profile，旧版或新版运行时可能无法加载。', 'This Profile is not in the current server Catalog and may be incompatible.')">{{ row.known ? t('当前目录已收录', 'In catalog') : t('未收录', 'Not in catalog') }}</WlBadge></template>
+          <template #cell-id="{ row }"><WlButton variant="text" size="sm" icon="copy" :data-wl-tooltip="row.id" data-wl-tooltip-mono="true" @click.stop="copyText(row.id, 'Profile ID')">{{ t('复制 ID', 'Copy ID') }}</WlButton></template>
+        </WlTable>
       </section>
       <section v-else-if="activeTab === 'targets'" class="wl-card wl-card-spaced">
         <h2 class="wl-section-title">{{ t('产物目标与变体', 'Artifact targets and variants') }}</h2>
-        <WlTable :columns="targetColumns" :rows="targetRows" searchable :page-size="15" :aria-label="t('Manifest 产物目标', 'Manifest artifact targets')" :search-placeholder="t('搜索目标、格式或 SHA-256', 'Search target, format, or SHA-256')" :empty-text="t('没有声明产物目标', 'No artifact targets declared')">
+        <WlTable :columns="targetColumns" :rows="targetRows" searchable :page-size="15" :aria-label="t('Manifest 产物目标', 'Manifest artifact targets')" :search-placeholder="t('搜索目标架构或格式', 'Search target or format')" :empty-text="t('没有声明产物目标', 'No artifact targets declared')">
+          <template #cell-format="{ row }"><WlBadge :variant="formatVariant(row.format)">{{ row.format }}</WlBadge></template>
+          <template #cell-label="{ row }"><WlBadge :variant="targetVariant(row.label)">{{ targetTagLabel(row.label) || row.format }}</WlBadge></template>
           <template #cell-sha256="{ row }">
-            <WlButton variant="text" size="sm" icon="copy" :data-wl-tooltip="row.sha256" data-wl-tooltip-mono="true" @click.stop="copyText(row.sha256, 'SHA-256')">{{ shortHash(row.sha256, 14) }}</WlButton>
+            <WlButton variant="text" size="sm" icon="copy" :data-wl-tooltip="row.sha256" data-wl-tooltip-mono="true" @click.stop="copyText(row.sha256, 'SHA-256')">{{ t('复制', 'Copy') }}</WlButton>
           </template>
-          <template #cell-compatible="{ row }"><WlBadge :variant="row.compatible ? 'success' : 'warning'" dot>{{ row.compatible ? t('已知 Profile', 'Known Profile') : t('包含未知 Profile', 'Contains unknown Profile') }}</WlBadge></template>
+          <template #cell-compatible="{ row }">
+            <WlBadge
+              :variant="row.compatible ? 'success' : 'warning'"
+              dot
+              :data-wl-tooltip="row.compatible ? t('该产物关联的 AOT Profile 均已收录于当前 Wasmline Catalog，可正常加载运行。', 'All AOT Profiles referenced by this artifact match the current Wasmline Catalog.') : t('包含当前 Catalog 未收录的 AOT Profile，运行时可能不兼容。', 'Contains an AOT Profile not listed in the current Catalog; runtime compatibility is unverified.')"
+            >
+              {{ row.compatible ? t('当前目录兼容', 'Catalog compatible') : t('包含未知 Profile', 'Unknown Profile') }}
+            </WlBadge>
+          </template>
         </WlTable>
       </section>
       <template v-else>

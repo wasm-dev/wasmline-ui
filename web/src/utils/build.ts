@@ -77,6 +77,33 @@ export function statusVariant(status: string): BadgeVariant { return STATUS_VARI
 export function formatVariant(format: string): 'neutral' | 'info' | 'primary' {
   return format === 'RAW_WASM' ? 'neutral' : format === 'PWASM' ? 'info' : 'primary'
 }
+export function backendVariant(backend?: string | null): 'primary' | 'info' | 'neutral' {
+  const upper = (backend || '').toUpperCase()
+  if (upper === 'PULLEY') return 'info'
+  if (upper === 'CRANELIFT') return 'primary'
+  return 'neutral'
+}
+export function targetVariant(target?: string | null): 'primary' | 'info' | 'success' | 'warning' | 'neutral' {
+  const lower = (target || '').toLowerCase()
+  if (!lower) return 'neutral'
+  if (lower.includes('pulley')) return 'info'
+  if (lower.includes('android')) return 'success'
+  if (lower.includes('windows')) return 'warning'
+  if (lower.includes('linux')) return 'primary'
+  return 'neutral'
+}
+export function targetTagLabel(target?: string | null): string {
+  const raw = (target || '').trim()
+  if (!raw) return ''
+  const lower = raw.toLowerCase()
+  if (lower === 'x86_64-unknown-linux-gnu') return 'x86_64-linux'
+  if (lower === 'aarch64-unknown-linux-gnu') return 'aarch64-linux'
+  if (lower === 'aarch64-linux-android') return 'aarch64-android'
+  if (lower === 'aarch64-apple-darwin') return 'aarch64-macos'
+  if (lower === 'x86_64-apple-darwin') return 'x86_64-macos'
+  if (lower === 'x86_64-pc-windows-msvc') return 'x86_64-windows'
+  return raw
+}
 export function artifactFilename(sha: string, format: ArtifactFormat | string): string {
   return `${sha}.${format === 'RAW_WASM' ? 'wasm' : format === 'PWASM' ? 'pwasm' : 'cwasm'}`
 }

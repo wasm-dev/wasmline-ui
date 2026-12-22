@@ -294,88 +294,13 @@ async function triggerUpdate() {
         </Transition>
 
         <div class="wl-update-notes-card">
-          <div class="wl-update-notes-head">
-            <span class="wl-form-section-title">{{ t('本次更新内容', 'Release notes') }}</span>
-            <span class="wl-section-sub wl-mono">{{ update.info.tagName }}</span>
-          </div>
-          <div v-if="parsedNotes.length" class="wl-update-notes-body">
-            <template v-for="(block, index) in parsedNotes" :key="index">
-              <h4 v-if="block.kind === 'heading'" class="wl-notes-heading">
-                <template v-for="(seg, si) in block.segments" :key="si">
-                  <strong v-if="seg.kind === 'bold'">{{ seg.value }}</strong>
-                  <code v-else-if="seg.kind === 'code'">{{ seg.value }}</code>
-                  <template v-else>{{ seg.value }}</template>
-                </template>
-              </h4>
-              <div v-else-if="block.kind === 'bullet'" class="wl-notes-bullet">
-                <span class="wl-notes-dot" aria-hidden="true"></span>
-                <span>
-                  <template v-for="(seg, si) in block.segments" :key="si">
-                    <strong v-if="seg.kind === 'bold'">{{ seg.value }}</strong>
-                    <code v-else-if="seg.kind === 'code'">{{ seg.value }}</code>
-                    <template v-else>{{ seg.value }}</template>
-                  </template>
-                </span>
-              </div>
-              <p v-else class="wl-notes-para">
-                <template v-for="(seg, si) in block.segments" :key="si">
-                  <strong v-if="seg.kind === 'bold'">{{ seg.value }}</strong>
-                  <code v-else-if="seg.kind === 'code'">{{ seg.value }}</code>
-                  <template v-else>{{ seg.value }}</template>
-                </template>
-              </p>
-            </template>
-          </div>
-          <p v-else class="wl-section-sub">
-            {{ t('该 Release 未附带更新摘要，可前往 GitHub 查看完整变更。', 'No release summary was attached; open GitHub Release for full details.') }}
-          </p>
-        </div>
-
-        <dl class="wl-kv wl-update-meta">
-          <dt>{{ t('目标资产', 'Asset') }}</dt>
-          <dd class="wl-mono">{{ update.info.assetName }}<template v-if="update.info.assetSize"> · {{ formatBytes(update.info.assetSize) }}</template></dd>
-          <dt>{{ t('当前安装位置', 'Current binary') }}</dt>
-          <dd class="wl-mono">{{ update.info.installPath }}</dd>
-        </dl>
-
-        <div v-if="update.needsUserMigration" class="wl-info-box">
-          {{
-            t(
-              `检测到当前通过系统包管理器（如 AUR / yay）安装于 ${update.info.installPath}。推荐直接通过包管理器升级以避免与用户目录产生双份冲突；若仍需立即在线更新，可点击下方「强制在线更新」将新版本写入 ${update.info.suggestedUserPath} 并重启切换：`,
-              `Detected a system package-manager installation at ${update.info.installPath}. Upgrading via your package manager is recommended to avoid duplicate binaries, or use Force online update below to install into ${update.info.suggestedUserPath}:`,
-            )
-          }}
-          <div class="wl-row" style="margin-top: 8px;">
-            <code class="wl-mono">{{ aurUpgradeCommand }}</code>
-            <WlButton variant="outlined" size="sm" icon="copy" @click="copy(aurUpgradeCommand, t('包管理器升级命令', 'Package upgrade command'))">{{ t('复制升级命令', 'Copy command') }}</WlButton>
-          </div>
-        </div>
-
-        <p v-if="update.error" class="wl-field-error" role="alert">{{ update.error }}</p>
-      </div>
-
-      <!-- Tab 2: Full Bundled Version History -->
-      <div v-else key="tab-history" class="wl-update-notes-card wl-history-scroll">
-        <WlSkeleton v-if="update.historyLoading && !parsedHistory.length" variant="card" :count="3" />
-        <template v-else-if="parsedHistory.length">
-          <article v-for="release in parsedHistory" :key="release.tagName" class="wl-history-entry">
-            <div class="wl-spread">
-              <div class="wl-row">
-                <strong class="wl-section-title wl-mono">{{ release.tagName }}</strong>
-                <WlBadge v-if="release.isCurrent" variant="primary" dot>{{ t('当前版本', 'Current') }}</WlBadge>
-              </div>
-              <WlButton
-                variant="text"
-                size="sm"
-                icon="external"
-                :href="`https://github.com/wasm-dev/wasmline-ui/releases/tag/${release.tagName}`"
-                target="_blank"
-              >
-                Release
-              </WlButton>
+          <div class="wl-update-notes-scroll">
+            <div class="wl-update-notes-head">
+              <span class="wl-form-section-title">{{ t('本次更新内容', 'Release notes') }}</span>
+              <span class="wl-section-sub wl-mono">{{ update.info.tagName }}</span>
             </div>
-            <div class="wl-update-notes-body">
-              <template v-for="(block, index) in release.blocks" :key="index">
+            <div v-if="parsedNotes.length" class="wl-update-notes-body">
+              <template v-for="(block, index) in parsedNotes" :key="index">
                 <h4 v-if="block.kind === 'heading'" class="wl-notes-heading">
                   <template v-for="(seg, si) in block.segments" :key="si">
                     <strong v-if="seg.kind === 'bold'">{{ seg.value }}</strong>
@@ -402,9 +327,92 @@ async function triggerUpdate() {
                 </p>
               </template>
             </div>
-          </article>
-        </template>
-        <p v-else class="wl-section-sub">{{ t('暂未加载到版本更新历史，可前往 GitHub Releases 查看。', 'No version history loaded yet; view full releases on GitHub.') }}</p>
+            <p v-else class="wl-section-sub">
+              {{ t('该 Release 未附带更新摘要，可前往 GitHub 查看完整变更。', 'No release summary was attached; open GitHub Release for full details.') }}
+            </p>
+          </div>
+        </div>
+
+        <dl class="wl-kv wl-update-meta">
+          <div class="wl-kv-item is-wide">
+            <dt>{{ t('目标资产', 'Asset') }}</dt>
+            <dd class="wl-mono">{{ update.info.assetName }}<template v-if="update.info.assetSize"> · {{ formatBytes(update.info.assetSize) }}</template></dd>
+          </div>
+          <div class="wl-kv-item is-wide">
+            <dt>{{ t('当前安装位置', 'Current binary') }}</dt>
+            <dd class="wl-mono">{{ update.info.installPath }}</dd>
+          </div>
+        </dl>
+
+        <div v-if="update.needsUserMigration" class="wl-info-box">
+          {{
+            t(
+              `检测到当前通过系统包管理器（如 AUR / yay）安装于 ${update.info.installPath}。推荐直接通过包管理器升级以避免与用户目录产生双份冲突；若仍需立即在线更新，可点击下方「强制在线更新」将新版本写入 ${update.info.suggestedUserPath} 并重启切换：`,
+              `Detected a system package-manager installation at ${update.info.installPath}. Upgrading via your package manager is recommended to avoid duplicate binaries, or use Force online update below to install into ${update.info.suggestedUserPath}:`,
+            )
+          }}
+          <div class="wl-row" style="margin-top: 8px;">
+            <code class="wl-mono">{{ aurUpgradeCommand }}</code>
+            <WlButton variant="outlined" size="sm" icon="copy" @click="copy(aurUpgradeCommand, t('包管理器升级命令', 'Package upgrade command'))">{{ t('复制升级命令', 'Copy command') }}</WlButton>
+          </div>
+        </div>
+
+        <p v-if="update.error" class="wl-field-error" role="alert">{{ update.error }}</p>
+      </div>
+
+      <!-- Tab 2: Full Bundled Version History -->
+      <div v-else key="tab-history" class="wl-update-notes-card wl-history-scroll">
+        <div class="wl-update-notes-scroll">
+          <WlSkeleton v-if="update.historyLoading && !parsedHistory.length" variant="card" :count="3" />
+          <template v-else-if="parsedHistory.length">
+            <article v-for="release in parsedHistory" :key="release.tagName" class="wl-history-entry">
+              <div class="wl-spread">
+                <div class="wl-row">
+                  <strong class="wl-section-title wl-mono">{{ release.tagName }}</strong>
+                  <WlBadge v-if="release.isCurrent" variant="primary" dot>{{ t('当前版本', 'Current') }}</WlBadge>
+                </div>
+                <WlButton
+                  variant="text"
+                  size="sm"
+                  icon="external"
+                  :href="`https://github.com/wasm-dev/wasmline-ui/releases/tag/${release.tagName}`"
+                  target="_blank"
+                >
+                  Release
+                </WlButton>
+              </div>
+              <div class="wl-update-notes-body">
+                <template v-for="(block, index) in release.blocks" :key="index">
+                  <h4 v-if="block.kind === 'heading'" class="wl-notes-heading">
+                    <template v-for="(seg, si) in block.segments" :key="si">
+                      <strong v-if="seg.kind === 'bold'">{{ seg.value }}</strong>
+                      <code v-else-if="seg.kind === 'code'">{{ seg.value }}</code>
+                      <template v-else>{{ seg.value }}</template>
+                    </template>
+                  </h4>
+                  <div v-else-if="block.kind === 'bullet'" class="wl-notes-bullet">
+                    <span class="wl-notes-dot" aria-hidden="true"></span>
+                    <span>
+                      <template v-for="(seg, si) in block.segments" :key="si">
+                        <strong v-if="seg.kind === 'bold'">{{ seg.value }}</strong>
+                        <code v-else-if="seg.kind === 'code'">{{ seg.value }}</code>
+                        <template v-else>{{ seg.value }}</template>
+                      </template>
+                    </span>
+                  </div>
+                  <p v-else class="wl-notes-para">
+                    <template v-for="(seg, si) in block.segments" :key="si">
+                      <strong v-if="seg.kind === 'bold'">{{ seg.value }}</strong>
+                      <code v-else-if="seg.kind === 'code'">{{ seg.value }}</code>
+                      <template v-else>{{ seg.value }}</template>
+                    </template>
+                  </p>
+                </template>
+              </div>
+            </article>
+          </template>
+          <p v-else class="wl-section-sub">{{ t('暂未加载到版本更新历史，可前往 GitHub Releases 查看。', 'No version history loaded yet; view full releases on GitHub.') }}</p>
+        </div>
       </div>
       </Transition>
     </div>

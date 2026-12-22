@@ -5,6 +5,7 @@ import { WlBadge, WlButton, WlChartCard, WlEmptyState, WlErrorState, WlFileDropz
 import { useWasmAnalysis } from '../features/analysis/useWasmAnalysis'
 import { useClipboard } from '../composables/useClipboard'
 import { useToastStore } from '../stores/toast'
+import { backendVariant, formatVariant, targetTagLabel, targetVariant } from '../utils/build'
 import { formatBytes, formatPercent, shortHash } from '../utils/format'
 import { t } from '../i18n'
 
@@ -41,7 +42,7 @@ const functionColumns = computed<TableColumn[]>(() => [
 ])
 const customColumns = computed<TableColumn[]>(() => [{ key: 'name', label: 'Custom Section', sortable: true }, { key: 'offset', label: 'Offset', mono: true, format: (value) => `0x${Number(value).toString(16)}` }, { key: 'sizeBytes', label: t('大小', 'Size'), align: 'right', sortable: true, format: (value) => formatBytes(value) }, { key: 'preview', label: t('预览', 'Preview'), mono: true, format: (value) => shortHash(value || '', 36) }])
 const artifactColumns = computed<TableColumn[]>(() => [
-  { key: 'format', label: t('格式', 'Format') }, { key: 'backend', label: 'Backend' }, { key: 'target', label: 'Target', mono: true }, { key: 'profileId', label: 'Profile', mono: true, format: (value) => shortHash(value, 16) },
+  { key: 'format', label: t('格式', 'Format'), compact: true }, { key: 'backend', label: 'Backend', compact: true }, { key: 'target', label: 'Target', compact: true },
   { key: 'sizeBytes', label: t('大小', 'Size'), align: 'right', sortable: true, format: (value) => formatBytes(value) }, { key: 'ratioToInput', label: t('相对输入', 'vs Input'), align: 'right', sortable: true, format: (value) => value == null ? '—' : `${(Number(value) * 100).toFixed(1)}%` },
 ])
 const fileSizeSub = computed(() => {
@@ -176,30 +177,27 @@ const sectionPieTitle = computed(() => overlapping.value ? t('Section 大小（�
                   <h3 class="wl-section-title">{{ t('Wasm Features & 摘要', 'Wasm Features & Summary') }}</h3>
                   <span class="wl-section-sub">{{ t('根据操作码与二进制结构推断', 'Inferred from opcodes and binary structure') }}</span>
                 </div>
+                <WlButton variant="text" size="sm" icon="copy" :data-wl-tooltip="wasm.sha256" data-wl-tooltip-mono="true" @click="copyText(wasm.sha256, 'Wasm SHA-256')">{{ t('复制摘要', 'Copy digest') }}</WlButton>
               </div>
               <div class="wl-overview-summary">
                 <div class="wl-overview-features">
                   <span class="wl-kv-label">{{ t('模块特性', 'Module features') }}</span>
                   <div class="wl-chip-row">
                     <WlBadge v-for="feature in featureBadges" :key="feature" variant="primary">{{ feature }}</WlBadge>
-                    <span v-if="featureBadges.length === 0" class="wl-section-sub">{{ t('未检测到扩展特性', 'No extension features detected') }}</span>
+                    <span v-if="featureBadges.length === 0" class="wl-kv-empty">{{ t('未检测到扩展特性', 'No extension features') }}</span>
                   </div>
                   <span class="wl-kv-label">{{ t('字符串片段', 'String snippets') }}</span>
-                  <p class="wl-overview-strings">{{ (wasm.strings || []).slice(0, 20).join(', ') || '—' }}</p>
+                  <p v-if="(wasm.strings || []).length" class="wl-overview-strings">{{ (wasm.strings || []).slice(0, 20).join(', ') }}</p>
+                  <span v-else class="wl-kv-empty">{{ t('无可读字符串', 'No readable strings') }}</span>
                 </div>
                 <dl class="wl-kv wl-kv-cards">
-                  <dt>Sections</dt><dd>{{ t(`${sections.length} 个`, String(sections.length)) }}</dd>
-                  <dt>Functions</dt><dd>{{ t(`${functions.length} 个`, String(functions.length)) }}</dd>
-                  <dt>Imports</dt><dd>{{ t(`${importsList.length} 个`, String(importsList.length)) }}</dd>
-                  <dt>Exports</dt><dd>{{ t(`${exportsList.length} 个`, String(exportsList.length)) }}</dd>
-                  <dt>Custom Sections</dt><dd>{{ t(`${customSections.length} 个`, String(customSections.length)) }}</dd>
-                  <dt>Tables / Globals</dt><dd>{{ wasm.tableCount }} / {{ wasm.globalCount }}</dd>
-                  <dt>Data Segments</dt><dd>{{ wasm.dataSegmentCount }} · {{ formatBytes(wasm.dataBytes) }}</dd>
-                  <dt>SHA-256</dt>
-                  <dd class="wl-inline-digest">
-                    <span class="wl-mono" :data-wl-tooltip="wasm.sha256" data-wl-tooltip-mono="true">{{ shortHash(wasm.sha256, 20) }}</span>
-                    <WlButton variant="text" size="sm" icon="copy" @click="copyText(wasm.sha256, 'Wasm SHA-256')">{{ t('复制', 'Copy') }}</WlButton>
-                  </dd>
+                  <div class="wl-kv-item"><dt>Sections</dt><dd>{{ t(`${sections.length} 个`, String(sections.length)) }}</dd></div>
+                  <div class="wl-kv-item"><dt>Functions</dt><dd>{{ t(`${functions.length} 个`, String(functions.length)) }}</dd></div>
+                  <div class="wl-kv-item"><dt>Imports</dt><dd>{{ t(`${importsList.length} 个`, String(importsList.length)) }}</dd></div>
+                  <div class="wl-kv-item"><dt>Exports</dt><dd>{{ t(`${exportsList.length} 个`, String(exportsList.length)) }}</dd></div>
+                  <div class="wl-kv-item"><dt>Custom Sections</dt><dd>{{ t(`${customSections.length} 个`, String(customSections.length)) }}</dd></div>
+                  <div class="wl-kv-item"><dt>Tables / Globals</dt><dd>{{ wasm.tableCount }} / {{ wasm.globalCount }}</dd></div>
+                  <div class="wl-kv-item"><dt>Data Segments</dt><dd>{{ wasm.dataSegmentCount }} · {{ formatBytes(wasm.dataBytes) }}</dd></div>
                 </dl>
               </div>
             </div>
@@ -393,11 +391,15 @@ const sectionPieTitle = computed(() => overlapping.value ? t('Section 大小（�
               :rows="artifacts"
               row-key="sha256"
               searchable
-              :search-placeholder="t('搜索 format、target 或 profile', 'Search format, target, or profile')"
+              :search-placeholder="t('搜索格式、Backend 或目标架构', 'Search format, Backend, or target')"
               :page-size="15"
               empty-icon="package"
               :empty-text="t('暂无同输入 AOT 产物', 'No same-input AOT artifacts')"
-            />
+            >
+              <template #cell-format="{ row }"><WlBadge :variant="formatVariant(row.format)">{{ row.format }}</WlBadge></template>
+              <template #cell-backend="{ row }"><WlBadge v-if="row.backend" :variant="backendVariant(row.backend)">{{ row.backend }}</WlBadge><span v-else class="wl-cell-empty">{{ t('无', '—') }}</span></template>
+              <template #cell-target="{ row }"><WlBadge v-if="row.target" :variant="targetVariant(row.target)">{{ targetTagLabel(row.target) }}</WlBadge><span v-else class="wl-cell-empty">{{ t('通用', 'Any') }}</span></template>
+            </WlTable>
 
             <WlChartCard unit="bytes"
               nested

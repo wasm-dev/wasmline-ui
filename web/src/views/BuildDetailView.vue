@@ -5,7 +5,7 @@ import { WlBadge, WlButton, WlCheckbox, WlEmptyState, WlErrorState, WlIcon, WlIn
   WlNumberInput, WlPageHeader, WlReveal, WlSkeleton, WlTable, WlVerticalTabs, type TableColumn } from '../components/ui'
 import { useBuildDetails } from '../features/builds/useBuildDetails'
 import { useClipboard } from '../composables/useClipboard'
-import { formatVariant, statusLabel, statusVariant } from '../utils/build'
+import { backendVariant, formatVariant, statusLabel, statusVariant, targetTagLabel, targetVariant } from '../utils/build'
 import { formatBytes, formatTime, shortHash } from '../utils/format'
 import { t } from '../i18n'
 
@@ -31,18 +31,18 @@ const connectionLabel = computed(() => ({
   closed: t('已保存日志', 'Saved log'), error: t('等待重连', 'Waiting to reconnect'),
 }[connection.value]))
 const outputColumns = computed<TableColumn[]>(() => [
-  { key: 'format', label: t('格式', 'Format') }, { key: 'normalizedTarget', label: 'Target', mono: true }, { key: 'artifactBackend', label: 'Backend' },
-  { key: 'aotCompatibilityProfileId', label: 'Profile', mono: true, format: (value) => shortHash(value, 18) },
-  { key: 'sizeBytes', label: t('大小', 'Size'), align: 'right', sortable: true, format: (value) => formatBytes(value) }, { key: 'sha256', label: t('SHA-256 / 下载', 'SHA-256 / Download'), mono: true },
+  { key: 'format', label: t('格式', 'Format'), compact: true }, { key: 'normalizedTarget', label: t('目标架构', 'Target'), compact: true }, { key: 'artifactBackend', label: 'Backend', compact: true },
+  { key: 'sizeBytes', label: t('大小', 'Size'), align: 'right', sortable: true, format: (value) => formatBytes(value) }, { key: 'sha256', label: t('操作', 'Actions'), compact: true },
 ])
 const profileColumns = computed<TableColumn[]>(() => [
-  { key: 'artifactBackend', label: 'Backend' }, { key: 'wasmtimeVersion', label: 'Wasmtime' }, { key: 'wasmtimeDistributionVersion', label: 'Distribution' },
-  { key: 'wasmtimeSourceRevision', label: 'Revision', mono: true, format: (value) => shortHash(value, 14) }, { key: 'id', label: 'Profile ID', mono: true, format: (value) => shortHash(value, 22) },
+  { key: 'artifactBackend', label: 'Backend', compact: true }, { key: 'wasmtimeVersion', label: 'Wasmtime', compact: true }, { key: 'wasmtimeDistributionVersion', label: 'Distribution' },
+  { key: 'id', label: 'Profile ID', compact: true },
 ])
 const provenanceColumns = computed<TableColumn[]>(() => [
-  { key: 'profileId', label: 'Profile', mono: true, format: (value) => shortHash(value, 18) }, { key: 'buildHost', label: 'Build host' },
-  { key: 'wasmtimeVersion', label: 'Wasmtime' }, { key: 'compilerArchiveSha256', label: 'Archive SHA-256', mono: true, format: (value) => shortHash(value, 16) },
-  { key: 'compilerExecutableSha256', label: 'Executable SHA-256', mono: true, format: (value) => shortHash(value, 16) },
+  { key: 'buildHost', label: 'Build host', compact: true },
+  { key: 'wasmtimeVersion', label: 'Wasmtime', compact: true },
+  { key: 'profileId', label: 'Profile ID', compact: true },
+  { key: 'compilerArchiveSha256', label: t('校验摘要', 'Checksums'), compact: true },
 ])
 </script>
 
@@ -70,8 +70,17 @@ const provenanceColumns = computed<TableColumn[]>(() => [
           <div class="wl-spread"><WlCheckbox v-model="autoScroll" :label="t('跟随新日志', 'Follow new logs')" /><span v-if="omitted" class="wl-section-sub">{{ t('已省略较早或过长的内容，保留最近最多 10,000 行 / 约 209 万字符。', 'Earlier or oversized content was omitted; keeping up to the latest 10,000 lines / about 2.09M characters.') }}</span><WlButton v-if="outputs.length" variant="tonal" size="sm" icon="package" @click="activeTab = 'outputs'">{{ t('查看产物', 'View outputs') }}</WlButton></div>
         </section>
         <section class="wl-card wl-card-spaced">
-          <div class="wl-section-head"><div class="wl-section-head-main"><h2 class="wl-section-title">{{ t('请求与执行契约', 'Request & runtime contract') }}</h2><span class="wl-section-sub">{{ t('提交时的配置快照', 'Configuration snapshot at submission') }}</span></div></div>
-          <dl class="wl-kv"><dt>{{ t('执行模型', 'Execution model') }}</dt><dd>{{ record?.runtimeContract?.executionModel ?? job.request?.executionModel }}</dd><dt>{{ t('调用协议', 'Invocation protocol') }}</dt><dd>{{ record?.runtimeContract?.invocationProtocol ?? job.request?.invocationProtocol }}</dd><dt>{{ t('导出名', 'Export name') }}</dt><dd>{{ record?.runtimeContract?.exportName || job.request?.exportName || '—' }}</dd><dt>Generations</dt><dd>{{ (record?.selectedAotGenerations || []).join(', ') || job.request?.generations?.join(', ') || 'current' }}</dd><dt>{{ t('请求目标', 'Requested targets') }}</dt><dd>{{ (record?.requestedTargets || job.request?.targets || []).join(', ') || t('服务端默认集合', 'Server default set') }}</dd><dt>{{ t('输入摘要', 'Input SHA-256') }}</dt><dd class="wl-inline-digest"><span class="wl-mono" :data-wl-tooltip="job.inputSha256" data-wl-tooltip-mono="true">{{ shortHash(job.inputSha256, 20) }}</span><WlButton variant="text" size="sm" icon="copy" @click="copyText(job.inputSha256, t('输入摘要', 'Input SHA-256'))">{{ t('复制', 'Copy') }}</WlButton></dd></dl>
+          <div class="wl-section-head">
+            <div class="wl-section-head-main"><h2 class="wl-section-title">{{ t('请求与执行契约', 'Request & runtime contract') }}</h2><span class="wl-section-sub">{{ t('提交时的配置快照', 'Configuration snapshot at submission') }}</span></div>
+            <WlButton variant="text" size="sm" icon="copy" :data-wl-tooltip="job.inputSha256" data-wl-tooltip-mono="true" @click="copyText(job.inputSha256, t('输入摘要', 'Input SHA-256'))">{{ t('复制输入摘要', 'Copy input digest') }}</WlButton>
+          </div>
+          <dl class="wl-kv">
+            <div class="wl-kv-item"><dt>{{ t('执行模型', 'Execution model') }}</dt><dd>{{ record?.runtimeContract?.executionModel ?? job.request?.executionModel }}</dd></div>
+            <div class="wl-kv-item"><dt>{{ t('调用协议', 'Invocation protocol') }}</dt><dd>{{ record?.runtimeContract?.invocationProtocol ?? job.request?.invocationProtocol }}</dd></div>
+            <div class="wl-kv-item"><dt>{{ t('导出名', 'Export name') }}</dt><dd><template v-if="record?.runtimeContract?.exportName || job.request?.exportName">{{ record?.runtimeContract?.exportName || job.request?.exportName }}</template><span v-else class="wl-kv-empty">{{ t('默认', 'Default') }}</span></dd></div>
+            <div class="wl-kv-item"><dt>Generations</dt><dd>{{ (record?.selectedAotGenerations || []).join(', ') || job.request?.generations?.join(', ') || 'current' }}</dd></div>
+            <div class="wl-kv-item is-wide"><dt>{{ t('请求目标', 'Requested targets') }}</dt><dd><div v-if="(record?.requestedTargets || job.request?.targets || []).length" class="wl-tag-group"><WlBadge v-for="target in (record?.requestedTargets || job.request?.targets || [])" :key="target" :variant="targetVariant(target)">{{ targetTagLabel(target) }}</WlBadge></div><span v-else class="wl-kv-empty">{{ t('服务端默认集合', 'Server default set') }}</span></dd></div>
+          </dl>
           <div v-if="record?.compileOptions" class="wl-chart-data" :class="{ 'is-open': compileOptionsOpen }">
             <button type="button" class="wl-chart-data-toggle" :aria-expanded="compileOptionsOpen" :aria-controls="compileOptionsPanelId" @click="compileOptionsOpen = !compileOptionsOpen">
               <span class="wl-chart-data-chevron" aria-hidden="true"><WlIcon name="chevron-right" :size="14" /></span>
@@ -87,14 +96,23 @@ const provenanceColumns = computed<TableColumn[]>(() => [
       </template>
       <section v-else-if="activeTab === 'outputs'" class="wl-card wl-card-spaced">
         <div class="wl-section-head"><div class="wl-section-head-main"><h2 class="wl-section-title">{{ t('编译产物', 'Compiled outputs') }}</h2><span class="wl-section-sub">{{ t(`${outputs.length} 个单元 · 下载请求包含当前 API token`, `${outputs.length} units · download requests include the current API token`) }}</span></div></div>
-        <WlTable :columns="outputColumns" :rows="outputs" row-key="sha256" searchable :search-placeholder="t('搜索目标、格式或摘要', 'Search target, format, or digest')" :page-size="15" :aria-label="t('编译产物', 'Compiled outputs')" :empty-text="t('没有编译产物', 'No compiled outputs')" :empty-description="t('任务完成后，生成的 AOT 和原始 Wasm 产物会显示在这里。', 'AOT and raw Wasm outputs appear here after the job completes.')">
+        <WlTable :columns="outputColumns" :rows="outputs" row-key="sha256" searchable :search-placeholder="t('搜索目标或格式', 'Search target or format')" :page-size="15" :aria-label="t('编译产物', 'Compiled outputs')" :empty-text="t('没有编译产物', 'No compiled outputs')" :empty-description="t('任务完成后，生成的 AOT 和原始 Wasm 产物会显示在这里。', 'AOT and raw Wasm outputs appear here after the job completes.')">
           <template #cell-format="{ row }"><WlBadge :variant="formatVariant(row.format)">{{ row.format }}</WlBadge></template>
-          <template #cell-sha256="{ row }"><WlButton variant="text" size="sm" icon="download" @click="downloadOutput(row.sha256, row.format)">{{ shortHash(row.sha256, 18) }}</WlButton></template>
+          <template #cell-normalizedTarget="{ row }"><WlBadge v-if="row.normalizedTarget" :variant="targetVariant(row.normalizedTarget)">{{ targetTagLabel(row.normalizedTarget) }}</WlBadge><span v-else class="wl-cell-empty">{{ t('通用', 'Any') }}</span></template>
+          <template #cell-artifactBackend="{ row }"><WlBadge v-if="row.artifactBackend" :variant="backendVariant(row.artifactBackend)">{{ row.artifactBackend }}</WlBadge><span v-else class="wl-cell-empty">{{ t('无', '—') }}</span></template>
+          <template #cell-sha256="{ row }"><div class="wl-btn-row-tight"><WlButton variant="tonal" size="sm" icon="download" @click="downloadOutput(row.sha256, row.format)">{{ t('下载', 'Download') }}</WlButton><WlButton variant="text" size="sm" icon="copy" :data-wl-tooltip="row.sha256" data-wl-tooltip-mono="true" :aria-label="t('复制 SHA-256', 'Copy SHA-256')" @click="copyText(row.sha256, 'SHA-256')" /></div></template>
         </WlTable>
       </section>
       <template v-else-if="activeTab === 'compiler'">
-        <section class="wl-card wl-card-spaced"><div class="wl-section-head-main"><h2 class="wl-section-title">Resolved Profiles</h2><span class="wl-section-sub">{{ t('完整 Profile ID 精确匹配，不放宽兼容性', 'Exact match on full Profile ID; compatibility is never relaxed') }}</span></div><WlTable :columns="profileColumns" :rows="profiles" row-key="id" :aria-label="t('已解析 Profiles', 'Resolved Profiles')" :empty-text="t('没有已解析的 Profile', 'No resolved Profiles')" /></section>
-        <section class="wl-card wl-card-spaced"><div class="wl-section-head-main"><h2 class="wl-section-title">Compiler Provenance</h2><span class="wl-section-sub">{{ t('已使用的编译器来源与摘要', 'Compiler sources and digests used') }}</span></div><WlTable :columns="provenanceColumns" :rows="provenance" row-key="profileId" :aria-label="t('编译器来源', 'Compiler provenance')" :empty-text="t('没有编译器来源记录', 'No compiler provenance records')" /></section>
+        <section class="wl-card wl-card-spaced"><div class="wl-section-head-main"><h2 class="wl-section-title">Resolved Profiles</h2><span class="wl-section-sub">{{ t('完整 Profile ID 精确匹配，不放宽兼容性', 'Exact match on full Profile ID; compatibility is never relaxed') }}</span></div><WlTable :columns="profileColumns" :rows="profiles" row-key="id" :aria-label="t('已解析 Profiles', 'Resolved Profiles')" :empty-text="t('没有已解析的 Profile', 'No resolved Profiles')">
+          <template #cell-artifactBackend="{ row }"><WlBadge :variant="backendVariant(row.artifactBackend)">{{ row.artifactBackend }}</WlBadge></template>
+          <template #cell-id="{ row }"><WlButton variant="text" size="sm" icon="copy" :data-wl-tooltip="row.id" data-wl-tooltip-mono="true" @click.stop="copyText(row.id, 'Profile ID')">{{ t('复制 ID', 'Copy ID') }}</WlButton></template>
+        </WlTable></section>
+        <section class="wl-card wl-card-spaced"><div class="wl-section-head-main"><h2 class="wl-section-title">Compiler Provenance</h2><span class="wl-section-sub">{{ t('已使用的编译器来源与摘要', 'Compiler sources and digests used') }}</span></div><WlTable :columns="provenanceColumns" :rows="provenance" row-key="profileId" :aria-label="t('编译器来源', 'Compiler provenance')" :empty-text="t('没有编译器来源记录', 'No compiler provenance records')">
+          <template #cell-buildHost="{ row }"><WlBadge :variant="targetVariant(row.buildHost)">{{ targetTagLabel(row.buildHost) }}</WlBadge></template>
+          <template #cell-profileId="{ row }"><WlButton variant="text" size="sm" icon="copy" :data-wl-tooltip="row.profileId" data-wl-tooltip-mono="true" @click.stop="copyText(row.profileId, 'Profile ID')">{{ t('复制 ID', 'Copy ID') }}</WlButton></template>
+          <template #cell-compilerArchiveSha256="{ row }"><div class="wl-btn-row-tight"><WlButton variant="text" size="sm" icon="copy" :data-wl-tooltip="row.compilerArchiveSha256" data-wl-tooltip-mono="true" @click.stop="copyText(row.compilerArchiveSha256, 'Archive SHA-256')">{{ t('归档摘要', 'Archive') }}</WlButton><WlButton variant="text" size="sm" icon="copy" :data-wl-tooltip="row.compilerExecutableSha256" data-wl-tooltip-mono="true" @click.stop="copyText(row.compilerExecutableSha256, 'Executable SHA-256')">{{ t('二进制摘要', 'Binary') }}</WlButton></div></template>
+        </WlTable></section>
       </template>
       <section v-else class="wl-card wl-card-spaced">
         <WlEmptyState v-if="job.status !== 'succeeded' || !record" icon="sign" :title="t('构建成功后可以签名', 'Signing is available after a successful build')" :description="t('服务端从已完成的构建记录生成运行契约与产物清单，私钥不会传到浏览器。', 'The server generates the runtime contract and artifact list from the completed build record; private keys never reach the browser.')" />

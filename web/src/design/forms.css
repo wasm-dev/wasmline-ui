@@ -98,15 +98,16 @@
   background: transparent;
   color: var(--wl-on-surface);
   font-size: var(--wl-text-sm);
-  line-height: 20px;
-  padding: 6px 0;
+  line-height: 24px;
+  padding: 7px 0;
   outline: none;
   font-variant-numeric: tabular-nums;
 }
 
 .wl-input-wrap.is-sm .wl-input-native {
   font-size: var(--wl-text-xs);
-  padding: 4px 0;
+  line-height: 22px;
+  padding: 5px 0;
 }
 
 .wl-input-native::placeholder {
@@ -617,6 +618,8 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  line-height: 24px;
+  padding: 1px 0;
 }
 
 .wl-select-placeholder {

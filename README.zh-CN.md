@@ -46,7 +46,7 @@ docker run -d --name wasmline-ui -p 3475:3475 -v wasmline-data:/data ghcr.io/was
 
 ### Windows / 预编译压缩包
 
-从 [GitHub Releases](https://github.com/wasm-dev/wasmline-ui/releases/latest) 下载对应平台归档（如 `wasmline-ui-v1.0.4-x86_64-pc-windows-msvc.zip`），解压运行即可。
+从 [GitHub Releases](https://github.com/wasm-dev/wasmline-ui/releases/latest) 下载对应平台归档（如 `wasmline-ui-v1.0.5-x86_64-pc-windows-msvc.zip`），解压运行即可。
 
 ### Arch Linux（AUR）
 

@@ -8,12 +8,14 @@ import { setCachedAnalysis } from '../stores/analysisCache'
 import { useConfirm } from '../stores/confirm'
 import { useDownloadsStore } from '../stores/downloads'
 import { useToastStore } from '../stores/toast'
-import { artifactFilename, formatVariant } from '../utils/build'
+import { useClipboard } from '../composables/useClipboard'
+import { artifactFilename, backendVariant, formatVariant, targetTagLabel, targetVariant } from '../utils/build'
 import { formatBytes, formatTime, shortHash, triggerDownload } from '../utils/format'
 import { t } from '../i18n'
 
 const router = useRouter()
 const toast = useToastStore()
+const copyText = useClipboard()
 const downloads = useDownloadsStore()
 const { confirm } = useConfirm()
 const resource = useAsyncTask((signal) => api.artifacts.list(signal))
@@ -34,10 +36,13 @@ const filtered = computed(() => artifacts.value.filter((item) => (formatFilter.v
 const totalBytes = computed(() => filtered.value.reduce((sum, item) => sum + item.sizeBytes, 0))
 const formatCount = computed(() => new Set(artifacts.value.map((item) => item.format)).size)
 const columns = computed<TableColumn[]>(() => [
-  { key: 'format', label: t('格式', 'Format'), sortable: true }, { key: 'sha256', label: 'SHA-256', mono: true, format: (value) => shortHash(value, 20) },
-  { key: 'sizeBytes', label: t('大小', 'Size'), align: 'right', sortable: true, format: (value) => formatBytes(value) }, { key: 'backend', label: 'Backend', sortable: true },
-  { key: 'normalizedTarget', label: 'Target', mono: true }, { key: 'profileId', label: 'Profile', mono: true, format: (value) => shortHash(value, 16) },
-  { key: 'sourceJob', label: t('来源任务', 'Source job'), mono: true }, { key: 'createdAt', label: t('创建时间', 'Created'), format: (value) => formatTime(value) }, { key: 'actions', label: t('操作', 'Actions') },
+  { key: 'format', label: t('格式', 'Format'), sortable: true, compact: true },
+  { key: 'backend', label: 'Backend', sortable: true, compact: true },
+  { key: 'normalizedTarget', label: t('目标架构', 'Target'), compact: true },
+  { key: 'sizeBytes', label: t('大小', 'Size'), align: 'right', sortable: true, format: (value) => formatBytes(value) },
+  { key: 'sourceJob', label: t('来源任务', 'Source job'), compact: true },
+  { key: 'createdAt', label: t('创建时间', 'Created'), compact: true, format: (value) => formatTime(value) },
+  { key: 'actions', label: t('操作', 'Actions'), compact: true },
 ])
 function load() { return resource.run() }
 function resetFilters() { formatFilter.value = 'ALL'; backendFilter.value = 'ALL' }
@@ -90,8 +95,10 @@ onMounted(load)
       :empty-text="hasFilters && artifacts.length ? t('筛选条件没有匹配产物', 'No artifacts match the filters') : t('还没有产物', 'No artifacts yet')" :empty-description="hasFilters && artifacts.length ? t('清除或放宽筛选后重试。', 'Clear or broaden the filters and try again.') : t('提交构建任务后，生成的产物会出现在这里。', 'Artifacts appear here after build jobs complete.')">
       <template #empty-action><WlButton v-if="hasFilters && artifacts.length" variant="outlined" size="sm" @click="resetFilters">{{ t('清除筛选', 'Clear filters') }}</WlButton><WlButton v-else variant="primary" size="sm" icon="plus" to="/builds">{{ t('新建构建', 'New build') }}</WlButton></template>
       <template #cell-format="{ row }"><WlBadge :variant="formatVariant(row.format)">{{ row.format }}</WlBadge></template>
-      <template #cell-sourceJob="{ row }"><WlButton v-if="row.sourceJob" variant="text" size="sm" :to="`/builds/${row.sourceJob}`">{{ shortHash(row.sourceJob, 10) }}</WlButton><span v-else>—</span></template>
-      <template #cell-actions="{ row }"><div class="wl-btn-row-tight" @click.stop><WlButton variant="tonal" size="sm" icon="download" :disabled="pending" @click="downloadArtifact(row.sha256, row.format)">{{ t('下载', 'Download') }}</WlButton><WlButton variant="outlined" size="sm" icon="wasm" :loading="analysis.pending.value && busySha === row.sha256" :disabled="pending" @click="analyzeArtifact(row.sha256)">{{ t('分析', 'Analyze') }}</WlButton><WlButton variant="danger" size="sm" icon="delete" :disabled="pending" @click="removeArtifact(row.sha256)">{{ t('删除', 'Delete') }}</WlButton></div></template>
+      <template #cell-backend="{ row }"><WlBadge v-if="row.backend" :variant="backendVariant(row.backend)">{{ row.backend }}</WlBadge><span v-else class="wl-cell-empty">{{ t('无', '—') }}</span></template>
+      <template #cell-normalizedTarget="{ row }"><WlBadge v-if="row.normalizedTarget" :variant="targetVariant(row.normalizedTarget)">{{ targetTagLabel(row.normalizedTarget) }}</WlBadge><span v-else class="wl-cell-empty">{{ t('通用', 'Any') }}</span></template>
+      <template #cell-sourceJob="{ row }"><WlButton v-if="row.sourceJob" variant="text" size="sm" :to="`/builds/${row.sourceJob}`">{{ shortHash(row.sourceJob, 10) }}</WlButton><span v-else class="wl-cell-empty">{{ t('手动', 'Manual') }}</span></template>
+      <template #cell-actions="{ row }"><div class="wl-btn-row-tight" @click.stop><WlButton variant="tonal" size="sm" icon="download" :disabled="pending" @click="downloadArtifact(row.sha256, row.format)">{{ t('下载', 'Download') }}</WlButton><WlButton variant="outlined" size="sm" icon="wasm" :loading="analysis.pending.value && busySha === row.sha256" :disabled="pending" @click="analyzeArtifact(row.sha256)">{{ t('分析', 'Analyze') }}</WlButton><WlButton variant="text" size="sm" icon="copy" :data-wl-tooltip="row.sha256" data-wl-tooltip-mono="true" :aria-label="t('复制 SHA-256', 'Copy SHA-256')" @click="copyText(row.sha256, 'SHA-256')" /><WlButton variant="danger" size="sm" icon="delete" :disabled="pending" @click="removeArtifact(row.sha256)">{{ t('删除', 'Delete') }}</WlButton></div></template>
     </WlTable>
   </section>
 </template>

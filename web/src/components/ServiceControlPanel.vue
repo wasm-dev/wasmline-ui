@@ -560,14 +560,10 @@ onBeforeUnmount(() => {
         />
 
         <dl v-if="service.daemon.supported" class="wl-kv">
-          <dt>{{ t('服务管理器', 'Service manager') }}</dt>
-          <dd class="wl-mono">{{ service.daemon.manager }} · {{ service.daemon.unitName }}</dd>
-          <dt v-if="service.daemon.unitPath">{{ t('单元文件路径', 'Unit file path') }}</dt>
-          <dd v-if="service.daemon.unitPath" class="wl-mono">{{ service.daemon.unitPath }}</dd>
-          <dt>{{ t('开机 / 登录自启', 'Autostart at login') }}</dt>
-          <dd>{{ service.daemon.enabled ? t('已启用', 'Enabled') : t('未启用', 'Disabled') }}</dd>
-          <dt>{{ t('可执行文件', 'Executable') }}</dt>
-          <dd class="wl-mono">{{ service.executablePath }}</dd>
+          <div class="wl-kv-item"><dt>{{ t('服务管理器', 'Service manager') }}</dt><dd class="wl-mono">{{ service.daemon.manager }} · {{ service.daemon.unitName }}</dd></div>
+          <div class="wl-kv-item"><dt>{{ t('开机 / 登录自启', 'Autostart at login') }}</dt><dd><WlBadge :variant="service.daemon.enabled ? 'success' : 'neutral'" dot>{{ service.daemon.enabled ? t('已启用', 'Enabled') : t('未启用', 'Disabled') }}</WlBadge></dd></div>
+          <div v-if="service.daemon.unitPath" class="wl-kv-item is-wide"><dt>{{ t('单元文件路径', 'Unit file path') }}</dt><dd class="wl-mono">{{ service.daemon.unitPath }}</dd></div>
+          <div class="wl-kv-item is-wide"><dt>{{ t('可执行文件', 'Executable') }}</dt><dd class="wl-mono">{{ service.executablePath }}</dd></div>
         </dl>
 
         <div v-if="service.daemon.supported" class="wl-form-actions">

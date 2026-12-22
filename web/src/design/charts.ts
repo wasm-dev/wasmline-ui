@@ -53,16 +53,24 @@ function textOnFill(color: string): string {
   const { r, g, b } = parseColor(color)
   const channels = [r, g, b].map((value) => value / 255).map((value) => value <= .04045 ? value / 12.92 : ((value + .055) / 1.055) ** 2.4)
   const luminance = .2126 * channels[0] + .7152 * channels[1] + .0722 * channels[2]
-  return (luminance + .05) / .05 >= 1.05 / (luminance + .05) ? '#000000' : '#ffffff'
+  // Saturated mid-tone colors (e.g. royal blue #257de0, orange #f47230, red #ec4647)
+  // read far more clearly with crisp white text than dark black ink at 11-12px.
+  return luminance > 0.35 ? '#000000' : '#ffffff'
 }
-function categoricalData(data: any[], tokens: ChartTokens, inherited?: string): any[] {
+function categoricalData(data: any[], tokens: ChartTokens, inherited?: string, isTreemap = false): any[] {
   return data.map((item, index) => {
     if (!item || typeof item !== 'object' || Array.isArray(item)) return item
     const color = typeof item.itemStyle?.color === 'string' ? item.itemStyle.color : inherited || tokens.palette[index] || tokens.onSurfaceVariant
+    const fg = textOnFill(color)
+    const labelExtra = fg === '#ffffff'
+      ? { color: fg, textShadowColor: 'rgba(0, 0, 0, 0.28)', textShadowBlur: 3, textShadowOffsetY: 1 }
+      : { color: fg }
     return { ...item, itemStyle: { ...(item.itemStyle || {}), color },
-      label: { ...(item.label || {}), color: textOnFill(color) },
-      upperLabel: { ...(item.upperLabel || {}), color: textOnFill(color) },
-      children: Array.isArray(item.children) ? categoricalData(item.children, tokens, color) : undefined,
+      label: { ...labelExtra, ...(item.label || {}) },
+      upperLabel: isTreemap
+        ? { color: tokens.onSurface, ...(item.upperLabel || {}) }
+        : { color: fg, ...(item.upperLabel || {}) },
+      children: Array.isArray(item.children) ? categoricalData(item.children, tokens, color, isTreemap) : undefined,
     }
   })
 }
@@ -267,13 +275,17 @@ function styleSeries(series: any, index: number, raw: Record<string, any>, token
         ...(level.itemStyle || {}),
       },
       upperLabel: {
-        color: tokens.onSurfaceVariant,
+        color: tokens.onSurface,
+        fontSize: 12,
+        fontWeight: 600,
+        fontFamily: tokens.font,
+        padding: [0, 6],
         ...(level.upperLabel || {}),
       },
     }))
     return {
       ...series,
-      data: Array.isArray(series.data) ? categoricalData(series.data, tokens) : series.data,
+      data: Array.isArray(series.data) ? categoricalData(series.data, tokens, undefined, true) : series.data,
       itemStyle: {
         borderRadius: 8,
         borderColor: tokens.surface,
@@ -282,9 +294,11 @@ function styleSeries(series: any, index: number, raw: Record<string, any>, token
         ...(series.itemStyle || {}),
       },
       label: {
-        fontSize: 11,
+        fontSize: 12,
+        fontWeight: 500,
         fontFamily: tokens.font,
         color: '#FFFFFF',
+        overflow: 'truncate',
         ...(series.label || {}),
       },
       levels,

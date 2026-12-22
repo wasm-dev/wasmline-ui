@@ -6,7 +6,8 @@ import { useAsyncTask } from '../composables/useAsyncTask'
 import { useConfirm } from '../stores/confirm'
 import { useDownloadsStore } from '../stores/downloads'
 import { useToastStore } from '../stores/toast'
-import { formatBytes, shortHash } from '../utils/format'
+import { backendVariant, targetTagLabel, targetVariant } from '../utils/build'
+import { formatBytes } from '../utils/format'
 import { t } from '../i18n'
 
 const toast = useToastStore()
@@ -27,12 +28,10 @@ const hostFilter = ref('ALL')
 const hostOptions = computed(() => [{ label: t('全部 build hosts', 'All build hosts'), value: 'ALL' }, ...[...new Set(assets.value.map((asset) => asset.buildHost))].map((value) => ({ label: value, value }))])
 const filtered = computed(() => assets.value.filter((asset) => hostFilter.value === 'ALL' || asset.buildHost === hostFilter.value))
 const columns = computed<TableColumn[]>(() => [
-  { key: 'profile', label: 'Profile', format: (value) => `${value?.artifactBackend || '—'} · ${value?.wasmtimeVersion || '—'}` },
-  { key: 'buildHost', label: 'Build host', sortable: true }, { key: 'archiveName', label: 'Archive', sortable: true },
+  { key: 'profile', label: 'Profile', compact: true, format: (value) => `${value?.artifactBackend || '—'} · ${value?.wasmtimeVersion || '—'}` },
+  { key: 'buildHost', label: 'Build host', sortable: true, compact: true }, { key: 'archiveName', label: 'Archive', sortable: true },
   { key: 'archiveSize', label: t('大小', 'Size'), align: 'right', sortable: true, format: (value) => formatBytes(value) },
-  { key: 'archiveSha256', label: 'Archive SHA', mono: true, format: (value) => shortHash(value, 16) },
-  { key: 'executableSha256', label: 'Executable SHA', mono: true, format: (value) => shortHash(value, 16) },
-  { key: 'installed', label: t('状态', 'Status'), sortable: true }, { key: 'actions', label: t('操作', 'Actions') },
+  { key: 'installed', label: t('状态', 'Status'), sortable: true, compact: true }, { key: 'actions', label: t('操作', 'Actions'), compact: true },
 ])
 function keyFor(profileId: string, buildHost: string) { return `${profileId}:${buildHost}` }
 function load() { return resource.run() }
@@ -107,6 +106,8 @@ onMounted(load)
   <div class="wl-kpi-grid"><WlKpiCard :label="t('当前 build host', 'Current build host')" icon="server" :value="data?.buildHost || '—'" size="sm" :sub="data ? data.offline ? t('离线模式', 'Offline mode') : t('在线模式', 'Online mode') : t('服务状态未加载', 'Service status not loaded')" /><WlKpiCard :label="t('已安装 / 已加载资产', 'Installed / loaded assets')" icon="shield" :value="data ? `${installedCount} / ${assets.length}` : '—'" :sub="t('按 Profile 与 build host 区分', 'Distinct by Profile and build host')" /><WlKpiCard :label="t('缓存目录', 'Cache directory')" icon="cache" :value="data?.cacheDir || '—'" :title="data?.cacheDir" size="mono" :sub="t('服务端的实际缓存路径', 'Actual cache path on the server')" /></div>
   <section class="wl-card wl-card-spaced"><div class="wl-toolbar"><div class="wl-section-head-main"><h2 class="wl-section-title">{{ t('编译器资产', 'Compiler assets') }}</h2><span class="wl-section-sub">{{ t(`${filtered.length} 个资产 · 服务端选定 host：${data?.buildHost || '未加载'}`, `${filtered.length} assets · server host: ${data?.buildHost || 'not loaded'}`) }}</span></div><WlSelect :model-value="hostFilter" :options="hostOptions" size="small" :aria-label="t('Build host 筛选', 'Build host filter')" @update:model-value="hostFilter = String($event)" /></div>
     <WlTable :columns="columns" :rows="filtered" :row-key="(row) => keyFor(row.profileId, row.buildHost)" :loading="loading" searchable :page-size="15" :aria-label="t('编译器资产', 'Compiler assets')" :search-placeholder="t('搜索 Profile、Archive 或 build host', 'Search Profile, Archive, or build host')" empty-icon="terminal" :empty-text="t('没有匹配的编译器资产', 'No matching compiler assets')" :empty-description="t('检查 Catalog lock，或修改 build host 筛选条件。', 'Check the Catalog lock or change the build host filter.')">
+      <template #cell-profile="{ row }"><div class="wl-tag-group"><WlBadge :variant="backendVariant(row.profile?.artifactBackend)">{{ row.profile?.artifactBackend || '—' }}</WlBadge><span class="wl-section-sub wl-mono">{{ row.profile?.wasmtimeVersion || '—' }}</span></div></template>
+      <template #cell-buildHost="{ row }"><WlBadge :variant="targetVariant(row.buildHost)">{{ targetTagLabel(row.buildHost) }}</WlBadge></template>
       <template #cell-installed="{ row }"><WlBadge :variant="row.installed ? 'success' : 'warning'" dot>{{ row.installed ? t('已安装', 'Installed') : t('未安装', 'Not installed') }}</WlBadge></template>
       <template #cell-archiveName="{ row }"><span class="wl-mono">{{ row.archiveName }}</span><p class="wl-section-sub">{{ row.distribution }} · {{ row.archiveFormat }}</p></template>
       <template #cell-actions="{ row }">

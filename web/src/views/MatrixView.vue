@@ -7,7 +7,7 @@ import { useAsyncTask } from '../composables/useAsyncTask'
 import { useClipboard } from '../composables/useClipboard'
 import { horizontalBars } from '../features/analysis/charts'
 import { useThemeStore } from '../stores/theme'
-import { TARGET_OPTIONS } from '../utils/build'
+import { backendVariant, TARGET_OPTIONS, targetTagLabel, targetVariant } from '../utils/build'
 import { shortHash } from '../utils/format'
 import { t } from '../i18n'
 
@@ -45,7 +45,7 @@ const heatmapOption = computed(() => ({
   visualMap: { show: false, min: 0, max: 1, inRange: { color: [theme.scheme.surfaceContainer, theme.scheme.primary] } },
   grid: { left: 8, right: 16, top: 12, bottom: 30, containLabel: true },
   xAxis: { type: 'category', data: TARGET_OPTIONS, axisLabel: { rotate: 24, interval: 0 } },
-  yAxis: { type: 'category', data: matrix.value.map((entry) => `${entry.profile.artifactBackend} · ${shortHash(entry.profile.id, 8)}`), axisLabel: { width: 140, overflow: 'truncate' } },
+  yAxis: { type: 'category', data: matrix.value.map((entry) => `${entry.profile.artifactBackend} · G${entry.generation} · ${entry.profile.wasmtimeVersion}`), axisLabel: { width: 170, overflow: 'truncate' } },
   series: [{ type: 'heatmap', label: { show: true, formatter: (params: any) => params.value[2] ? t('有', 'Yes') : t('无', 'No'), color: theme.scheme.onSurface },
     data: matrix.value.flatMap((entry, y) => TARGET_OPTIONS.map((target, x) => {
       const available = artifacts.value.some((artifact) => artifact.profileId === entry.profile.id && [target, aliases[target]].includes(artifact.normalizedTarget || ''))
@@ -55,18 +55,23 @@ const heatmapOption = computed(() => ({
 }))
 const barOption = computed(() => horizontalBars(matrix.value.map((entry) => ({ name: `${entry.profile.artifactBackend} · G${entry.generation}`, value: entry.backendEpoch + 1 })), false))
 const lookupColumns = computed<TableColumn[]>(() => [
-  { key: 'generation', label: 'Generation', align: 'right', sortable: true }, { key: 'profile', label: 'Profile', format: (value) => `${value.artifactBackend} · ${value.wasmtimeVersion} · ${shortHash(value.id, 18)}` },
-  { key: 'backendEpoch', label: 'Backend epoch', align: 'right' }, { key: 'fromWasmlineVersion', label: 'From' },
+  { key: 'generation', label: 'Generation', align: 'right', sortable: true },
+  { key: 'backend', label: 'Backend', compact: true, format: (_v, row) => row.profile?.artifactBackend || '' },
+  { key: 'wasmtime', label: 'Wasmtime', compact: true, format: (_v, row) => row.profile?.wasmtimeVersion || '' },
+  { key: 'backendEpoch', label: 'Backend epoch', align: 'right' },
+  { key: 'fromWasmlineVersion', label: 'From', compact: true },
   { key: 'assets', label: t('编译器资产', 'Compiler assets'), format: (value, row) => t(`${(value || row.compilerAssets || []).length} 个 buildHost`, `${(value || row.compilerAssets || []).length} buildHosts`) },
+  { key: 'profile', label: 'Profile ID', compact: true, format: (value) => value?.id || '' },
 ])
 const rangeColumns = computed<TableColumn[]>(() => [
-  { key: 'aotGeneration', label: 'Generation', align: 'right', sortable: true }, { key: 'fromWasmlineVersion', label: 'From Wasmline' }, { key: 'wasmtimeDistributionVersion', label: 'Distribution' },
-  { key: 'changedBackends', label: 'Changed backends', format: (value) => (value || []).join(', ') }, { key: 'profileIdsByBackend', label: 'Profiles', format: (value) => Object.entries(value || {}).map(([name, id]) => `${name}: ${shortHash(String(id), 14)}`).join(' · ') },
+  { key: 'aotGeneration', label: 'Generation', align: 'right', sortable: true }, { key: 'fromWasmlineVersion', label: 'From Wasmline', compact: true }, { key: 'wasmtimeDistributionVersion', label: 'Distribution', compact: true },
+  { key: 'changedBackends', label: 'Changed backends', format: (value) => (value || []).join(', ') }, { key: 'profileIdsByBackend', label: 'Profiles', format: (value) => Object.keys(value || {}).join(' · ') },
 ])
 const profileColumns = computed<TableColumn[]>(() => [
-  { key: 'artifactBackend', label: 'Backend', sortable: true }, { key: 'wasmtimeVersion', label: 'Wasmtime' }, { key: 'wasmtimeDistributionVersion', label: 'Distribution' },
-  { key: 'wasmtimeSourceRevision', label: 'Revision', mono: true, format: (value) => shortHash(value, 14) }, { key: 'compileProfileSchemaVersion', label: 'Schema', align: 'right' },
-  { key: 'introducedInWasmlineVersion', label: 'Introduced' }, { key: 'id', label: 'Profile ID', mono: true, format: (value) => shortHash(value, 26) },
+  { key: 'artifactBackend', label: 'Backend', sortable: true, compact: true }, { key: 'wasmtimeVersion', label: 'Wasmtime', compact: true }, { key: 'wasmtimeDistributionVersion', label: 'Distribution' },
+  { key: 'compileProfileSchemaVersion', label: 'Schema', align: 'right' },
+  { key: 'introducedInWasmlineVersion', label: 'Introduced', compact: true },
+  { key: 'id', label: 'Profile ID', compact: true },
 ])
 async function load() { await Promise.all([catalogTask.run(), artifactsTask.run()]) }
 async function lookup() {
@@ -97,7 +102,18 @@ onMounted(load)
         <div class="wl-form-actions"><WlButton variant="text" icon="close" @click="clearLookup">{{ t('清除条件与结果', 'Clear filters and results') }}</WlButton><WlButton variant="primary" icon="search" :loading="queryTask.pending.value" @click="lookup">{{ queryTask.pending.value ? t('查询中…', 'Querying…') : t('查询矩阵', 'Query matrix') }}</WlButton></div>
       </section>
       <Transition name="wl-panel" mode="out-in">
-        <section v-if="lookupResults !== null" :key="queryRevision" class="wl-card wl-card-spaced"><div class="wl-section-head-main"><h2 class="wl-section-title">{{ t(`上次查询结果 · ${lookupResults.length} 条`, `Last query result · ${lookupResults.length}`) }}</h2><span class="wl-section-sub">{{ lastQuery }}</span></div><WlTable :columns="lookupColumns" :rows="lookupResults" :row-key="(row) => `${row.generation}-${row.profile.id}`" :page-size="15" :aria-label="t('兼容查询结果', 'Compatibility query results')" empty-icon="search" :empty-text="t('没有匹配的 Profile', 'No matching Profiles')" :empty-description="t('调整版本、Backend、Profile ID 或目标后重新查询。', 'Adjust version, Backend, Profile ID, or target and query again.')"><template #empty-action><WlButton variant="outlined" size="sm" @click="clearLookup">{{ t('清除条件', 'Clear filters') }}</WlButton></template></WlTable></section>
+        <section v-if="lookupResults !== null" :key="queryRevision" class="wl-card wl-card-spaced"><div class="wl-section-head-main"><h2 class="wl-section-title">{{ t(`上次查询结果 · ${lookupResults.length} 条`, `Last query result · ${lookupResults.length}`) }}</h2><span class="wl-section-sub">{{ lastQuery }}</span></div><WlTable :columns="lookupColumns" :rows="lookupResults" :row-key="(row) => `${row.generation}-${row.profile.id}`" :page-size="15" :aria-label="t('兼容查询结果', 'Compatibility query results')" empty-icon="search" :empty-text="t('没有匹配的 Profile', 'No matching Profiles')" :empty-description="t('调整版本、Backend、Profile ID 或目标后重新查询。', 'Adjust version, Backend, Profile ID, or target and query again.')">
+          <template #cell-generation="{ row }"><WlBadge variant="primary">G{{ row.generation }}</WlBadge></template>
+          <template #cell-backend="{ row }"><WlBadge :variant="backendVariant(row.profile.artifactBackend)">{{ row.profile.artifactBackend }}</WlBadge></template>
+          <template #cell-assets="{ row }">
+            <div v-if="(row.assets || row.compilerAssets || []).length" class="wl-tag-group">
+              <WlBadge v-for="asset in (row.assets || row.compilerAssets || [])" :key="asset.buildHost" :variant="targetVariant(asset.buildHost)">{{ targetTagLabel(asset.buildHost) }}</WlBadge>
+            </div>
+            <span v-else class="wl-cell-empty">{{ t('无', 'None') }}</span>
+          </template>
+          <template #cell-profile="{ row }"><WlButton variant="text" size="sm" icon="copy" :data-wl-tooltip="row.profile.id" data-wl-tooltip-mono="true" @click.stop="copy(row.profile.id, 'Profile ID')">{{ t('复制 ID', 'Copy ID') }}</WlButton></template>
+          <template #empty-action><WlButton variant="outlined" size="sm" @click="clearLookup">{{ t('清除条件', 'Clear filters') }}</WlButton></template>
+        </WlTable></section>
       </Transition>
     </template>
     <template v-else-if="activeTab === 'coverage'">
@@ -105,9 +121,16 @@ onMounted(load)
       <WlChartCard :title="t('Backend Epoch 数', 'Backend epoch count')" :subtitle="t('当前 backendEpoch 索引 + 1', 'Current backendEpoch index + 1')" :option="barOption" :empty="!matrix.length" height="300px" unit="count" />
     </template>
     <template v-else>
-      <section class="wl-card wl-card-spaced"><div class="wl-section-head-main"><h2 class="wl-section-title">{{ t('版本区间与 Generation', 'Version ranges and Generations') }}</h2><span class="wl-section-sub">{{ t(`${ranges.length} 个区间`, `${ranges.length} ranges`) }}</span></div><WlTable :columns="rangeColumns" :rows="ranges" row-key="aotGeneration" :loading="catalogTask.pending.value" :aria-label="t('版本区间', 'Version ranges')" :empty-text="t('没有版本区间', 'No version ranges')" /></section>
-      <section class="wl-card wl-card-spaced"><div class="wl-section-head-main"><h2 class="wl-section-title">{{ t('不可变 Profiles', 'Immutable Profiles') }}</h2><span class="wl-section-sub">{{ t(`${profiles.length} 个 Profile`, `${profiles.length} Profiles`) }}</span></div><WlTable :columns="profileColumns" :rows="profiles" row-key="id" searchable :page-size="15" :aria-label="t('不可变 Profiles', 'Immutable Profiles')" :search-placeholder="t('搜索 Profile、Backend 或 Wasmtime 版本', 'Search Profile, Backend, or Wasmtime version')" :empty-text="t('没有 Profiles', 'No Profiles')" /></section>
-      <section class="wl-card wl-card-spaced"><div class="wl-section-head-main"><h2 class="wl-section-title">{{ t('Profile 矩阵明细', 'Profile matrix details') }}</h2></div><WlEmptyState v-if="!matrix.length" compact icon="matrix" :title="t('没有矩阵明细', 'No matrix details')" /><div v-else class="wl-grid-2"><article v-for="entry in matrix" :key="`${entry.generation}-${entry.profile.id}`" class="wl-matrix-card"><div class="wl-spread"><WlBadge variant="primary">G{{ entry.generation }}</WlBadge><WlBadge variant="neutral">{{ entry.profile.artifactBackend }}</WlBadge></div><h3 class="wl-matrix-card-title">Wasmtime {{ entry.profile.wasmtimeVersion }}</h3><p class="wl-section-sub">{{ entry.profile.wasmtimeDistributionVersion }} · epoch {{ entry.backendEpoch }}</p><div class="wl-matrix-profile-row" :data-wl-tooltip="entry.profile.id" data-wl-tooltip-mono="true"><span class="wl-matrix-profile-id">{{ entry.profile.id }}</span><WlButton variant="icon" size="sm" icon="copy" :aria-label="t('复制 Profile ID', 'Copy Profile ID')" @click="copy(entry.profile.id, 'Profile ID')" /></div><p class="wl-section-sub">{{ t('Build hosts：', 'Build hosts: ') }}{{ (entry.compilerAssets || []).map((asset) => asset.buildHost).join(', ') || t('无', 'None') }}</p></article></div></section>
+      <section class="wl-card wl-card-spaced"><div class="wl-section-head-main"><h2 class="wl-section-title">{{ t('版本区间与 Generation', 'Version ranges and Generations') }}</h2><span class="wl-section-sub">{{ t(`${ranges.length} 个区间`, `${ranges.length} ranges`) }}</span></div><WlTable :columns="rangeColumns" :rows="ranges" row-key="aotGeneration" :loading="catalogTask.pending.value" :aria-label="t('版本区间', 'Version ranges')" :empty-text="t('没有版本区间', 'No version ranges')">
+        <template #cell-aotGeneration="{ row }"><WlBadge variant="primary">G{{ row.aotGeneration }}</WlBadge></template>
+        <template #cell-changedBackends="{ row }"><div v-if="(row.changedBackends || []).length" class="wl-tag-group"><WlBadge v-for="b in row.changedBackends" :key="b" :variant="backendVariant(b)">{{ b }}</WlBadge></div><span v-else class="wl-cell-empty">{{ t('无变更', 'None') }}</span></template>
+        <template #cell-profileIdsByBackend="{ row }"><div class="wl-tag-group"><WlButton v-for="(id, name) in (row.profileIdsByBackend || {})" :key="name" variant="text" size="sm" icon="copy" :data-wl-tooltip="String(id)" data-wl-tooltip-mono="true" @click.stop="copy(String(id), `${name} Profile ID`)">{{ name }}</WlButton></div></template>
+      </WlTable></section>
+      <section class="wl-card wl-card-spaced"><div class="wl-section-head-main"><h2 class="wl-section-title">{{ t('不可变 Profiles', 'Immutable Profiles') }}</h2><span class="wl-section-sub">{{ t(`${profiles.length} 个 Profile`, `${profiles.length} Profiles`) }}</span></div><WlTable :columns="profileColumns" :rows="profiles" row-key="id" searchable :page-size="15" :aria-label="t('不可变 Profiles', 'Immutable Profiles')" :search-placeholder="t('搜索 Profile、Backend 或 Wasmtime 版本', 'Search Profile, Backend, or Wasmtime version')" :empty-text="t('没有 Profiles', 'No Profiles')">
+        <template #cell-artifactBackend="{ row }"><WlBadge :variant="backendVariant(row.artifactBackend)">{{ row.artifactBackend }}</WlBadge></template>
+        <template #cell-id="{ row }"><WlButton variant="text" size="sm" icon="copy" :data-wl-tooltip="row.id" data-wl-tooltip-mono="true" @click.stop="copy(row.id, 'Profile ID')">{{ t('复制 ID', 'Copy ID') }}</WlButton></template>
+      </WlTable></section>
+      <section class="wl-card wl-card-spaced"><div class="wl-section-head-main"><h2 class="wl-section-title">{{ t('Profile 矩阵明细', 'Profile matrix details') }}</h2></div><WlEmptyState v-if="!matrix.length" compact icon="matrix" :title="t('没有矩阵明细', 'No matrix details')" /><div v-else class="wl-grid-2"><article v-for="entry in matrix" :key="`${entry.generation}-${entry.profile.id}`" class="wl-matrix-card"><div class="wl-spread"><WlBadge variant="primary">G{{ entry.generation }}</WlBadge><WlBadge :variant="backendVariant(entry.profile.artifactBackend)">{{ entry.profile.artifactBackend }}</WlBadge></div><h3 class="wl-matrix-card-title">Wasmtime {{ entry.profile.wasmtimeVersion }}</h3><p class="wl-section-sub">{{ entry.profile.wasmtimeDistributionVersion }} · epoch {{ entry.backendEpoch }}</p><div class="wl-tag-group"><WlBadge v-for="asset in (entry.compilerAssets || [])" :key="asset.buildHost" :variant="targetVariant(asset.buildHost)">{{ targetTagLabel(asset.buildHost) }}</WlBadge><span v-if="!(entry.compilerAssets || []).length" class="wl-kv-empty">{{ t('无构建宿主', 'No build hosts') }}</span></div><div class="wl-spread"><span class="wl-section-sub">{{ t('完整 Profile ID', 'Full Profile ID') }}</span><WlButton variant="text" size="sm" icon="copy" :data-wl-tooltip="entry.profile.id" data-wl-tooltip-mono="true" @click="copy(entry.profile.id, 'Profile ID')">{{ shortHash(entry.profile.id, 14) }}</WlButton></div></article></div></section>
     </template>
   </WlVerticalTabs>
 </template>

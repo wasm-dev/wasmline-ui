@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Extract release notes for a specific version tag (e.g. v0.1.5) from
-# changelog/<major>/<minor>/CHANGELOG.md.
+# Extract release notes for a specific version tag (e.g. v1.0.5) from
+# changelog/<major>/<minor>/<version>.md (with fallback to legacy CHANGELOG.md).
 set -euo pipefail
 
 tag="${1:-}"
@@ -21,10 +21,25 @@ fi
 
 script_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 repo_root=$(cd "$script_dir/.." && pwd)
-changelog_file="$repo_root/changelog/$major/$minor/CHANGELOG.md"
+per_version_file="$repo_root/changelog/$major/$minor/$version.md"
 
+if [ -f "$per_version_file" ]; then
+    awk '
+        NR == 1 && /^#[[:space:]]+/ { next }
+        { lines[++n] = $0 }
+        END {
+            s = 1
+            while (s <= n && lines[s] ~ /^[[:space:]]*$/) s++
+            while (n >= s && lines[n] ~ /^[[:space:]]*$/) n--
+            for (i = s; i <= n; i++) print lines[i]
+        }
+    ' "$per_version_file"
+    exit 0
+fi
+
+changelog_file="$repo_root/changelog/$major/$minor/CHANGELOG.md"
 if [ ! -f "$changelog_file" ]; then
-    echo "Changelog file not found: $changelog_file" >&2
+    echo "Changelog file not found: $per_version_file" >&2
     exit 1
 fi
 

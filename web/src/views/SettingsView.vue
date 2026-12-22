@@ -375,13 +375,13 @@ onBeforeUnmount(() => {
           <WlButton variant="text" size="sm" icon="info" @click="about.show">{{ t('关于 wasmline-ui', 'About wasmline-ui') }}</WlButton>
         </div>
         <dl class="wl-kv">
-          <dt>{{ t('版本', 'Version') }}</dt><dd>v{{ settings.service.version }}</dd>
-          <dt>Build host</dt><dd>{{ settings.service.buildHost }}</dd>
-          <dt>{{ t('离线模式', 'Offline mode') }}</dt><dd>{{ settings.service.offline ? t('禁止远程下载', 'Remote downloads disabled') : t('在线', 'Online') }}</dd>
-          <dt>{{ t('API 认证', 'API auth') }}</dt><dd>{{ settings.service.authEnabled ? t('开启', 'On') : t('关闭', 'Off') }}</dd>
-          <dt>{{ t('签名密钥', 'Signing key') }}</dt><dd>{{ settings.service.signingConfigured ? t('已配置，仅服务端持有', 'Configured, server-side only') : t('未配置', 'Not configured') }}</dd>
-          <dt>{{ t('可信公钥', 'Trusted keys') }}</dt><dd>{{ settings.service.trustedKeyCount }}</dd>
-          <dt>Wasmline</dt><dd>{{ status?.catalog.currentWasmlineVersion || '—' }}</dd>
+          <div class="wl-kv-item"><dt>{{ t('版本', 'Version') }}</dt><dd class="wl-mono">v{{ settings.service.version }}</dd></div>
+          <div class="wl-kv-item"><dt>Build host</dt><dd><WlBadge variant="primary">{{ settings.service.buildHost }}</WlBadge></dd></div>
+          <div class="wl-kv-item"><dt>{{ t('离线模式', 'Offline mode') }}</dt><dd><WlBadge :variant="settings.service.offline ? 'warning' : 'success'" dot>{{ settings.service.offline ? t('禁止远程下载', 'Remote downloads disabled') : t('在线', 'Online') }}</WlBadge></dd></div>
+          <div class="wl-kv-item"><dt>{{ t('API 认证', 'API auth') }}</dt><dd><WlBadge :variant="settings.service.authEnabled ? 'info' : 'neutral'">{{ settings.service.authEnabled ? t('开启', 'On') : t('关闭', 'Off') }}</WlBadge></dd></div>
+          <div class="wl-kv-item"><dt>{{ t('签名密钥', 'Signing key') }}</dt><dd>{{ settings.service.signingConfigured ? t('已配置，仅服务端持有', 'Configured, server-side only') : t('未配置', 'Not configured') }}</dd></div>
+          <div class="wl-kv-item"><dt>{{ t('可信公钥', 'Trusted keys') }}</dt><dd>{{ settings.service.trustedKeyCount }}</dd></div>
+          <div class="wl-kv-item"><dt>Wasmline</dt><dd><template v-if="status?.catalog.currentWasmlineVersion">{{ status.catalog.currentWasmlineVersion }}</template><span v-else class="wl-kv-empty">{{ t('未加载', 'Not loaded') }}</span></dd></div>
         </dl>
       </section>
     </template>
@@ -429,10 +429,10 @@ onBeforeUnmount(() => {
         </div>
 
         <dl v-if="update.info" class="wl-kv">
-          <dt>{{ t('当前 / 最新版本', 'Current / Latest') }}</dt><dd>v{{ update.info.currentVersion }} → v{{ update.info.latestVersion }}</dd>
-          <dt>{{ t('当前安装路径', 'Current path') }}</dt><dd class="wl-mono">{{ update.info.installPath }}</dd>
-          <dt>{{ t('目标平台资产', 'Release asset') }}</dt><dd class="wl-mono">{{ update.info.assetName }}<template v-if="update.info.assetSize"> · {{ formatBytes(update.info.assetSize) }}</template></dd>
-          <dt v-if="update.info.publishedAt">{{ t('发布时间', 'Published') }}</dt><dd v-if="update.info.publishedAt">{{ formatTime(update.info.publishedAt) }}</dd>
+          <div class="wl-kv-item"><dt>{{ t('当前 / 最新版本', 'Current / Latest') }}</dt><dd class="wl-mono">v{{ update.info.currentVersion }} → v{{ update.info.latestVersion }}</dd></div>
+          <div v-if="update.info.publishedAt" class="wl-kv-item"><dt>{{ t('发布时间', 'Published') }}</dt><dd>{{ formatTime(update.info.publishedAt) }}</dd></div>
+          <div class="wl-kv-item is-wide"><dt>{{ t('目标平台资产', 'Release asset') }}</dt><dd class="wl-mono">{{ update.info.assetName }}<template v-if="update.info.assetSize"> · {{ formatBytes(update.info.assetSize) }}</template></dd></div>
+          <div class="wl-kv-item is-wide"><dt>{{ t('当前安装路径', 'Current path') }}</dt><dd class="wl-mono">{{ update.info.installPath }}</dd></div>
         </dl>
 
         <div v-if="update.needsUserMigration && update.info" class="wl-info-box">
@@ -461,15 +461,20 @@ onBeforeUnmount(() => {
     <template v-else>
       <MemoryCachePanel @cleaned="load" />
       <section v-if="settings" class="wl-card wl-card-spaced">
-        <h2 class="wl-section-title">{{ t('数据与缓存目录', 'Data & cache paths') }}</h2>
+        <div class="wl-section-head">
+          <div class="wl-section-head-main">
+            <h2 class="wl-section-title">{{ t('数据与缓存目录', 'Data & cache paths') }}</h2>
+            <span class="wl-section-sub">{{ t('服务端当前运行的数据、缓存与产物存储路径', 'Active server paths for data, compiler caches, and artifacts') }}</span>
+          </div>
+        </div>
         <dl class="wl-kv">
-          <dt>Wasmline home</dt><dd class="wl-mono">{{ settings.paths.wasmlineHome }}</dd>
-          <dt>Data</dt><dd class="wl-mono">{{ settings.paths.dataDir }}</dd>
-          <dt>Compiler cache</dt><dd class="wl-mono">{{ settings.paths.cacheDir }}</dd>
-          <dt>Artifacts</dt><dd class="wl-mono">{{ settings.paths.artifactsDir }}</dd>
-          <dt>Packages</dt><dd class="wl-mono">{{ settings.paths.packagesDir }}</dd>
-          <dt>{{ t('编译器缓存大小', 'Compiler cache size') }}</dt><dd>{{ status ? formatBytes(status.compilers.cacheBytes) : '—' }}</dd>
-          <dt>{{ t('产物磁盘占用', 'Artifact disk usage') }}</dt><dd>{{ status ? formatBytes(status.artifacts.bytesOnDisk) : '—' }}</dd>
+          <div class="wl-kv-item"><dt>{{ t('编译器缓存大小', 'Compiler cache size') }}</dt><dd><template v-if="status">{{ formatBytes(status.compilers.cacheBytes) }}</template><span v-else class="wl-kv-empty">{{ t('未加载', 'Not loaded') }}</span></dd></div>
+          <div class="wl-kv-item"><dt>{{ t('产物磁盘占用', 'Artifact disk usage') }}</dt><dd><template v-if="status">{{ formatBytes(status.artifacts.bytesOnDisk) }}</template><span v-else class="wl-kv-empty">{{ t('未加载', 'Not loaded') }}</span></dd></div>
+          <div class="wl-kv-item is-wide"><dt>Wasmline home</dt><dd class="wl-inline-digest"><span class="wl-mono">{{ settings.paths.wasmlineHome }}</span><WlButton variant="text" size="sm" icon="copy" :aria-label="t('复制路径', 'Copy path')" @click="copy(settings.paths.wasmlineHome, 'Wasmline home')" /></dd></div>
+          <div class="wl-kv-item is-wide"><dt>Data</dt><dd class="wl-inline-digest"><span class="wl-mono">{{ settings.paths.dataDir }}</span><WlButton variant="text" size="sm" icon="copy" :aria-label="t('复制路径', 'Copy path')" @click="copy(settings.paths.dataDir, 'Data dir')" /></dd></div>
+          <div class="wl-kv-item is-wide"><dt>Compiler cache</dt><dd class="wl-inline-digest"><span class="wl-mono">{{ settings.paths.cacheDir }}</span><WlButton variant="text" size="sm" icon="copy" :aria-label="t('复制路径', 'Copy path')" @click="copy(settings.paths.cacheDir, 'Compiler cache')" /></dd></div>
+          <div class="wl-kv-item is-wide"><dt>Artifacts</dt><dd class="wl-inline-digest"><span class="wl-mono">{{ settings.paths.artifactsDir }}</span><WlButton variant="text" size="sm" icon="copy" :aria-label="t('复制路径', 'Copy path')" @click="copy(settings.paths.artifactsDir, 'Artifacts dir')" /></dd></div>
+          <div class="wl-kv-item is-wide"><dt>Packages</dt><dd class="wl-inline-digest"><span class="wl-mono">{{ settings.paths.packagesDir }}</span><WlButton variant="text" size="sm" icon="copy" :aria-label="t('复制路径', 'Copy path')" @click="copy(settings.paths.packagesDir, 'Packages dir')" /></dd></div>
         </dl>
       </section>
     </template>
