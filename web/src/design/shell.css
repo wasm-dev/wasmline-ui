@@ -198,17 +198,19 @@
   content: "";
   position: absolute;
   left: 4px;
-  top: 9px;
-  bottom: 9px;
-  width: 4px;
+  top: 50%;
+  width: 6px;
+  height: 18px;
+  transform: translateY(-50%);
   border-radius: var(--wl-r-pill);
   background: color-mix(in srgb, var(--wl-primary) 86%, var(--wl-on-primary-container));
-  transition: left var(--wl-dur-sidebar) var(--wl-ease-product), width var(--wl-dur-sidebar) var(--wl-ease-product);
+  transition: left var(--wl-dur-sidebar) var(--wl-ease-product), width var(--wl-dur-sidebar) var(--wl-ease-product), height var(--wl-dur-sidebar) var(--wl-ease-product);
 }
 
 .wl-sidebar.is-collapsed .wl-sidebar-indicator::before {
-  left: 3px;
-  width: 3.5px;
+  left: 4px;
+  width: 6px;
+  height: 18px;
 }
 
 .wl-sidebar-group {

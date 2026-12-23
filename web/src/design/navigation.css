@@ -10,7 +10,7 @@
 }
 
 .wl-vtabs.is-collapsed {
-  grid-template-columns: 64px minmax(0, 1fr);
+  grid-template-columns: 70px minmax(0, 1fr);
 }
 
 .wl-vtabs-rail {
@@ -59,24 +59,26 @@
   content: "";
   position: absolute;
   left: 4px;
-  top: 9px;
-  bottom: 9px;
-  width: 4px;
+  top: 50%;
+  width: 6px;
+  height: 18px;
+  transform: translateY(-50%);
   border-radius: var(--wl-r-pill);
   background: color-mix(in srgb, var(--wl-primary) 86%, var(--wl-on-primary-container));
-  transition: left var(--wl-dur-sidebar) var(--wl-ease-product), width var(--wl-dur-sidebar) var(--wl-ease-product);
+  transition: left var(--wl-dur-sidebar) var(--wl-ease-product), width var(--wl-dur-sidebar) var(--wl-ease-product), height var(--wl-dur-sidebar) var(--wl-ease-product);
 }
 
 .wl-vtabs.is-collapsed .wl-vtabs-indicator::before {
-  left: 3px;
-  width: 3.5px;
+  left: 4px;
+  width: 6px;
+  height: 18px;
 }
 
 .wl-vtabs-tab {
   position: relative;
   z-index: 1;
   height: 42px;
-  padding: 0 10px;
+  padding: 0 13px;
   border: 0;
   border-radius: var(--wl-r-sm);
   background: transparent;
@@ -170,7 +172,7 @@
 .wl-vtabs-toggle-btn {
   width: 100%;
   height: 36px;
-  padding: 0 10px;
+  padding: 0 13px;
   border: 0;
   border-radius: var(--wl-r-sm);
   background: transparent;

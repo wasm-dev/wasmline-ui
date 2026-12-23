@@ -38,9 +38,16 @@ const missingForCurrentHost = computed(() => {
 })
 const hostFilter = ref('ALL')
 const hostOptions = computed(() => [{ label: t('全部 build hosts', 'All build hosts'), value: 'ALL' }, ...[...new Set(assets.value.map((asset) => asset.buildHost))].map((value) => ({ label: value, value }))])
-const filtered = computed(() => assets.value.filter((asset) => hostFilter.value === 'ALL' || asset.buildHost === hostFilter.value))
+const filtered = computed(() => assets.value
+  .filter((asset) => hostFilter.value === 'ALL' || asset.buildHost === hostFilter.value)
+  .map((asset) => ({
+    ...asset,
+    artifactBackend: asset.profile?.artifactBackend || '',
+    wasmtimeVersion: asset.profile?.wasmtimeVersion || '',
+  })))
 const columns = computed<TableColumn[]>(() => [
-  { key: 'profile', label: 'Profile', compact: true, format: (value) => `${value?.artifactBackend || '—'} · ${value?.wasmtimeVersion || '—'}` },
+  { key: 'artifactBackend', label: 'Backend', sortable: true, compact: true },
+  { key: 'wasmtimeVersion', label: 'Wasmtime', sortable: true, compact: true },
   { key: 'buildHost', label: 'Build host', sortable: true, compact: true },
   { key: 'archiveName', label: 'Archive', sortable: true },
   { key: 'archiveSize', label: t('大小', 'Size'), align: 'right', sortable: true, format: (value) => formatBytes(value) },
@@ -188,7 +195,14 @@ onMounted(load)
       :empty-text="t('没有匹配的编译器资产', 'No matching compiler assets')"
       :empty-description="t('检查 Catalog lock，或修改 build host 筛选条件。', 'Check the Catalog lock or change the build host filter.')"
     >
-      <template #cell-profile="{ row }"><div class="wl-tag-group"><WlBadge :variant="backendVariant(row.profile?.artifactBackend)">{{ row.profile?.artifactBackend || '—' }}</WlBadge><span class="wl-section-sub wl-mono">{{ row.profile?.wasmtimeVersion || '—' }}</span></div></template>
+      <template #cell-artifactBackend="{ row }">
+        <WlBadge v-if="row.artifactBackend" :variant="backendVariant(row.artifactBackend)">{{ row.artifactBackend }}</WlBadge>
+        <span v-else class="wl-cell-empty">—</span>
+      </template>
+      <template #cell-wasmtimeVersion="{ row }">
+        <span v-if="row.wasmtimeVersion" class="wl-version-badge wl-mono">v{{ row.wasmtimeVersion }}</span>
+        <span v-else class="wl-cell-empty">—</span>
+      </template>
       <template #cell-buildHost="{ row }"><WlBadge :variant="targetVariant(row.buildHost)">{{ targetTagLabel(row.buildHost) }}</WlBadge></template>
       <template #cell-installed="{ row }">
         <div v-if="liveDownloadFor(row)" class="wl-progress-inline">

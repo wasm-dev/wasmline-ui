@@ -241,6 +241,21 @@ svg.wl-icon {
 .wl-badge-info { background: var(--wl-info-bg); color: var(--wl-info-fg); }
 .wl-badge-error { background: var(--wl-error-container); color: var(--wl-on-error-container); }
 
+.wl-version-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: var(--wl-r-pill);
+  border: 1px solid color-mix(in srgb, var(--wl-outline-variant) 85%, transparent);
+  background: var(--wl-surface-container-low);
+  color: var(--wl-on-surface);
+  font-size: var(--wl-text-xs);
+  line-height: 18px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  transition: background-color var(--wl-dur-exit) var(--wl-ease-product), border-color var(--wl-dur-exit) var(--wl-ease-product), color var(--wl-dur-exit) var(--wl-ease-product);
+}
+
 
 /* ============================================================================
    WlTable
@@ -324,6 +339,15 @@ svg.wl-icon {
 .wl-table td.is-compact {
   width: 1%;
   white-space: nowrap;
+}
+
+.wl-table td.is-compact .wl-btn-row-tight,
+.wl-table td.is-compact .wl-tag-group {
+  flex-wrap: nowrap;
+}
+
+.wl-table td.is-compact .wl-btn-row-tight > * {
+  flex-shrink: 0;
 }
 
 .wl-sort-icon {
