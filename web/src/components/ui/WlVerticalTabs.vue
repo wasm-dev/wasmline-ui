@@ -42,7 +42,7 @@ function clearContainerMinHeight() {
 }
 function onBeforeLeave() {
   const container = contentRef.value
-  if (!container || !getMotionSettings().layoutEnabled) return
+  if (!container) return
   const h = container.getBoundingClientRect().height
   if (h > 0) {
     container.style.minHeight = `${Math.max(320, Math.round(h))}px`
@@ -50,7 +50,11 @@ function onBeforeLeave() {
 }
 function onEnter(el: Element) {
   const container = contentRef.value
-  if (!container || !getMotionSettings().layoutEnabled) return
+  if (!container) return
+  if (!getMotionSettings().layoutEnabled) {
+    clearContainerMinHeight()
+    return
+  }
   const nextHeight = (el as HTMLElement).getBoundingClientRect().height
   if (nextHeight > 0) {
     void container.offsetHeight
