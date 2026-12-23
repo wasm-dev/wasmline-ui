@@ -106,7 +106,7 @@
   --wl-ctrl-h: 42px;
   --wl-ctrl-h-sm: 34px;
   --wl-sidebar-w: 248px;
-  --wl-sidebar-w-collapsed: 76px;
+  --wl-sidebar-w-collapsed: 70px;
   --wl-topbar-h: 58px;
   --wl-sidebar-gap: 14px;
 
@@ -352,7 +352,7 @@ p {
 
 .wl-sidebar-header {
   height: 64px;
-  padding: 0 18px;
+  padding: 0 15px;
   display: flex;
   align-items: center;
   justify-content: flex-start;
@@ -363,7 +363,7 @@ p {
 }
 
 .wl-sidebar.is-collapsed .wl-sidebar-header {
-  padding: 0 18px;
+  padding: 0 15px;
 }
 
 .wl-brand {
@@ -502,20 +502,14 @@ p {
 .wl-sidebar-indicator::before {
   content: "";
   position: absolute;
-  left: 4px;
+  left: 3px;
   top: 50%;
-  width: 6px;
-  height: 18px;
+  width: 4px;
+  height: 22px;
   transform: translateY(-50%);
   border-radius: var(--wl-r-pill);
   background: color-mix(in srgb, var(--wl-primary) 86%, var(--wl-on-primary-container));
   transition: left var(--wl-dur-sidebar) var(--wl-ease-product), width var(--wl-dur-sidebar) var(--wl-ease-product), height var(--wl-dur-sidebar) var(--wl-ease-product);
-}
-
-.wl-sidebar.is-collapsed .wl-sidebar-indicator::before {
-  left: 4px;
-  width: 6px;
-  height: 18px;
 }
 
 .wl-sidebar-group {
@@ -531,7 +525,7 @@ p {
   height: 24px;
   display: flex;
   align-items: center;
-  padding: 0 14px;
+  padding: 0 11px;
   overflow: hidden;
   transition: height var(--wl-dur-sidebar) var(--wl-ease-product), padding var(--wl-dur-sidebar) var(--wl-ease-product), margin-bottom var(--wl-dur-sidebar) var(--wl-ease-product);
 }
@@ -586,7 +580,7 @@ p {
 .wl-sidebar-item {
   position: relative;
   height: 44px;
-  padding: 0 14px;
+  padding: 0 11px;
   border-radius: var(--wl-r-sm);
   display: flex;
   align-items: center;
@@ -699,7 +693,7 @@ p {
 .wl-sidebar-toggle {
   width: 100%;
   height: 40px;
-  padding: 0 13px;
+  padding: 0 10px;
   border-radius: var(--wl-r-sm);
   border: 1px solid transparent;
   background: transparent;
@@ -883,10 +877,22 @@ p {
 
 /* Theme controls in topbar */
 .wl-theme-controls {
+  --wl-theme-controls-gap: 8px;
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--wl-theme-controls-gap);
   position: relative;
+  flex-shrink: 0;
+}
+
+.wl-topbar-pill-wrap {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  transform-origin: right center;
+}
+
+.wl-topbar-pill-wrap > .wl-update-trigger {
   flex-shrink: 0;
 }
 
@@ -3537,7 +3543,7 @@ svg.wl-icon {
 }
 
 .wl-vtabs.is-collapsed {
-  grid-template-columns: 70px minmax(0, 1fr);
+  grid-template-columns: 68px minmax(0, 1fr);
 }
 
 .wl-vtabs-rail {
@@ -3585,27 +3591,21 @@ svg.wl-icon {
 .wl-vtabs-indicator::before {
   content: "";
   position: absolute;
-  left: 4px;
+  left: 3px;
   top: 50%;
-  width: 6px;
-  height: 18px;
+  width: 4px;
+  height: 20px;
   transform: translateY(-50%);
   border-radius: var(--wl-r-pill);
   background: color-mix(in srgb, var(--wl-primary) 86%, var(--wl-on-primary-container));
   transition: left var(--wl-dur-sidebar) var(--wl-ease-product), width var(--wl-dur-sidebar) var(--wl-ease-product), height var(--wl-dur-sidebar) var(--wl-ease-product);
 }
 
-.wl-vtabs.is-collapsed .wl-vtabs-indicator::before {
-  left: 4px;
-  width: 6px;
-  height: 18px;
-}
-
 .wl-vtabs-tab {
   position: relative;
   z-index: 1;
   height: 42px;
-  padding: 0 13px;
+  padding: 0 12px;
   border: 0;
   border-radius: var(--wl-r-sm);
   background: transparent;
@@ -3699,7 +3699,7 @@ svg.wl-icon {
 .wl-vtabs-toggle-btn {
   width: 100%;
   height: 36px;
-  padding: 0 13px;
+  padding: 0 12px;
   border: 0;
   border-radius: var(--wl-r-sm);
   background: transparent;
@@ -6130,7 +6130,7 @@ svg.wl-icon {
   }
 
   .wl-sidebar.is-collapsed .wl-sidebar-item {
-    padding: 0 14px;
+    padding: 0 11px;
     justify-content: flex-start;
     gap: 11px;
   }
@@ -6150,7 +6150,7 @@ svg.wl-icon {
   .wl-sidebar.is-collapsed .wl-sidebar-group-header,
   .wl-sidebar.is-collapsed .wl-sidebar-group ~ .wl-sidebar-group .wl-sidebar-group-header {
     height: 24px;
-    padding: 0 14px;
+    padding: 0 11px;
     margin-bottom: 0;
   }
 
@@ -6196,7 +6196,7 @@ svg.wl-icon {
   }
 
   .wl-vtabs.is-collapsed {
-    grid-template-columns: 70px minmax(0, 1fr);
+    grid-template-columns: 68px minmax(0, 1fr);
   }
 
   .wl-vtabs-rail {
@@ -6223,7 +6223,7 @@ svg.wl-icon {
   }
 
   .wl-theme-controls {
-    gap: 6px;
+    --wl-theme-controls-gap: 6px;
   }
 
   .wl-palette-trigger {
@@ -6260,13 +6260,6 @@ svg.wl-icon {
     padding: 6px;
     border-radius: 16px;
     transition: width 0.22s ease, box-shadow 0.22s ease;
-  }
-
-  .wl-vtabs-indicator::before,
-  .wl-vtabs.is-collapsed .wl-vtabs-indicator::before {
-    left: 3px;
-    width: 5px;
-    height: 16px;
   }
 
   .wl-vtabs-tab,
@@ -6529,6 +6522,39 @@ svg.wl-icon {
 .wl-pill-pop-leave-to {
   opacity: 0;
   transform: scale(0.84);
+}
+
+/* Topbar horizontal pill reveal (e.g. async update trigger sliding into appbar) */
+.wl-topbar-pill-enter-active,
+.wl-topbar-pill-leave-active {
+  transition:
+    width var(--wl-dur-sidebar, 260ms) var(--wl-ease-layout, var(--wl-ease-product)),
+    margin-left var(--wl-dur-sidebar, 260ms) var(--wl-ease-layout, var(--wl-ease-product)),
+    opacity var(--wl-dur-ui, 220ms) var(--wl-ease-decelerate),
+    transform var(--wl-dur-ui, 240ms) var(--wl-ease-layout, var(--wl-ease-product));
+}
+
+/* Vertical card height + gap reveal (e.g. update download progress card) */
+.wl-expand-card-wrap {
+  min-width: 0;
+  transform-origin: top center;
+}
+
+.wl-expand-card-enter-active,
+.wl-expand-card-leave-active {
+  transition:
+    height var(--wl-dur-layout, 260ms) var(--wl-ease-layout, var(--wl-ease-product)),
+    margin-top var(--wl-dur-layout, 260ms) var(--wl-ease-layout, var(--wl-ease-product)),
+    margin-bottom var(--wl-dur-layout, 260ms) var(--wl-ease-layout, var(--wl-ease-product)),
+    opacity var(--wl-dur-ui, 240ms) var(--wl-ease-decelerate),
+    transform var(--wl-dur-ui, 240ms) var(--wl-ease-layout, var(--wl-ease-product));
+}
+
+:root[data-ui-motion="none"] .wl-topbar-pill-enter-active,
+:root[data-ui-motion="none"] .wl-topbar-pill-leave-active,
+:root[data-ui-motion="none"] .wl-expand-card-enter-active,
+:root[data-ui-motion="none"] .wl-expand-card-leave-active {
+  transition-duration: 1ms;
 }
 
 @keyframes wl-spin {

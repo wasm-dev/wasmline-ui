@@ -91,7 +91,7 @@
     "--wl-ctrl-h": "42px",
     "--wl-ctrl-h-sm": "34px",
     "--wl-sidebar-w": "248px",
-    "--wl-sidebar-w-collapsed": "76px",
+    "--wl-sidebar-w-collapsed": "70px",
     "--wl-topbar-h": "58px",
     "--wl-sidebar-gap": "14px",
     "--wl-font": "\"ChillRound\", ui-rounded, system-ui, -apple-system, \"PingFang SC\", \"Noto Sans SC\", sans-serif",
@@ -127,6 +127,7 @@
     "--wl-appbar": "color-mix(in srgb, var(--wl-surface) 92%, var(--wl-background))",
     "--wl-sidebar-current-w": "var(--wl-sidebar-w)",
     "--wl-shell-offset": "calc(var(--wl-sidebar-current-w) + 28px)",
+    "--wl-theme-controls-gap": "8px",
     "--wl-btn-state-color": "currentColor",
     "--wl-btn-ring-color": "var(--wl-primary)",
     "--wl-vt-r": "0px"
@@ -185,12 +186,12 @@
     "web/src/design/feedback.css": "8916d5baf0925f8b4a3fb6071cb97b06fc73094188c5144f37429509571785e7",
     "web/src/design/forms.css": "dbdaa628a4a54b79d506920e02a6c1148c685d6318295034f16c5d91a92d66d1",
     "web/src/design/layout.css": "c1d06d07ddc6097ae0fe385b9b29099947170419d04f601112597c962d0ffa75",
-    "web/src/design/motion.css": "94595fba9554f4e95500ede64ca28e828f70374514fff31553b4456984a81df1",
-    "web/src/design/navigation.css": "aa0f11211cab67a0a4740127bd712b2d77c743d0d88f35c8287a54ed3f30c14e",
+    "web/src/design/motion.css": "1abf32bcf405c8a4e9a10b38e992b19bd1ac2e6b2deca758c3536312cadc1a22",
+    "web/src/design/navigation.css": "3c687b0339d57ee81ede2c5b9709997b1aa7a6f0289d8c42e567f8f99b021901",
     "web/src/design/pages.css": "29a790c0184063548661986d50b6584e7ab439b876f0b0638a690c2c2375e437",
     "web/src/design/palettes.ts": "5dad81512e708f2149033d973c5bed5c1872adec2784afce450ba4dda4c2422a",
-    "web/src/design/responsive.css": "99b3a2de0983613ee96aa2e7105725eb1946c909ee860ca65970f3382777cd58",
-    "web/src/design/shell.css": "2f0a97597509916270436eac58e5918f7c0dcc32bb431c9b0857725a06b81359",
-    "web/src/design/tokens.css": "64da277500b7a78b2495ca99846d0ece0a490f3ccf33a1625644545dee9de855"
+    "web/src/design/responsive.css": "1afadb70aa6d58487d9c25b5bf3cac43784c71090b5c3e1a5d3e99e4091c5090",
+    "web/src/design/shell.css": "ad4cf4c028e76c7601b161454569895fdf70c2d9ec2ebb91f0b35c29f5841386",
+    "web/src/design/tokens.css": "948a95a6660da0ab9574aaebc867762bc0a2dfacd7d350b7728928f1bb763b03"
   }
 }

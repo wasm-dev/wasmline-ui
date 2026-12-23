@@ -68,6 +68,58 @@ function onTabEnter(el: Element) {
   }
 }
 
+function onProgressEnter(el: Element) {
+  const target = el as HTMLElement
+  const height = Math.ceil(target.scrollHeight)
+  if (height <= 0) return
+  target.style.transition = 'none'
+  target.style.height = '0px'
+  target.style.marginTop = '-12px'
+  target.style.opacity = '0'
+  target.style.transform = 'translateY(-6px) scale(0.985)'
+  target.style.overflow = 'hidden'
+  void target.offsetHeight
+  target.style.transition = ''
+  target.style.height = `${height}px`
+  target.style.marginTop = '0px'
+  target.style.opacity = '1'
+  target.style.transform = 'translateY(0) scale(1)'
+}
+
+function onProgressBeforeLeave(el: Element) {
+  const target = el as HTMLElement
+  const height = Math.ceil(target.scrollHeight)
+  if (height <= 0) return
+  target.style.transition = 'none'
+  target.style.height = `${height}px`
+  target.style.marginTop = '0px'
+  target.style.opacity = '1'
+  target.style.transform = 'translateY(0) scale(1)'
+  target.style.overflow = 'hidden'
+  void target.offsetHeight
+  target.style.transition = ''
+}
+
+function onProgressLeave(el: Element) {
+  const target = el as HTMLElement
+  if (!target.style.height) return
+  void target.offsetHeight
+  target.style.height = '0px'
+  target.style.marginTop = '-12px'
+  target.style.opacity = '0'
+  target.style.transform = 'translateY(-6px) scale(0.985)'
+}
+
+function clearProgressStyle(el: Element) {
+  const target = el as HTMLElement
+  target.style.transition = ''
+  target.style.height = ''
+  target.style.marginTop = ''
+  target.style.opacity = ''
+  target.style.transform = ''
+  target.style.overflow = ''
+}
+
 function parseLocaleSections(raw: string): Record<string, string> {
   const markerPattern = /<!--\s*lang:([a-zA-Z0-9_-]+)\s*-->/g
   const matches: Array<{ lang: string; start: number; end: number }> = []
@@ -277,24 +329,35 @@ async function triggerUpdate() {
           <span v-if="update.info.publishedAt" class="wl-section-sub">{{ formatTime(update.info.publishedAt) }}</span>
         </div>
 
-        <Transition name="wl-panel">
-          <div v-if="update.task && update.task.status !== 'idle'" class="wl-update-progress-card">
-            <div class="wl-spread">
-              <div class="wl-row">
-                <span v-if="update.isDownloading || update.restarting" class="wl-spinner" aria-hidden="true"></span>
-                <strong class="wl-cleanup-title">{{ taskStageLabel }}</strong>
+        <Transition
+          name="wl-expand-card"
+          @enter="onProgressEnter"
+          @after-enter="clearProgressStyle"
+          @enter-cancelled="clearProgressStyle"
+          @before-leave="onProgressBeforeLeave"
+          @leave="onProgressLeave"
+          @after-leave="clearProgressStyle"
+          @leave-cancelled="clearProgressStyle"
+        >
+          <div v-if="update.task && update.task.status !== 'idle'" class="wl-expand-card-wrap">
+            <div class="wl-update-progress-card">
+              <div class="wl-spread">
+                <div class="wl-row">
+                  <span v-if="update.isDownloading || update.restarting" class="wl-spinner" aria-hidden="true"></span>
+                  <strong class="wl-cleanup-title">{{ taskStageLabel }}</strong>
+                </div>
+                <span class="wl-mono wl-motion-value">{{ taskPercent.toFixed(1) }}%</span>
               </div>
-              <span class="wl-mono wl-motion-value">{{ taskPercent.toFixed(1) }}%</span>
-            </div>
-            <div class="wl-progress-track">
-              <span class="wl-progress-fill" :style="{ width: `${taskPercent}%` }"></span>
-            </div>
-            <div class="wl-spread wl-section-sub wl-mono">
-              <span>
-                {{ formatBytes(update.task.downloadedBytes) }}
-                <template v-if="update.task.totalBytes"> / {{ formatBytes(update.task.totalBytes) }}</template>
-              </span>
-              <span v-if="update.task.speedBytesPerSec > 0">{{ formatBytes(update.task.speedBytesPerSec) }}/s</span>
+              <div class="wl-progress-track">
+                <span class="wl-progress-fill" :style="{ width: `${taskPercent}%` }"></span>
+              </div>
+              <div class="wl-spread wl-section-sub wl-mono">
+                <span>
+                  {{ formatBytes(update.task.downloadedBytes) }}
+                  <template v-if="update.task.totalBytes"> / {{ formatBytes(update.task.totalBytes) }}</template>
+                </span>
+                <span v-if="update.task.speedBytesPerSec > 0">{{ formatBytes(update.task.speedBytesPerSec) }}/s</span>
+              </div>
             </div>
           </div>
         </Transition>

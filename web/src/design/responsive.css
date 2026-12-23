@@ -52,7 +52,7 @@
   }
 
   .wl-sidebar.is-collapsed .wl-sidebar-item {
-    padding: 0 14px;
+    padding: 0 11px;
     justify-content: flex-start;
     gap: 11px;
   }
@@ -72,7 +72,7 @@
   .wl-sidebar.is-collapsed .wl-sidebar-group-header,
   .wl-sidebar.is-collapsed .wl-sidebar-group ~ .wl-sidebar-group .wl-sidebar-group-header {
     height: 24px;
-    padding: 0 14px;
+    padding: 0 11px;
     margin-bottom: 0;
   }
 
@@ -118,7 +118,7 @@
   }
 
   .wl-vtabs.is-collapsed {
-    grid-template-columns: 70px minmax(0, 1fr);
+    grid-template-columns: 68px minmax(0, 1fr);
   }
 
   .wl-vtabs-rail {
@@ -145,7 +145,7 @@
   }
 
   .wl-theme-controls {
-    gap: 6px;
+    --wl-theme-controls-gap: 6px;
   }
 
   .wl-palette-trigger {
@@ -182,13 +182,6 @@
     padding: 6px;
     border-radius: 16px;
     transition: width 0.22s ease, box-shadow 0.22s ease;
-  }
-
-  .wl-vtabs-indicator::before,
-  .wl-vtabs.is-collapsed .wl-vtabs-indicator::before {
-    left: 3px;
-    width: 5px;
-    height: 16px;
   }
 
   .wl-vtabs-tab,

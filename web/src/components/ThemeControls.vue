@@ -98,6 +98,54 @@ function toggleTone(event: MouseEvent) {
   const rect = (event.currentTarget as HTMLElement).getBoundingClientRect()
   theme.toggleTone({ x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 })
 }
+function onUpdatePillEnter(el: Element) {
+  const target = el as HTMLElement
+  const width = Math.ceil(target.getBoundingClientRect().width)
+  if (width <= 0) return
+  target.style.transition = 'none'
+  target.style.width = '0px'
+  target.style.marginLeft = 'calc(var(--wl-theme-controls-gap, 8px) * -1)'
+  target.style.opacity = '0'
+  target.style.transform = 'scale(0.88)'
+  target.style.overflow = 'hidden'
+  void target.offsetWidth
+  target.style.transition = ''
+  target.style.width = `${width}px`
+  target.style.marginLeft = '0px'
+  target.style.opacity = '1'
+  target.style.transform = 'scale(1)'
+}
+function onUpdatePillBeforeLeave(el: Element) {
+  const target = el as HTMLElement
+  const width = Math.ceil(target.getBoundingClientRect().width)
+  if (width <= 0) return
+  target.style.transition = 'none'
+  target.style.width = `${width}px`
+  target.style.marginLeft = '0px'
+  target.style.opacity = '1'
+  target.style.transform = 'scale(1)'
+  target.style.overflow = 'hidden'
+  void target.offsetWidth
+  target.style.transition = ''
+}
+function onUpdatePillLeave(el: Element) {
+  const target = el as HTMLElement
+  if (!target.style.width) return
+  void target.offsetWidth
+  target.style.width = '0px'
+  target.style.marginLeft = 'calc(var(--wl-theme-controls-gap, 8px) * -1)'
+  target.style.opacity = '0'
+  target.style.transform = 'scale(0.88)'
+}
+function clearUpdatePillStyle(el: Element) {
+  const target = el as HTMLElement
+  target.style.transition = ''
+  target.style.width = ''
+  target.style.marginLeft = ''
+  target.style.opacity = ''
+  target.style.transform = ''
+  target.style.overflow = ''
+}
 onMounted(() => document.addEventListener('pointerdown', outside))
 onBeforeUnmount(() => document.removeEventListener('pointerdown', outside))
 </script>
@@ -115,18 +163,30 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', outside))
       <span class="wl-cmd-trigger-label">{{ t('命令', 'Search') }}</span>
       <kbd class="wl-kbd">⌘K</kbd>
     </button>
-    <button
-      v-if="update.hasUpdate && update.info"
-      class="wl-update-trigger"
-      type="button"
-      :aria-label="t(`发现新版本 v${update.info.latestVersion}，查看更新内容`, `Update available: v${update.info.latestVersion}, view changelog`)"
-      :data-wl-tooltip="t(`可更新至 v${update.info.latestVersion}，点击查看更新内容`, `Update to v${update.info.latestVersion}, click to view changelog`)"
-      @click="update.openDialog"
+    <Transition
+      name="wl-topbar-pill"
+      @enter="onUpdatePillEnter"
+      @after-enter="clearUpdatePillStyle"
+      @enter-cancelled="clearUpdatePillStyle"
+      @before-leave="onUpdatePillBeforeLeave"
+      @leave="onUpdatePillLeave"
+      @after-leave="clearUpdatePillStyle"
+      @leave-cancelled="clearUpdatePillStyle"
     >
-      <span class="wl-update-trigger-dot" aria-hidden="true"></span>
-      <WlIcon name="arrow-up" :size="15" />
-      <span class="wl-update-trigger-label">{{ t('更新', 'Update') }} v{{ update.info.latestVersion }}</span>
-    </button>
+      <span v-if="update.hasUpdate && update.info" class="wl-topbar-pill-wrap">
+        <button
+          class="wl-update-trigger"
+          type="button"
+          :aria-label="t(`发现新版本 v${update.info.latestVersion}，查看更新内容`, `Update available: v${update.info.latestVersion}, view changelog`)"
+          :data-wl-tooltip="t(`可更新至 v${update.info.latestVersion}，点击查看更新内容`, `Update to v${update.info.latestVersion}, click to view changelog`)"
+          @click="update.openDialog"
+        >
+          <span class="wl-update-trigger-dot" aria-hidden="true"></span>
+          <WlIcon name="arrow-up" :size="15" />
+          <span class="wl-update-trigger-label">{{ t('更新', 'Update') }} v{{ update.info.latestVersion }}</span>
+        </button>
+      </span>
+    </Transition>
     <DownloadsPopover ref="downloadsRef" @opened="closePalette(); closeLocale()" />
     <div ref="localeRoot" class="wl-locale-menu">
       <button ref="localeTrigger" class="wl-locale-trigger" type="button" aria-haspopup="menu" :aria-expanded="localeOpen"

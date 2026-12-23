@@ -10,7 +10,7 @@
 }
 
 .wl-vtabs.is-collapsed {
-  grid-template-columns: 70px minmax(0, 1fr);
+  grid-template-columns: 68px minmax(0, 1fr);
 }
 
 .wl-vtabs-rail {
@@ -58,27 +58,21 @@
 .wl-vtabs-indicator::before {
   content: "";
   position: absolute;
-  left: 4px;
+  left: 3px;
   top: 50%;
-  width: 6px;
-  height: 18px;
+  width: 4px;
+  height: 20px;
   transform: translateY(-50%);
   border-radius: var(--wl-r-pill);
   background: color-mix(in srgb, var(--wl-primary) 86%, var(--wl-on-primary-container));
   transition: left var(--wl-dur-sidebar) var(--wl-ease-product), width var(--wl-dur-sidebar) var(--wl-ease-product), height var(--wl-dur-sidebar) var(--wl-ease-product);
 }
 
-.wl-vtabs.is-collapsed .wl-vtabs-indicator::before {
-  left: 4px;
-  width: 6px;
-  height: 18px;
-}
-
 .wl-vtabs-tab {
   position: relative;
   z-index: 1;
   height: 42px;
-  padding: 0 13px;
+  padding: 0 12px;
   border: 0;
   border-radius: var(--wl-r-sm);
   background: transparent;
@@ -172,7 +166,7 @@
 .wl-vtabs-toggle-btn {
   width: 100%;
   height: 36px;
-  padding: 0 13px;
+  padding: 0 12px;
   border: 0;
   border-radius: var(--wl-r-sm);
   background: transparent;

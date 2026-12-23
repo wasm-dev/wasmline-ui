@@ -171,6 +171,39 @@
   transform: scale(0.84);
 }
 
+/* Topbar horizontal pill reveal (e.g. async update trigger sliding into appbar) */
+.wl-topbar-pill-enter-active,
+.wl-topbar-pill-leave-active {
+  transition:
+    width var(--wl-dur-sidebar, 260ms) var(--wl-ease-layout, var(--wl-ease-product)),
+    margin-left var(--wl-dur-sidebar, 260ms) var(--wl-ease-layout, var(--wl-ease-product)),
+    opacity var(--wl-dur-ui, 220ms) var(--wl-ease-decelerate),
+    transform var(--wl-dur-ui, 240ms) var(--wl-ease-layout, var(--wl-ease-product));
+}
+
+/* Vertical card height + gap reveal (e.g. update download progress card) */
+.wl-expand-card-wrap {
+  min-width: 0;
+  transform-origin: top center;
+}
+
+.wl-expand-card-enter-active,
+.wl-expand-card-leave-active {
+  transition:
+    height var(--wl-dur-layout, 260ms) var(--wl-ease-layout, var(--wl-ease-product)),
+    margin-top var(--wl-dur-layout, 260ms) var(--wl-ease-layout, var(--wl-ease-product)),
+    margin-bottom var(--wl-dur-layout, 260ms) var(--wl-ease-layout, var(--wl-ease-product)),
+    opacity var(--wl-dur-ui, 240ms) var(--wl-ease-decelerate),
+    transform var(--wl-dur-ui, 240ms) var(--wl-ease-layout, var(--wl-ease-product));
+}
+
+:root[data-ui-motion="none"] .wl-topbar-pill-enter-active,
+:root[data-ui-motion="none"] .wl-topbar-pill-leave-active,
+:root[data-ui-motion="none"] .wl-expand-card-enter-active,
+:root[data-ui-motion="none"] .wl-expand-card-leave-active {
+  transition-duration: 1ms;
+}
+
 @keyframes wl-spin {
   to { transform: rotate(360deg); }
 }

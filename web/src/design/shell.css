@@ -47,7 +47,7 @@
 
 .wl-sidebar-header {
   height: 64px;
-  padding: 0 18px;
+  padding: 0 15px;
   display: flex;
   align-items: center;
   justify-content: flex-start;
@@ -58,7 +58,7 @@
 }
 
 .wl-sidebar.is-collapsed .wl-sidebar-header {
-  padding: 0 18px;
+  padding: 0 15px;
 }
 
 .wl-brand {
@@ -197,20 +197,14 @@
 .wl-sidebar-indicator::before {
   content: "";
   position: absolute;
-  left: 4px;
+  left: 3px;
   top: 50%;
-  width: 6px;
-  height: 18px;
+  width: 4px;
+  height: 22px;
   transform: translateY(-50%);
   border-radius: var(--wl-r-pill);
   background: color-mix(in srgb, var(--wl-primary) 86%, var(--wl-on-primary-container));
   transition: left var(--wl-dur-sidebar) var(--wl-ease-product), width var(--wl-dur-sidebar) var(--wl-ease-product), height var(--wl-dur-sidebar) var(--wl-ease-product);
-}
-
-.wl-sidebar.is-collapsed .wl-sidebar-indicator::before {
-  left: 4px;
-  width: 6px;
-  height: 18px;
 }
 
 .wl-sidebar-group {
@@ -226,7 +220,7 @@
   height: 24px;
   display: flex;
   align-items: center;
-  padding: 0 14px;
+  padding: 0 11px;
   overflow: hidden;
   transition: height var(--wl-dur-sidebar) var(--wl-ease-product), padding var(--wl-dur-sidebar) var(--wl-ease-product), margin-bottom var(--wl-dur-sidebar) var(--wl-ease-product);
 }
@@ -281,7 +275,7 @@
 .wl-sidebar-item {
   position: relative;
   height: 44px;
-  padding: 0 14px;
+  padding: 0 11px;
   border-radius: var(--wl-r-sm);
   display: flex;
   align-items: center;
@@ -394,7 +388,7 @@
 .wl-sidebar-toggle {
   width: 100%;
   height: 40px;
-  padding: 0 13px;
+  padding: 0 10px;
   border-radius: var(--wl-r-sm);
   border: 1px solid transparent;
   background: transparent;
@@ -578,10 +572,22 @@
 
 /* Theme controls in topbar */
 .wl-theme-controls {
+  --wl-theme-controls-gap: 8px;
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--wl-theme-controls-gap);
   position: relative;
+  flex-shrink: 0;
+}
+
+.wl-topbar-pill-wrap {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  transform-origin: right center;
+}
+
+.wl-topbar-pill-wrap > .wl-update-trigger {
   flex-shrink: 0;
 }
 
