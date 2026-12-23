@@ -1,19 +1,28 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
+import { useRouter } from 'vue-router'
 import { WlBadge, WlButton, WlChartCard, WlEmptyState, WlErrorState, WlInput, WlKpiCard,
   WlPageHeader, WlSelect, WlSkeleton, WlTable, WlVerticalTabs, type TableColumn } from '../components/ui'
 import { api } from '../api/services'
 import { useAsyncTask } from '../composables/useAsyncTask'
 import { useClipboard } from '../composables/useClipboard'
+import { useTabQuery } from '../composables/useTabQuery'
 import { horizontalBars } from '../features/analysis/charts'
+import { useHandoffStore } from '../stores/handoff'
 import { useThemeStore } from '../stores/theme'
+import { useToastStore } from '../stores/toast'
 import { backendVariant, TARGET_OPTIONS, targetTagLabel, targetVariant } from '../utils/build'
-import { shortHash } from '../utils/format'
+import { shortHash, triggerDownload } from '../utils/format'
 import { t } from '../i18n'
 
+const router = useRouter()
 const theme = useThemeStore()
+const toast = useToastStore()
+const handoff = useHandoffStore()
 const copy = useClipboard()
 const catalogTask = useAsyncTask((signal) => api.catalog(signal))
+const validateTask = useAsyncTask((signal) => api.validateCatalog(signal))
+const exportTask = useAsyncTask((signal, fmt: 'json' | 'csv' | 'markdown') => api.matrixExport(fmt, signal))
 const artifactsTask = useAsyncTask((signal) => api.artifacts.list(signal))
 const queryTask = useAsyncTask((signal, filters: Record<string, string>) => api.matrix(filters, signal))
 const catalog = catalogTask.data
@@ -23,8 +32,8 @@ const profiles = computed(() => catalog.value?.lock.profiles || [])
 const matrix = computed(() => catalog.value?.matrix || [])
 const artifacts = computed(() => artifactsTask.data.value?.artifacts || [])
 const loading = computed(() => catalogTask.pending.value || artifactsTask.pending.value)
-const error = computed(() => [catalogTask.error.value, artifactsTask.error.value, queryTask.error.value].filter(Boolean).join('\n'))
-const activeTab = ref('query')
+const error = computed(() => [catalogTask.error.value, validateTask.error.value, exportTask.error.value, artifactsTask.error.value, queryTask.error.value].filter(Boolean).join('\n'))
+const activeTab = useTabQuery('query', ['query', 'coverage', 'catalog'])
 const lookupVersion = ref('')
 const lookupBackend = ref('')
 const lookupProfileId = ref('')
@@ -83,11 +92,52 @@ async function lookup() {
   }
 }
 function clearLookup() { queryTask.reset(); lookupVersion.value = ''; lookupBackend.value = ''; lookupProfileId.value = ''; lookupTarget.value = ''; lastQuery.value = '' }
+async function validateCatalogNow() {
+  const res = await validateTask.run()
+  if (res.ok) {
+    toast.show(
+      res.value.ok
+        ? t('Catalog 与 Lock 完整性校验通过', 'Catalog & Lock integrity validation passed')
+        : t(`校验发现 ${res.value.errors.length} 个问题`, `Validation found ${res.value.errors.length} issue(s)`),
+      { variant: res.value.ok ? 'success' : 'error' },
+    )
+  }
+}
+async function exportMatrix(format: 'json' | 'csv' | 'markdown') {
+  const res = await exportTask.run(format)
+  if (res.ok) {
+    const ext = format === 'markdown' ? 'md' : format
+    triggerDownload(res.value, `wasmline-matrix.${ext}`)
+    toast.show(t(`已导出矩阵 (${ext.toUpperCase()})`, `Exported matrix (${ext.toUpperCase()})`), { variant: 'success' })
+  }
+}
+function onHeatmapClick(params: any) {
+  if (!Array.isArray(params?.value) || params.value.length < 3) return
+  const [x, y, available] = params.value as [number, number, number]
+  const target = TARGET_OPTIONS[x]
+  const entry = matrix.value[y]
+  if (!target || !entry) return
+  if (available) {
+    handoff.artifactFilters = { backend: entry.profile.artifactBackend, target: aliases[target] || target }
+    void router.push('/artifacts')
+  } else {
+    handoff.buildConfig = { targets: [target], backends: [entry.profile.artifactBackend] }
+    toast.show(t(`已预选目标 ${target}，可直接提交构建`, `Pre-selected ${target} in Build Center`), { variant: 'info' })
+    void router.push('/builds')
+  }
+}
 onMounted(load)
 </script>
 
 <template>
-  <WlPageHeader eyebrow="Compatibility Matrix" :title="t('兼容矩阵', 'Compatibility Matrix')" :description="t('按 Wasmline 版本、完整 Profile ID、Backend 和目标查询兼容性。已发布的 Catalog 历史不可修改。', 'Query compatibility by Wasmline version, full Profile ID, Backend, and target. Published Catalog history is immutable.')"><template #actions><WlButton variant="outlined" icon="refresh" :loading="loading" @click="load">{{ t('刷新', 'Refresh') }}</WlButton></template></WlPageHeader>
+  <WlPageHeader eyebrow="Compatibility Matrix" :title="t('兼容矩阵', 'Compatibility Matrix')" :description="t('按 Wasmline 版本、完整 Profile ID、Backend 和目标查询兼容性。点击覆盖热力图单元格可直接跳转产物或新建构建。', 'Query compatibility by Wasmline version, full Profile ID, Backend, and target. Click coverage cells to jump to artifacts or start a build.')">
+    <template #actions>
+      <WlButton variant="text" size="sm" icon="shield" :loading="validateTask.pending.value" @click="validateCatalogNow">{{ t('校验完整性', 'Validate') }}</WlButton>
+      <WlButton variant="text" size="sm" icon="download" :disabled="exportTask.pending.value" @click="exportMatrix('csv')">CSV</WlButton>
+      <WlButton variant="text" size="sm" icon="download" :disabled="exportTask.pending.value" @click="exportMatrix('markdown')">Markdown</WlButton>
+      <WlButton variant="outlined" icon="refresh" :loading="loading" @click="load">{{ t('刷新', 'Refresh') }}</WlButton>
+    </template>
+  </WlPageHeader>
   <Transition name="wl-panel">
     <WlErrorState v-if="error" :title="t('兼容数据请求失败', 'Compatibility data request failed')" :message="error" @retry="load" />
   </Transition>
@@ -117,7 +167,7 @@ onMounted(load)
       </Transition>
     </template>
     <template v-else-if="activeTab === 'coverage'">
-      <WlChartCard :title="t('产物覆盖', 'Artifact coverage')" :subtitle="t('1 = 已有产物 · 0 = 没有产物；完整 Profile × Target 匹配', '1 = artifact available · 0 = no artifact; exact Profile × Target match')" :option="artifactsTask.data.value && catalog ? heatmapOption : undefined" :loading="loading" :empty="!matrix.length || !artifactsTask.data.value" :empty-title="t('覆盖数据尚不可用', 'Coverage data is not available yet')" :empty-description="t('需要同时读取 Catalog 与产物列表，不能将读取失败当作缺少产物。', 'Both Catalog and artifact list must load; a failed request is not treated as missing artifacts.')" height="340px" />
+      <WlChartCard :title="t('产物覆盖', 'Artifact coverage')" :subtitle="t('点击单元格：已有产物跳转筛选产物仓库，缺失产物跳转新建构建', 'Click any cell: covered jumps to Artifact Store, missing pre-fills Build Center')" :option="artifactsTask.data.value && catalog ? heatmapOption : undefined" :loading="loading" :empty="!matrix.length || !artifactsTask.data.value" :empty-title="t('覆盖数据尚不可用', 'Coverage data is not available yet')" :empty-description="t('需要同时读取 Catalog 与产物列表，不能将读取失败当作缺少产物。', 'Both Catalog and artifact list must load; a failed request is not treated as missing artifacts.')" height="340px" @chart-click="onHeatmapClick" />
       <WlChartCard :title="t('Backend Epoch 数', 'Backend epoch count')" :subtitle="t('当前 backendEpoch 索引 + 1', 'Current backendEpoch index + 1')" :option="barOption" :empty="!matrix.length" height="300px" unit="count" />
     </template>
     <template v-else>

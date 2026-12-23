@@ -52,4 +52,52 @@ mod tests {
         assert_eq!(targets[0].artifact_backend, EngineKind::Pulley);
         assert_eq!(targets[1].format, ArtifactFormat::Cwasm);
     }
+
+    #[test]
+    fn version_comparison_orders_alpha_beta_rc_and_stable() {
+        assert!(compare_wasmline_versions("1.0.0-alpha1", "1.0.0-beta1") < 0);
+        assert!(compare_wasmline_versions("1.0.0-beta2", "1.0.0-rc1") < 0);
+        assert!(compare_wasmline_versions("1.0.0-rc1", "1.0.0-rc2") < 0);
+        assert!(compare_wasmline_versions("1.0.0-rc1", "1.0.0") < 0);
+        assert_eq!(compare_wasmline_versions("1.0.0", "1.0.0"), 0);
+        assert!(compare_wasmline_versions("1.0.1", "1.0.0") > 0);
+    }
+
+    #[test]
+    fn resolve_selection_handles_half_open_range_boundaries_and_anchors() {
+        let catalog = AotCompatibilityCatalog {
+            schema_version: 1,
+            current_wasmline_version: "2.1.0".into(),
+            minimum_supported_wasmline_version: "1.0.0".into(),
+            ranges: vec![
+                AotReleaseRange {
+                    aot_generation: 1,
+                    from_wasmline_version: "1.0.0".into(),
+                    wasmtime_distribution_version: "d1".into(),
+                    changed_backends: vec![],
+                    profile_ids_by_backend: Default::default(),
+                },
+                AotReleaseRange {
+                    aot_generation: 2,
+                    from_wasmline_version: "2.0.0".into(),
+                    wasmtime_distribution_version: "d2".into(),
+                    changed_backends: vec![],
+                    profile_ids_by_backend: Default::default(),
+                },
+            ],
+        };
+        // Starting exactly at 2.0.0 must NOT include generation 1 (which ended before 2.0.0).
+        assert_eq!(resolve_selection(&catalog, &["2.0.0..2.1.0".into()]).unwrap(), vec![2]);
+        assert_eq!(resolve_selection(&catalog, &["1.5.0..2.0.0".into()]).unwrap(), vec![1, 2]);
+        assert_eq!(resolve_selection(&catalog, &["all".into()]).unwrap(), vec![1, 2]);
+        assert_eq!(resolve_selection(&catalog, &["earliest".into()]).unwrap(), vec![1]);
+        assert_eq!(resolve_selection(&catalog, &["latest:before=1".into()]).unwrap(), vec![1, 2]);
+    }
+
+    #[test]
+    fn targets_reject_ios_cranelift_and_duplicates() {
+        assert!(create_targets(&["aarch64-ios".into()]).is_err());
+        assert!(create_targets(&["armv7-android".into()]).is_err());
+        assert!(create_targets(&["x86_64-linux".into(), "x86_64-unknown-linux-gnu".into()]).is_err());
+    }
 }

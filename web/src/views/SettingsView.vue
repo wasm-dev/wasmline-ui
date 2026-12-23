@@ -5,14 +5,18 @@ import {
   WlPageHeader, WlPasswordInput, WlSelect, WlSkeleton, WlSlider, WlSwitch, WlTextTransition, WlVerticalTabs,
 } from '../components/ui'
 import AotGenerationSelector from '../components/AotGenerationSelector.vue'
+import AuditLogPanel from '../components/AuditLogPanel.vue'
 import CustomPaletteDialog from '../components/CustomPaletteDialog.vue'
 import MemoryCachePanel from '../components/MemoryCachePanel.vue'
 import MotionSettingsPanel from '../components/MotionSettingsPanel.vue'
+import ObservabilityPanel from '../components/ObservabilityPanel.vue'
 import ServiceControlPanel from '../components/ServiceControlPanel.vue'
+import WebhooksPanel from '../components/WebhooksPanel.vue'
 import { api } from '../api/services'
 import { joinErrorMessages } from '../api/client'
 import { useAsyncTask } from '../composables/useAsyncTask'
 import { useClipboard } from '../composables/useClipboard'
+import { useTabQuery } from '../composables/useTabQuery'
 import { useAboutStore } from '../stores/about'
 import {
   FONT_SIZE_MAX, FONT_SIZE_MIN, PRESETS, schemeFor, useThemeStore, type FontPresetId,
@@ -30,8 +34,17 @@ const theme = useThemeStore()
 const toast = useToastStore()
 const update = useUpdateStore()
 const copy = useClipboard()
-const activeTab = ref('appearance')
+const activeTab = useTabQuery('appearance', [
+  'appearance', 'motion', 'auth', 'defaults', 'service', 'webhooks', 'audit', 'observability', 'updates', 'storage',
+])
 const customDialogOpen = ref(false)
+const packageUpgradeCommand = computed(() => {
+  if (update.info?.packageManagerCommand) return update.info.packageManagerCommand
+  const path = update.info?.installPath || ''
+  if (path.includes('/Cellar/') || path.startsWith('/opt/homebrew/')) return 'brew upgrade wasmline-ui'
+  if (path.startsWith('/usr/bin/') || path.startsWith('/bin/')) return 'yay -Syu wasmline-ui-bin'
+  return ''
+})
 
 const settingsTask = useAsyncTask((signal) => api.settings.get(signal))
 const statusTask = useAsyncTask((signal) => api.status(signal))
@@ -58,6 +71,9 @@ const tabItems = computed(() => [
   { id: 'auth', label: t('API 认证', 'API auth'), icon: 'shield' },
   { id: 'defaults', label: t('构建预设', 'Build presets'), icon: 'build' },
   { id: 'service', label: t('服务与端口', 'Service & port'), icon: 'server' },
+  { id: 'webhooks', label: 'Webhooks', icon: 'globe' },
+  { id: 'audit', label: t('审计日志', 'Audit log'), icon: 'clock' },
+  { id: 'observability', label: t('日志与指标', 'Logs & metrics'), icon: 'chart' },
   { id: 'updates', label: t('软件更新', 'Updates'), icon: 'arrow-up' },
   { id: 'storage', label: t('内存与缓存', 'Memory & cache'), icon: 'database' },
 ])
@@ -436,10 +452,10 @@ onBeforeUnmount(() => {
         </dl>
 
         <div v-if="update.needsUserMigration && update.info" class="wl-info-box">
-          {{ t(`检测到当前通过系统包管理器安装在 ${update.info.installPath}，推荐直接使用包管理器升级以避免与 ~/.local/bin/wasmline-ui 双份冲突；如需立即体验新版本，也可在更新窗口中确认「强制在线更新」：`, `Detected a system package-manager installation at ${update.info.installPath}. Upgrading with your package manager is recommended to avoid duplicate binaries, or choose Force online update inside the update dialog:`) }}
-          <div class="wl-row" style="margin-top: 8px;">
-            <code class="wl-mono">yay -Syu wasmline-ui-bin</code>
-            <WlButton variant="outlined" size="sm" icon="copy" @click="copy('yay -Syu wasmline-ui-bin', t('包管理器升级命令', 'Package upgrade command'))">{{ t('复制命令', 'Copy command') }}</WlButton>
+          {{ t(`检测到当前通过系统包管理器安装在 ${update.info.installPath}，推荐直接使用系统包管理器升级以避免与 ~/.local/bin/wasmline-ui 双份冲突；如需立即体验新版本，也可在更新窗口中确认「强制在线更新」：`, `Detected a system package-manager installation at ${update.info.installPath}. Upgrading with your package manager is recommended to avoid duplicate binaries, or choose Force online update inside the update dialog:`) }}
+          <div v-if="packageUpgradeCommand" class="wl-row" style="margin-top: 8px;">
+            <code class="wl-mono">{{ packageUpgradeCommand }}</code>
+            <WlButton variant="outlined" size="sm" icon="copy" @click="copy(packageUpgradeCommand, t('包管理器升级命令', 'Package upgrade command'))">{{ t('复制命令', 'Copy command') }}</WlButton>
           </div>
         </div>
 
@@ -455,6 +471,17 @@ onBeforeUnmount(() => {
         </div>
       </section>
       <WlEmptyState v-else-if="!loading" compact icon="arrow-up" :title="t('没有读取到更新信息', 'No update information loaded')" :description="t('检查服务是否在线以及 API token，然后刷新。', 'Check whether the service is online and the API token, then refresh.')" />
+    </template>
+
+    <!-- Webhooks, Audit Log, Observability -->
+    <template v-else-if="activeTab === 'webhooks'">
+      <WebhooksPanel />
+    </template>
+    <template v-else-if="activeTab === 'audit'">
+      <AuditLogPanel />
+    </template>
+    <template v-else-if="activeTab === 'observability'">
+      <ObservabilityPanel />
     </template>
 
     <!-- 7. Memory, Cache & Storage Paths -->

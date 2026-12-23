@@ -7,7 +7,7 @@ import { useAsyncTask } from '../composables/useAsyncTask'
 import { clearCachedAnalysis, getCachedAnalysis } from '../stores/analysisCache'
 import { useConfirmStore } from '../stores/confirm'
 import { useToastStore } from '../stores/toast'
-import { formatBytes } from '../utils/format'
+import { formatBytes, triggerDownload } from '../utils/format'
 import { STORAGE_KEYS } from '../utils/storage'
 import { t } from '../i18n'
 
@@ -18,11 +18,47 @@ const toast = useToastStore()
 
 const storageTask = useAsyncTask((signal) => api.maintenance.storage(signal))
 const cleanupTask = useAsyncTask((signal, targets: CleanupTarget[]) => api.maintenance.cleanup(targets, signal))
+const backupTask = useAsyncTask((signal) => api.maintenance.backup(signal))
+const restoreTask = useAsyncTask((signal, payload: Record<string, unknown>) => api.maintenance.restore(payload, signal))
+const restoreInputRef = ref<HTMLInputElement | null>(null)
 const browserCacheVersion = ref(0)
 
 const storage = computed<StorageOverview | null>(() => storageTask.data.value)
-const busy = computed(() => cleanupTask.pending.value)
-const error = computed(() => storageTask.error.value || cleanupTask.error.value)
+const busy = computed(() => cleanupTask.pending.value || backupTask.pending.value || restoreTask.pending.value)
+const error = computed(() => [storageTask.error.value, cleanupTask.error.value, backupTask.error.value, restoreTask.error.value].filter(Boolean).join('\n'))
+
+async function exportBackup() {
+  if (backupTask.pending.value) return
+  const res = await backupTask.run()
+  if (!res.ok) return
+  const blob = new Blob([JSON.stringify(res.value, null, 2)], { type: 'application/json' })
+  const stamp = new Date().toISOString().slice(0, 10)
+  triggerDownload(blob, `wasmline-ui-backup-${stamp}.json`)
+  toast.show(t('已导出配置备份 JSON', 'Configuration backup exported'), { variant: 'success' })
+}
+
+async function onRestoreFile(event: Event) {
+  const input = event.target as HTMLInputElement
+  const file = input.files?.[0]
+  input.value = ''
+  if (!file) return
+  try {
+    const parsed = JSON.parse(await file.text()) as Record<string, unknown>
+    const res = await restoreTask.run(parsed)
+    if (res.ok) {
+      toast.show(
+        t(
+          `恢复完成：${res.value.restoredPresets} 个预设、${res.value.restoredKeys} 个可信公钥`,
+          `Restored ${res.value.restoredPresets} preset(s) and ${res.value.restoredKeys} trusted key(s)`,
+        ),
+        { variant: 'success' },
+      )
+      await load()
+    }
+  } catch {
+    toast.show(t('备份文件不是有效的 JSON', 'Backup file is not valid JSON'), { variant: 'error' })
+  }
+}
 
 const browserMemoryInfo = computed(() => {
   void browserCacheVersion.value
@@ -88,7 +124,19 @@ async function clearBrowserUiPrefs() {
     confirmText: t('确认清理', 'Clear'),
     onConfirm: () => {
       try {
-        const keep = new Set<string>([STORAGE_KEYS.token, STORAGE_KEYS.palette, STORAGE_KEYS.tone, STORAGE_KEYS.customSeeds, STORAGE_KEYS.locale])
+        const keep = new Set<string>([
+          STORAGE_KEYS.token,
+          STORAGE_KEYS.palette,
+          STORAGE_KEYS.tone,
+          STORAGE_KEYS.customSeeds,
+          STORAGE_KEYS.fontPreset,
+          STORAGE_KEYS.customFont,
+          STORAGE_KEYS.fontSize,
+          STORAGE_KEYS.locale,
+          STORAGE_KEYS.motion,
+          STORAGE_KEYS.autoCheckUpdates,
+          STORAGE_KEYS.updateCheckInterval,
+        ])
         const toRemove: string[] = []
         for (let i = 0; i < localStorage.length; i++) {
           const key = localStorage.key(i)
@@ -213,6 +261,27 @@ onMounted(load)
         <div class="wl-cleanup-item">
           <div class="wl-cleanup-meta">
             <div class="wl-row">
+              <strong class="wl-cleanup-title">{{ t('无引用孤立产物 (Orphan Artifacts)', 'Unreferenced orphan artifacts') }}</strong>
+              <WlBadge :variant="(storage.database.orphanArtifactCount || 0) > 0 ? 'warning' : 'neutral'">
+                {{ storage.database.orphanArtifactCount || 0 }} {{ t('件', 'items') }} · {{ formatBytes(storage.database.orphanArtifactBytes || 0) }}
+              </WlBadge>
+            </div>
+            <span class="wl-section-sub">{{ t('仅清理不被任何构建记录或已签名 manifest.wlm 引用的孤立产物文件。', 'Removes only content-store artifacts that are no longer referenced by any build record or signed manifest.wlm.') }}</span>
+          </div>
+          <WlButton
+            variant="outlined"
+            size="sm"
+            icon="eraser"
+            :disabled="busy || !(storage.database.orphanArtifactCount || 0) || storage.process.activeJobs > 0"
+            @click="runServerCleanup(['orphanArtifacts'], t('清理孤立产物', 'Prune orphan artifacts'), t('将永久删除未被任何构建任务或签名包引用的产物文件，已被引用的产物不会受影响。', 'Permanently removes artifacts unreferenced by any job or signed package. Referenced artifacts remain untouched.'), true)"
+          >
+            {{ t('清理孤立产物', 'Prune orphans') }}
+          </WlButton>
+        </div>
+
+        <div class="wl-cleanup-item">
+          <div class="wl-cleanup-meta">
+            <div class="wl-row">
               <strong class="wl-cleanup-title">{{ t('编译器工具链缓存', 'Compiler toolchain cache') }}</strong>
               <WlBadge variant="warning">{{ formatBytes(storage.directories.compilerCacheBytes) }}</WlBadge>
             </div>
@@ -282,6 +351,24 @@ onMounted(load)
         <WlButton variant="outlined" size="sm" icon="eraser" @click="clearBrowserUiPrefs">
           {{ t('清理界面缓存', 'Clear UI cache') }}
         </WlButton>
+      </div>
+      <div class="wl-cleanup-item">
+        <div class="wl-cleanup-meta">
+          <div class="wl-row">
+            <strong class="wl-cleanup-title">{{ t('配置备份与恢复 (JSON)', 'Configuration backup & restore (JSON)') }}</strong>
+            <WlBadge variant="neutral">{{ t('设置 · 预设 · 可信公钥', 'Settings · Presets · Trusted keys') }}</WlBadge>
+          </div>
+          <span class="wl-section-sub">{{ t('导出或导入服务端 UI 设置、构建预设与可信公钥（不含私钥或 Webhook 密钥）。', 'Export or import server UI settings, build presets, and trusted public keys (never includes private keys or webhook secrets).') }}</span>
+        </div>
+        <div class="wl-btn-row-tight">
+          <WlButton variant="outlined" size="sm" icon="download" :loading="backupTask.pending.value" @click="exportBackup">
+            {{ t('导出备份', 'Export backup') }}
+          </WlButton>
+          <WlButton variant="tonal" size="sm" icon="upload" :loading="restoreTask.pending.value" @click="restoreInputRef?.click()">
+            {{ t('导入恢复', 'Import restore') }}
+          </WlButton>
+          <input ref="restoreInputRef" type="file" accept=".json,application/json" style="display: none" @change="onRestoreFile" />
+        </div>
       </div>
     </div>
   </section>

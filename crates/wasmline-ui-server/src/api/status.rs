@@ -4,9 +4,9 @@ use axum::{extract::State, Json};
 use serde_json::{json, Value};
 use wasmline_ui_core::aot::profile_matrix;
 
+use super::error::ApiResult;
 use crate::compiler_cache::is_installed;
 use crate::state::AppState;
-use super::error::ApiResult;
 
 pub async fn health(State(state): State<AppState>) -> Json<Value> {
     Json(json!({
@@ -34,8 +34,17 @@ pub async fn status(State(state): State<AppState>) -> ApiResult<Json<Value>> {
         .map(|asset| asset.archive_sha256.clone())
         .collect::<BTreeSet<_>>()
         .len();
-    let cache_bytes = crate::storage::directory_size(&state.config.cache_dir);
-    let artifact_bytes_on_disk = crate::storage::directory_size(&state.config.artifacts_dir);
+    let cache_dir = state.config.cache_dir.clone();
+    let artifacts_dir = state.config.artifacts_dir.clone();
+    let (cache_bytes, artifact_bytes_on_disk) = tokio::task::spawn_blocking(move || {
+        (
+            crate::storage::directory_size(&cache_dir),
+            crate::storage::directory_size(&artifacts_dir),
+        )
+    })
+    .await
+    .unwrap_or((0, 0));
+    let trusted_key_count = crate::wlm::collect_trusted_keys(&state, &[]).await.len();
     Ok(Json(json!({
         "name": "wasmline-ui",
         "version": env!("CARGO_PKG_VERSION"),
@@ -46,7 +55,7 @@ pub async fn status(State(state): State<AppState>) -> ApiResult<Json<Value>> {
         "buildHost": state.config.build_host,
         "authEnabled": state.config.auth_token.is_some(),
         "signingConfigured": state.config.signing_key.is_some(),
-        "trustedKeyCount": state.config.trusted_public_keys.len(),
+        "trustedKeyCount": trusted_key_count,
         "catalog": {
             "currentWasmlineVersion": state.catalog.current_wasmline_version,
             "minimumSupportedWasmlineVersion": state.catalog.minimum_supported_wasmline_version,

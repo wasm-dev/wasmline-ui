@@ -32,6 +32,7 @@ pub struct UpdateCheckResult {
     pub install_path: String,
     pub can_self_replace: bool,
     pub managed_by_package_manager: bool,
+    pub package_manager_command: Option<String>,
     pub suggested_user_path: Option<String>,
 }
 
@@ -86,6 +87,9 @@ pub fn current_target() -> Result<(&'static str, &'static str)> {
     #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
     return Ok(("x86_64-unknown-linux-gnu", "tar.gz"));
 
+    #[cfg(all(target_os = "linux", target_arch = "aarch64"))]
+    return Ok(("aarch64-unknown-linux-gnu", "tar.gz"));
+
     #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
     return Ok(("aarch64-apple-darwin", "tar.gz"));
 
@@ -97,6 +101,7 @@ pub fn current_target() -> Result<(&'static str, &'static str)> {
 
     #[cfg(not(any(
         all(target_os = "linux", target_arch = "x86_64"),
+        all(target_os = "linux", target_arch = "aarch64"),
         all(target_os = "macos", target_arch = "aarch64"),
         all(target_os = "macos", target_arch = "x86_64"),
         all(target_os = "windows", target_arch = "x86_64"),
@@ -337,6 +342,11 @@ pub async fn check_latest(
         .map(is_dir_writable)
         .unwrap_or(false);
     let managed_by_package_manager = is_system_managed_path(&install_path);
+    let package_manager_command = if managed_by_package_manager {
+        detect_package_manager_upgrade_command(&install_path)
+    } else {
+        None
+    };
     let suggested_user_path = user_install_path().map(|path| path.to_string_lossy().to_string());
 
     Ok(UpdateCheckResult {
@@ -355,8 +365,20 @@ pub async fn check_latest(
         install_path: install_path.to_string_lossy().to_string(),
         can_self_replace,
         managed_by_package_manager,
+        package_manager_command,
         suggested_user_path,
     })
+}
+
+fn detect_package_manager_upgrade_command(install_path: &Path) -> Option<String> {
+    let text = install_path.to_string_lossy();
+    if text.contains("/Cellar/") || text.starts_with("/opt/homebrew/") {
+        return Some("brew upgrade wasmline-ui".into());
+    }
+    if Path::new("/etc/arch-release").exists() {
+        return Some("yay -Syu wasmline-ui-bin".into());
+    }
+    None
 }
 
 fn extract_binary_from_archive(archive_path: &Path, ext: &str, dest_binary: &Path) -> Result<()> {
@@ -481,6 +503,7 @@ pub async fn download_and_install(
     .await
 }
 
+#[allow(clippy::too_many_arguments)]
 pub async fn download_and_install_with_progress(
     http: &reqwest::Client,
     github_token: Option<&str>,
@@ -560,63 +583,95 @@ pub async fn download_and_install_with_progress(
     }
 
     let total_bytes = download_response.content_length().or(info.asset_size);
-    let mut archive_bytes = Vec::with_capacity(total_bytes.unwrap_or(0).min(64 * 1024 * 1024) as usize);
+    let work_id = uuid::Uuid::new_v4();
+    let temp_archive = std::env::temp_dir().join(format!("wasmline-ui-update-{work_id}.{ext}"));
+    let mut temp_file = tokio::fs::File::create(&temp_archive)
+        .await
+        .with_context(|| format!("failed to create temp archive {}", temp_archive.display()))?;
+    let mut hasher = Sha256::new();
+    let mut downloaded_total: u64 = 0;
     let mut stream = download_response.bytes_stream();
     let started_dl = std::time::Instant::now();
     let mut last_tick = started_dl;
     let mut bytes_since_tick: u64 = 0;
     let mut smoothed_speed: f64 = 0.0;
 
-    while let Some(chunk) = stream.next().await {
-        if cancel_flag
-            .as_ref()
-            .map(|flag| flag.load(Ordering::SeqCst))
-            .unwrap_or(false)
-        {
-            bail!("update download cancelled by user");
-        }
-        let chunk = chunk.context("failed while streaming release archive")?;
-        archive_bytes.extend_from_slice(&chunk);
-        bytes_since_tick += chunk.len() as u64;
+    let stream_outcome: Result<()> = async {
+        use tokio::io::AsyncWriteExt;
+        while let Some(chunk) = stream.next().await {
+            if cancel_flag
+                .as_ref()
+                .map(|flag| flag.load(Ordering::SeqCst))
+                .unwrap_or(false)
+            {
+                bail!("update download cancelled by user");
+            }
+            let chunk = chunk.context("failed while streaming release archive")?;
+            hasher.update(&chunk);
+            temp_file
+                .write_all(&chunk)
+                .await
+                .context("failed writing release archive chunk")?;
+            downloaded_total = downloaded_total.saturating_add(chunk.len() as u64);
+            bytes_since_tick += chunk.len() as u64;
 
-        let now = std::time::Instant::now();
-        let dt = now.duration_since(last_tick).as_secs_f64();
-        if dt >= 0.12 || total_bytes.map(|total| archive_bytes.len() as u64 >= total).unwrap_or(false) {
-            let instant_speed = if dt > 0.001 { bytes_since_tick as f64 / dt } else { 0.0 };
-            smoothed_speed = if smoothed_speed <= 0.0 {
-                instant_speed
-            } else {
-                smoothed_speed * 0.65 + instant_speed * 0.35
-            };
-            last_tick = now;
-            bytes_since_tick = 0;
-            if let Some(slot) = &progress_slot {
-                let downloaded = archive_bytes.len() as u64;
-                let pct = total_bytes.filter(|&t| t > 0).map(|t| ((downloaded as f64 / t as f64) * 100.0).min(100.0));
-                let mut guard = slot.lock().await;
-                guard.downloaded_bytes = downloaded;
-                guard.total_bytes = total_bytes;
-                guard.speed_bytes_per_sec = smoothed_speed.round().max(0.0) as u64;
-                guard.percent = pct;
+            let now = std::time::Instant::now();
+            let dt = now.duration_since(last_tick).as_secs_f64();
+            if dt >= 0.12
+                || total_bytes
+                    .map(|total| downloaded_total >= total)
+                    .unwrap_or(false)
+            {
+                let instant_speed = if dt > 0.001 {
+                    bytes_since_tick as f64 / dt
+                } else {
+                    0.0
+                };
+                smoothed_speed = if smoothed_speed <= 0.0 {
+                    instant_speed
+                } else {
+                    smoothed_speed * 0.65 + instant_speed * 0.35
+                };
+                last_tick = now;
+                bytes_since_tick = 0;
+                if let Some(slot) = &progress_slot {
+                    let pct = total_bytes
+                        .filter(|&t| t > 0)
+                        .map(|t| ((downloaded_total as f64 / t as f64) * 100.0).min(100.0));
+                    let mut guard = slot.lock().await;
+                    guard.downloaded_bytes = downloaded_total;
+                    guard.total_bytes = total_bytes;
+                    guard.speed_bytes_per_sec = smoothed_speed.round().max(0.0) as u64;
+                    guard.percent = pct;
+                }
             }
         }
+        temp_file.flush().await?;
+        Ok(())
+    }
+    .await;
+    drop(temp_file);
+    if let Err(err) = stream_outcome {
+        let _ = std::fs::remove_file(&temp_archive);
+        return Err(err);
     }
 
-    if archive_bytes.is_empty() {
+    if downloaded_total == 0 {
+        let _ = std::fs::remove_file(&temp_archive);
         bail!("downloaded release archive is empty");
     }
 
     if let Some(slot) = &progress_slot {
         let mut guard = slot.lock().await;
         guard.status = "verifying".into();
-        guard.downloaded_bytes = archive_bytes.len() as u64;
-        guard.total_bytes = total_bytes.or(Some(archive_bytes.len() as u64));
+        guard.downloaded_bytes = downloaded_total;
+        guard.total_bytes = total_bytes.or(Some(downloaded_total));
         guard.percent = Some(100.0);
         guard.speed_bytes_per_sec = 0;
         guard.message = "Verifying SHA-256 checksum…".into();
     }
 
-    let actual_sha256 = hex::encode(Sha256::digest(&archive_bytes));
+    let actual_sha256 = hex::encode(hasher.finalize());
     let mut checksum_verified = false;
     if let Some(checksum_url) = &info.checksum_url {
         let checksum_resp = http
@@ -625,15 +680,19 @@ pub async fn download_and_install_with_progress(
             .await
             .with_context(|| format!("failed to download checksum file {checksum_url}"))?;
         if !checksum_resp.status().is_success() {
+            let _ = std::fs::remove_file(&temp_archive);
             bail!(
                 "failed to fetch checksum asset ({checksum_url}): HTTP {}",
                 checksum_resp.status()
             );
         }
         let checksum_text = checksum_resp.text().await.unwrap_or_default();
-        let expected = parse_sha256_file(&checksum_text, &info.asset_name)
-            .ok_or_else(|| anyhow!("could not parse SHA-256 checksum for {}", info.asset_name))?;
+        let expected = parse_sha256_file(&checksum_text, &info.asset_name).ok_or_else(|| {
+            let _ = std::fs::remove_file(&temp_archive);
+            anyhow!("could not parse SHA-256 checksum for {}", info.asset_name)
+        })?;
         if actual_sha256 != expected {
+            let _ = std::fs::remove_file(&temp_archive);
             bail!(
                 "SHA-256 mismatch for {}: expected {expected}, got {actual_sha256}",
                 info.asset_name
@@ -647,6 +706,7 @@ pub async fn download_and_install_with_progress(
         .map(|flag| flag.load(Ordering::SeqCst))
         .unwrap_or(false)
     {
+        let _ = std::fs::remove_file(&temp_archive);
         bail!("update download cancelled by user");
     }
 
@@ -656,15 +716,12 @@ pub async fn download_and_install_with_progress(
         guard.message = format!("Installing to {}…", target_path.display());
     }
 
-    let work_id = uuid::Uuid::new_v4();
-    let temp_archive = std::env::temp_dir().join(format!("wasmline-ui-update-{work_id}.{ext}"));
     let staged_binary = parent_dir.join(format!(
         ".wasmline-ui.new-{work_id}{}",
         if cfg!(windows) { ".exe" } else { "" }
     ));
 
     let install_outcome = (|| -> Result<()> {
-        std::fs::write(&temp_archive, &archive_bytes)?;
         extract_binary_from_archive(&temp_archive, ext, &staged_binary)?;
         set_executable_permissions(&staged_binary)?;
         let _version_output = verify_staged_binary(&staged_binary)?;

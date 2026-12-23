@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch, watchEffect } from 'vue'
 import { RouterLink, RouterView, useRoute } from 'vue-router'
-import { WlConfirmDialog, WlIcon, WlSidebar, WlTextTransition, WlToast } from './components/ui'
+import { WlCommandPalette, WlConfirmDialog, WlIcon, WlSidebar, WlTextTransition, WlToast } from './components/ui'
 import AboutDialog from './components/AboutDialog.vue'
+import GlobalDropOverlay from './components/GlobalDropOverlay.vue'
 import ThemeControls from './components/ThemeControls.vue'
 import UpdateDialog from './components/UpdateDialog.vue'
 import WlTooltipLayer from './components/WlTooltipLayer.vue'
@@ -19,6 +20,7 @@ useMotionStore()
 
 const groups = computed(() => navigationGroups())
 const showBottomFade = ref(false)
+const commandPaletteOpen = ref(false)
 let scrollRaf = 0
 
 function syncScrollEdges() {
@@ -111,7 +113,7 @@ onBeforeUnmount(() => {
               <span class="wl-breadcrumb-current"><WlTextTransition :text="breadcrumb.title" /></span>
             </nav>
           </div>
-          <ThemeControls />
+          <ThemeControls @open-command-palette="commandPaletteOpen = true" />
         </div>
       </header>
       <main id="wl-main-content" class="wl-page" tabindex="-1">
@@ -123,6 +125,8 @@ onBeforeUnmount(() => {
       </main>
       <div class="wl-scroll-fade-bottom" :class="{ 'is-visible': showBottomFade }" aria-hidden="true"></div>
     </div>
+    <WlCommandPalette v-model="commandPaletteOpen" />
+    <GlobalDropOverlay />
     <WlToast /><WlConfirmDialog /><UpdateDialog /><AboutDialog /><WlTooltipLayer />
   </div>
 </template>

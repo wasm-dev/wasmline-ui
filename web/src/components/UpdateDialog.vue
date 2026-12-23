@@ -22,7 +22,13 @@ interface NotesBlock {
 const update = useUpdateStore()
 const confirm = useConfirmStore()
 const copy = useClipboard()
-const aurUpgradeCommand = 'yay -Syu wasmline-ui-bin'
+const aurUpgradeCommand = computed(() => {
+  if (update.info?.packageManagerCommand) return update.info.packageManagerCommand
+  const path = update.info?.installPath || ''
+  if (path.includes('/Cellar/') || path.startsWith('/opt/homebrew/')) return 'brew upgrade wasmline-ui'
+  if (path.startsWith('/usr/bin/') || path.startsWith('/bin/')) return 'yay -Syu wasmline-ui-bin'
+  return ''
+})
 const tabStageRef = ref<HTMLElement | null>(null)
 const tabTransitionName = ref<'wl-htab-next' | 'wl-htab-prev'>('wl-htab-next')
 
@@ -351,7 +357,7 @@ async function triggerUpdate() {
               `Detected a system package-manager installation at ${update.info.installPath}. Upgrading via your package manager is recommended to avoid duplicate binaries, or use Force online update below to install into ${update.info.suggestedUserPath}:`,
             )
           }}
-          <div class="wl-row" style="margin-top: 8px;">
+          <div v-if="aurUpgradeCommand" class="wl-row" style="margin-top: 8px;">
             <code class="wl-mono">{{ aurUpgradeCommand }}</code>
             <WlButton variant="outlined" size="sm" icon="copy" @click="copy(aurUpgradeCommand, t('包管理器升级命令', 'Package upgrade command'))">{{ t('复制升级命令', 'Copy command') }}</WlButton>
           </div>

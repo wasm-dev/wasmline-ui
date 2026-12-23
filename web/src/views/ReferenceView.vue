@@ -18,6 +18,9 @@ const compactIndex = computed(() => narrow.value || indexCollapsed.value)
 function scrollComponent(name: string) { document.getElementById(name)?.scrollIntoView({ block: 'start' }) }
 const text = ref('very-long-component-example-name-for-wasmline-reference.wasm')
 const number = ref(2)
+const sliderValue = ref(15)
+const transitionSample = ref('Wasmline AOT · 1.0')
+const paletteDemoOpen = ref(false)
 const checked = ref(true)
 const selection = ref(['pulley64'])
 const selected = ref('pulley64')
@@ -42,7 +45,7 @@ function ask() { void confirm({ title: t('固定确认示例', 'Fixed confirm ex
 </script>
 
 <template>
-  <UI.WlPageHeader eyebrow="Design Reference" :title="t('共享组件参考', 'Shared Component Reference')" :description="t('全部 26 个共享组件。以下全部为固定示例，不读取或修改业务数据。', 'All 26 shared components. Everything below is a fixed example; no business data is read or modified.')" />
+  <UI.WlPageHeader eyebrow="Design Reference" :title="t('共享组件参考', 'Shared Component Reference')" :description="t(`全部 ${entries.length} 个共享组件。以下全部为固定示例，不读取或修改业务数据。`, `All ${entries.length} shared components. Everything below is a fixed example; no business data is read or modified.`)" />
   <div class="wl-info-box">{{ t('设计值来自 web/src/design/，组件来自 web/src/components/ui/。Hover、pressed 与 focus 用实际鼠标/键盘触发；未实现的业务能力不在此模拟。', 'Design values come from web/src/design/ and components from web/src/components/ui/. Hover, pressed, and focus are triggered with real mouse/keyboard input; unimplemented business capabilities are not simulated here.') }}</div>
   <pre id="wl-reference-meta" hidden>{{ metadata }}</pre>
   <div class="wl-reference-layout" :class="{ 'is-collapsed': compactIndex }">
@@ -61,6 +64,9 @@ function ask() { void confirm({ title: t('固定确认示例', 'Fixed confirm ex
       <div v-else-if="entry.name === 'WlCheckCard'" class="wl-row"><UI.WlCheckCard :checked="checked" :label="t('Pulley 示例', 'Pulley example')" :description="t('可选择目标示例', 'Selectable target example')" @toggle="checked = !checked" /><UI.WlCheckCard :checked="false" :label="t('禁用示例', 'Disabled example')" disabled /></div>
       <UI.WlCheckGroup v-else-if="entry.name === 'WlCheckGroup'" v-model="selection" :options="options" :aria-label="t('目标选择示例', 'Target selection example')" />
       <div v-else-if="entry.name === 'WlSwitch'" class="wl-row"><UI.WlSwitch v-model="checked" :label="t('开关示例', 'Switch example')" :description="t('只改变此处的示例状态', 'Only changes the example state here')" /><UI.WlSwitch :model-value="false" disabled :label="t('禁用开关', 'Disabled switch')" /></div>
+      <div v-else-if="entry.name === 'WlSlider'" class="wl-stack"><UI.WlSlider v-model="sliderValue" :min="13" :max="18" :step="1" :aria-label="t('滑块示例', 'Slider example')" /></div>
+      <div v-else-if="entry.name === 'WlTextTransition'" class="wl-row"><UI.WlButton variant="tonal" size="sm" @click="transitionSample = transitionSample.endsWith('1.0') ? 'Wasmline AOT · 2.0' : 'Wasmline AOT · 1.0'">{{ t('切换文字', 'Toggle text') }}</UI.WlButton><UI.WlTextTransition :text="transitionSample" /></div>
+      <div v-else-if="entry.name === 'WlCommandPalette'" class="wl-row"><UI.WlButton variant="tonal" icon="search" @click="paletteDemoOpen = true">{{ t('打开命令面板 (Ctrl+K)', 'Open command palette (Ctrl+K)') }}</UI.WlButton><UI.WlCommandPalette v-model="paletteDemoOpen" /></div>
       <div v-else-if="entry.name === 'WlFileDropzone'" class="wl-grid-2"><UI.WlFileDropzone v-model="file" accept=".wasm" :max-bytes="1024 * 1024" :title="t('选择示例 Wasm', 'Select example Wasm')" :hint="t('仅保留在浏览器示例中，不上传', 'Kept only in the browser example; not uploaded')" @reject="toast.show" /><UI.WlFileDropzone :model-value="sampleFile" accept=".wasm" :title="t('已选择示例', 'Example selected')" disabled /><UI.WlFileDropzone :model-value="null" :error="t('固定格式错误示例', 'Fixed format error example')" :title="t('错误状态示例', 'Error state example')" /></div>
       <div v-else-if="entry.name === 'WlSidebar'" class="wl-reference-sidebar"><UI.WlButton variant="tonal" size="sm" @click="sidebarCollapsed = !sidebarCollapsed">{{ t('切换展开 / 折叠示例', 'Toggle expanded / collapsed example') }}</UI.WlButton><UI.WlSidebar :groups="groups" :collapsed="sidebarCollapsed" :mobile-open="false" @toggle-collapse="sidebarCollapsed = !sidebarCollapsed" /><p class="wl-section-sub">{{ t('此处为桌面侧栏示例。窄屏使用应用自身的左侧导航抽屉。', 'This is a desktop sidebar example. Narrow screens use the application’s own left navigation drawer.') }}</p></div>
       <UI.WlVerticalTabs v-else-if="entry.name === 'WlVerticalTabs'" v-model="tabs" :items="tabItems" :aria-label="t('左侧页签示例', 'Left tabs example')"><div class="wl-panel">{{ t('当前固定示例视图：', 'Current fixed example view: ') }}{{ tabs }}{{ t('。使用上下方向键、Home 和 End 切换。', '. Use the up/down arrow keys, Home, and End to switch.') }}</div></UI.WlVerticalTabs>

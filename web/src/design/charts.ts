@@ -109,8 +109,12 @@ export function chartTokens(): ChartTokens {
   // Fixed identity slots, independent of the current theme or series rank.
   // Light slots with < 3:1 contrast are accompanied by the card's data table.
   const palette = curated.map((fallback, index) => cssVar(`--wl-chart-series-${index + 1}`, fallback))
+  const font = cssVar(
+    '--wl-font',
+    '"ChillRound", ui-rounded, system-ui, -apple-system, "PingFang SC", "Noto Sans SC", sans-serif',
+  )
   return {
-    font: '"ChillRound", ui-rounded, system-ui, -apple-system, "PingFang SC", "Noto Sans SC", sans-serif',
+    font,
     primary,
     tertiary,
     secondary,

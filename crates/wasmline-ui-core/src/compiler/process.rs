@@ -94,17 +94,5 @@ pub fn compile(
 }
 
 pub fn detect_build_host() -> String {
-    let arch = match std::env::consts::ARCH {
-        "x86_64" => "x86_64",
-        "aarch64" => "aarch64",
-        other => other,
-    };
-    let os = match std::env::consts::OS {
-        "macos" => "macos",
-        "windows" => "windows",
-        "android" => "android",
-        "ios" => "ios",
-        other => other,
-    };
-    format!("{arch}-{os}")
+    format!("{}-{}", std::env::consts::ARCH, std::env::consts::OS)
 }

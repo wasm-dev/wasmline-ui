@@ -2,106 +2,46 @@
 
 ## Process model
 
-`wasmline-ui` is one Rust binary serving embedded Vue assets and the HTTP API on one port. It is an AOT build/analysis service, not a Wasm guest-instance execution platform.
+`wasmline-ui` is one Rust binary serving embedded Vue assets and the HTTP API on one port (default `127.0.0.1:3475` with automatic occupied-port fallback), plus headless CLI subcommands for local and CI scripting.
 
 ```text
 browser / CLI / Gradle
-        │ HTTP + text SSE
+        │ HTTP (gzip + security headers) + SSE (Last-Event-ID + done)
         ▼
-Axum router ── optional Bearer token authentication
-        ├── rust-embed: web/dist
-        ├── SQLite: jobs, artifacts, analyses, packages, settings
-        ├── Tokio build tasks behind a job semaphore
-        ├── blocking wasmtime compile subprocesses
-        ├── compiler cache and content-addressed artifact files
-        └── wasmparser / canonical Protobuf / Ed25519 services
+Axum router ── constant-time Bearer token authentication
+        ├── rust-embed: web/dist (tree-shaken lazy ECharts)
+        ├── SQLite (WAL + busy_timeout + indexes):
+        │     jobs, job_logs, artifacts, analyses, packages, settings,
+        │     build_presets, trusted_keys, webhooks, webhook_deliveries, audit_logs
+        ├── Tokio build tasks behind a job semaphore + cancellable/timed-out subprocesses
+        ├── AOT artifact reuse cache + singleflight streaming compiler cache
+        ├── Outbound HMAC-SHA256 webhook dispatcher + audit logger + Prometheus metrics
+        └── wasmparser (preflight + call graph + disasm + diff) / canonical Protobuf / Ed25519
 ```
 
-Job submission persists an input/queued row and directly starts a Tokio task. This is not a database-polling or startup-recovered queue. Authentication protects every registered API except `/api/health`, including reads, downloads and SSE.
+Authentication protects every registered API except `/api/health`, including reads, downloads, metrics, and SSE. At startup, any orphaned `queued`/`running` rows from a prior unclean crash are marked `failed` (`interrupted by server restart`) so active-job counters and maintenance cleanups never deadlock.
 
 ## Rust responsibilities
 
-### Core
+### Core (`crates/wasmline-ui-core`)
 
-Existing `aot`, `compiler`, `manifest` and `wasm` entry points re-export their established public definitions:
+- `aot/{catalog,lock,profile,target}.rs`: semver (`alpha < beta < rc < stable`) & half-open range generation selection, locked compiler assets, canonical profile identity, and target policy.
+- `compiler/{options,process}.rs`: frozen `wasmline-aot-v1` configuration/arguments and executable verification/invocation.
+- `manifest/{canonical,codec,validation,signing}.rs`: ordering, canonical Protobuf encoding, validation, Ed25519 keypair/public-key helpers, and domain-separated signature operations.
+- `wasm/{model,analyze,names,size,preflight,disasm}.rs`: Core Module & Component Model parsing (with imported-function index offset, nested module scope accumulation, DataSection string extraction, direct operator feature & call-graph extraction), pre-flight AOT compatibility checks, `RawAbiMetadata` derivation, and on-demand function disassembly.
+- `diff.rs`: deterministic structural & size diffing for Wasm binaries.
 
-- `aot/{catalog,lock,profile,target}.rs`: version/generation selection, locked compiler assets, canonical profile identity and target policy.
-- `compiler/{options,process}.rs`: frozen configuration/arguments and executable verification/invocation.
-- `manifest/{canonical,codec,validation,signing}.rs`: ordering, canonical encoding, validation and signature operations.
-- `wasm/{model,analyze,names,size}.rs`: HTTP report models, parsing, name decoding and size aggregation.
+### Server (`crates/wasmline-ui-server`)
 
-Protobuf definitions and bundled catalog/lock resources remain unchanged.
+- `api.rs` & `api/`: single route inventory covering status, metrics (JSON & Prometheus), catalog/matrix/export, compilers, builds (single, batch, bundle, delete, cancel, retry, SSE logs), presets, artifacts (with referencing jobs/packages), Wasm analyses/history/disasm, 3-way diff (`wasm`, `builds`, `manifests`), manifests (inspect, dry-run preview, sign, delete, bundle), trusted keys & Ed25519 keygen, webhooks & deliveries, audit logs, service/daemon/logs, maintenance (storage, cleanup incl. `orphanArtifacts`, JSON backup/restore), changelog, and streaming self-update.
+- `db.rs` & `db/`: WAL-enabled SQLite connection, additive schema + secondary indexes, normalized `job_logs`, and domain query modules.
+- `build/`: `tokio::process::Command` cancellable/timed-out AOT compilation, verified `(inputSha256, normalizedTarget, profileId)` artifact cache reuse (opt-out via `forceRebuild`), and webhook/SSE termination notifications.
+- `compiler_cache.rs`: per-asset singleflight lock, shared-archive cancel resolution, streaming-to-disk SHA-256 hashing, host-scoped GitHub token auth, and optional download mirror support.
+- `webhooks.rs`: RFC 2104 HMAC-SHA256 (`X-Wasmline-Signature-256`) outbound event notifications with persisted delivery history.
+- `cli_ops.rs`: headless CLI commands (`analyze`, `inspect`, `diff`, `keygen`, `compilers`, `gc`).
 
-### Server
+## Frontend responsibilities (`web/`)
 
-- `api.rs`: registration of all 26 established route paths; `api/` owns functional handlers, authentication, application errors, multipart reads and downloads.
-- `db.rs` / `db/`: connection, unchanged schema creation, domain SQL and row projections.
-- `build.rs` / `build/`: request/record models, Protobuf conversion, execution and task lifecycle.
-- `storage.rs`: hashes, content paths, legacy lookup, complete-file publication and disk-size accounting.
-- `app.rs`, `assets.rs`, `daemon.rs`, `config.rs` / `config/cli.rs`: startup/stop, embedded SPA, platform service commands and CLI/runtime configuration.
-- `compiler_cache.rs` / `compiler_cache/archive.rs`: locked installation/verification and extraction.
-- `github.rs`, `wlm.rs` / `wlm/`: bounded integration, manifest inspection and build-record signing.
-
-Application errors retain `{error}` and established status categories. HTTP 500 responses hide internal details; tracing retains diagnostic context. Axum extractor rejections retain their established text/status behavior.
-
-## Storage layout
-
-```text
-$WASMLINE_HOME/                        default ~/.wasmline
-├── toolchains/wasmtime/compiler-assets/sha256/{2}/{archiveSha}/{buildHost}/
-└── ui/
-    ├── wasmline-ui.sqlite
-    ├── jobs/{jobId}/input.wasm
-    ├── artifacts/sha256/{2}/{sha256}.{cwasm|pwasm|wasm}
-    └── packages/{sha256}.wlm
-```
-
-Artifacts remain one shared row/file per digest. The existing upsert retains the first source job; deleting an artifact does not delete jobs. Artifact analysis reads the original input Wasm or its cached report, not compiled AOT bytes. Settings PUT stores arbitrary JSON at `settings['ui']`; it does not change the running `Config`.
-
-## Build lifecycle
-
-1. `POST /api/builds` reads multipart `file` and optional JSON-text `request`, validates the header/limit, persists input and a queued row.
-2. A directly spawned task waits for the global semaphore and resolves bundled generations/profiles.
-3. Compiler assets are verified by locked archive size/hash, executable hash/version and `compile --help` capability.
-4. Target/profile units run frozen compiler arguments with per-job parallelism.
-5. Outputs are hashed, stored and recorded in schema-version-1 build JSON.
-6. `/api/wlm/sign` builds a canonical manifest from the record, signs with a server-only key and publishes a package through a temporary-file rename.
-
-Queued cancellation is persisted immediately. Terminal states cannot be overwritten by later completion, cancellation takes precedence over success, and completed flags are removed. Graceful stop requests cooperative cancellation for live process-owned jobs; historical unowned rows are not rewritten.
-
-SSE responses own their receiver and preserve persisted replay, `event: log` text, matching live events and keepalive. There are no WebSocket routes or event-ID replay cursors.
-
-## Compatibility contract
-
-- Profile ID hashes the same seven ordered fields and `wasmline.aot-compatibility-profile\0` domain.
-- Matching uses the complete profile ID only.
-- Published ranges are append-only; UI does not mutate generations/profiles.
-- Frozen compilation arguments, canonical Protobuf tags/order/zero encoding and signing domains are preserved.
-- Compiler asset and provenance JSON names are tested against actual immutable-resource/stored-record bytes. Displayed spelling differences must not be assumed to represent distinct wire keys.
-- SQLite schema and existing record JSON remain compatible; no migration rewrites stored provenance.
-
-## Frontend responsibilities
-
-- `app/navigation.ts`: one page/navigation inventory; routes use lazy component imports.
-- `App.vue`, `ThemeControls.vue`, navigation/theme stores: shell, left drawer/sidebar, appearance and persisted choices.
-- `api/types.ts`, `api/client.ts`, `api/services.ts`, `api/sse.ts`: actual HTTP models, typed endpoint calls, authentication/errors/cancellation, JSON/FormData/Blob and chunk-safe text events.
-- `composables/`: revision-owned async requests, serialized polling, log replay/reconnect, clipboard, modal focus/scroll ownership, media and selection indicators.
-- `features/builds/`: form serialization/defaults and detail/action/signing behavior.
-- `features/analysis/`: upload/digest/cache ownership and chart data construction. Size breakdowns use the server's `bytes` field; Wasm structural rows use `sizeBytes`.
-- `components/ui/`: 26 shared exports. `WlTable.vue` owns search/sort/page/keyboard rows; `WlChart.vue` owns rendering, and `design/charts.ts` owns defaults. Chart cards expose the same data as a table and use compact values for single-point bar/pie data.
-- `design/app.css`: sole CSS entry importing tokens, base, shell, layouts, components, pages, responsiveness and motion modules.
-- `utils/preferences.ts`: applies only supported fields from intentionally arbitrary stored UI JSON.
-
-A new async request aborts the previous one and rejects stale commits. Polling schedules after the previous request finishes and skips hidden/manual-pending states. Unmount clears streams, timers and listeners. Log display is limited to 10,000 lines / 2,097,152 UTF-16 code units; server-stored logs remain available through job details.
-
-The shell and subviews remain on the left at narrow widths. Dialog/drawer focus and scroll locks have per-owner cleanup. Theme and chart behavior respect reduced motion.
-
-## Design reference
-
-`/reference` renders real Vue components with explicitly fixed data and no business API calls. `design-h5/` exports their actual DOM, chart PNGs and compiled CSS into a standalone guide. `design-sync.json` records names/values/hashes. The guide defaults to monochrome and does not overwrite application appearance settings.
-
-## Verified scope and limitations
-
-See `refactor-plan.md`, `refactor-states.md` and `refactor-rust.md` for actual checks and intentional changes. The 2026-12-21 local run verified frontend types/tests/build, Rust tests/build and isolated browser interactions.
-
-There is no startup job recovery, compiler-process cancellation handle, per-user storage/role model or artifact reference counting. Compiler subprocesses may finish/publish after cancellation. SSE retains snapshot/subscription race and lag limitations. Online pinned-compiler downloads, successful real AOT compilation, platform-specific daemon installation and cross-platform release packaging were not exercised in this local refactor verification.
+- **29 shared UI components** under `web/src/components/ui/`, including `WlCommandPalette` (`Ctrl/Cmd+K`, `?` shortcuts, `g <key>` chords), `WlTable` (`searchFields` for hidden digest/Profile search), `WlChart` (lazy tree-shaken `echarts/core` synced with user font & size), `WlChartCard` (PNG export + accessible data table), `WlToast` (stacked semantic notifications), and left-aligned `WlSidebar` / `WlVerticalTabs` at all breakpoints.
+- **Global workflows**: `GlobalDropOverlay` smart `.wasm`/`.wlm` file routing, `useTabQuery` URL `?tab=` deep-linking, client-side 8-byte Wasm header pre-check, Build Presets, Batch Builds, Log Search/Wrap/Export, Release Bundle `.zip` downloads, Manifest Dry-run Preview, Wasm Pre-flight Diagnostics / Strings / Disassembly / 3-way Diff, Trusted Key Manager & Keygen, Webhooks, Audit Log, and Observability panels.
+- **Design reference**: `/reference` and `design-h5/` remain synchronized via `python3 -I design-h5/sync.py` and `design-sync.json`.

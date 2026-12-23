@@ -38,15 +38,28 @@ async fn every_registered_api_except_health_requires_the_token() {
         ("POST", "/api/compilers/profile/install"), ("POST", "/api/compilers/profile/cancel"), ("DELETE", "/api/compilers/profile"), ("GET", "/api/matrix"),
         ("GET", "/api/builds"), ("POST", "/api/builds"), ("GET", "/api/builds/id"),
         ("GET", "/api/builds/id/logs/stream"), ("POST", "/api/builds/id/cancel"), ("POST", "/api/builds/id/retry"),
+        ("DELETE", "/api/builds/id"), ("GET", "/api/builds/id/bundle"), ("POST", "/api/builds/batch"),
+        ("GET", "/api/presets"), ("POST", "/api/presets"), ("PUT", "/api/presets/id"), ("DELETE", "/api/presets/id"),
         ("GET", "/api/artifacts"), ("GET", "/api/artifacts/digest"), ("DELETE", "/api/artifacts/digest"),
-        ("GET", "/api/artifacts/digest/download"), ("POST", "/api/analyze/wasm"),
+        ("GET", "/api/artifacts/digest/download"), ("GET", "/api/analyses"), ("POST", "/api/analyze/wasm"),
         ("POST", "/api/analyze/artifact/digest"), ("GET", "/api/analysis/digest"),
-        ("POST", "/api/wlm/inspect"), ("POST", "/api/wlm/sign"), ("GET", "/api/wlm/packages"),
-        ("GET", "/api/wlm/packages/digest/download"), ("POST", "/api/github/resolve"),
+        ("GET", "/api/analysis/digest/functions/0/disasm"),
+        ("POST", "/api/diff/wasm"), ("POST", "/api/diff/wasm/upload"), ("POST", "/api/diff/builds"),
+        ("POST", "/api/diff/manifests"), ("POST", "/api/diff/manifests/upload"),
+        ("POST", "/api/wlm/inspect"), ("POST", "/api/wlm/preview"), ("POST", "/api/wlm/sign"),
+        ("GET", "/api/wlm/packages"), ("DELETE", "/api/wlm/packages/digest"),
+        ("GET", "/api/wlm/packages/digest/download"), ("GET", "/api/wlm/packages/digest/bundle"),
+        ("GET", "/api/keys/trusted"), ("POST", "/api/keys/trusted"), ("DELETE", "/api/keys/trusted/hex"),
+        ("POST", "/api/keys/generate"),
+        ("GET", "/api/webhooks"), ("POST", "/api/webhooks"), ("PUT", "/api/webhooks/id"),
+        ("DELETE", "/api/webhooks/id"), ("POST", "/api/webhooks/id/test"), ("GET", "/api/webhooks/id/deliveries"),
+        ("GET", "/api/audit"), ("GET", "/api/metrics"), ("GET", "/api/matrix/export"),
+        ("POST", "/api/github/resolve"),
         ("GET", "/api/settings"), ("PUT", "/api/settings"),
-        ("GET", "/api/service"), ("PUT", "/api/service/config"),
+        ("GET", "/api/service"), ("GET", "/api/service/logs"), ("PUT", "/api/service/config"),
         ("POST", "/api/service/restart"), ("POST", "/api/service/daemon"),
         ("GET", "/api/maintenance/storage"), ("POST", "/api/maintenance/cleanup"),
+        ("GET", "/api/maintenance/backup"), ("POST", "/api/maintenance/restore"),
         ("GET", "/api/changelog"),
         ("GET", "/api/update/check"), ("POST", "/api/update/apply"),
         ("POST", "/api/update/start"), ("GET", "/api/update/progress"), ("POST", "/api/update/cancel"),
@@ -166,13 +179,25 @@ async fn log_stream_replays_persisted_text_then_filters_live_broadcasts() {
     let response = router(state.clone()).oneshot(request("GET", "/api/builds/job/logs/stream", Body::empty(), None, true)).await.unwrap();
     assert_eq!(response.status(), StatusCode::OK);
     assert_eq!(response.headers()[header::CONTENT_TYPE], "text/event-stream");
-    for (job_id, line) in [("other", "excluded"), ("job", "live")] {
-        state.logs_tx.send(LogEvent { job_id: job_id.into(), line: line.into(), timestamp: "time".into() }).unwrap();
+    for (idx, (job_id, line)) in [("other", "excluded"), ("job", "live")].into_iter().enumerate() {
+        state
+            .logs_tx
+            .send(LogEvent {
+                job_id: job_id.into(),
+                seq: (idx + 2) as i64,
+                line: line.into(),
+                timestamp: "time".into(),
+                done: None,
+            })
+            .unwrap();
     }
     // No task owns a sender here; dropping the test state closes the live stream.
     drop(state);
     let bytes = to_bytes(response.into_body(), 4096).await.unwrap();
-    assert_eq!(std::str::from_utf8(&bytes).unwrap(), "event: log\ndata: persisted\n\nevent: log\ndata: live\n\n");
+    let text = std::str::from_utf8(&bytes).unwrap();
+    assert!(text.contains("event: log\ndata: persisted\nid: 1\n\n"));
+    assert!(text.contains("event: log\ndata: live\nid: 3\n\n"));
+    assert!(!text.contains("excluded"));
 }
 
 #[tokio::test]
@@ -343,6 +368,227 @@ async fn service_endpoints_inspect_validate_and_persist_endpoint_config() {
         .unwrap();
     assert_eq!(bad_daemon.status(), StatusCode::BAD_REQUEST);
     let _ = std::fs::remove_dir_all(&temp);
+}
+
+#[tokio::test]
+async fn keys_presets_webhooks_audit_metrics_and_backup_endpoints_work_end_to_end() {
+    let state = test_state().await;
+    let app = router(state.clone());
+
+    // 1. Keygen + trusted key registry
+    let gen_resp = app
+        .clone()
+        .oneshot(request(
+            "POST",
+            "/api/keys/generate",
+            Body::from(json!({ "label": "CI Key", "trustPublicKey": true }).to_string()),
+            Some("application/json"),
+            true,
+        ))
+        .await
+        .unwrap();
+    assert_eq!(gen_resp.status(), StatusCode::OK);
+    let generated = json_body(gen_resp).await;
+    let pub_hex = generated["publicKeyHex"].as_str().unwrap().to_string();
+    assert_eq!(pub_hex.len(), 64);
+    assert_eq!(generated["seedHex"].as_str().unwrap().len(), 64);
+    assert_eq!(generated["trusted"], true);
+
+    let keys_resp = app
+        .clone()
+        .oneshot(request("GET", "/api/keys/trusted", Body::empty(), None, true))
+        .await
+        .unwrap();
+    assert_eq!(keys_resp.status(), StatusCode::OK);
+    let keys_body = json_body(keys_resp).await;
+    assert!(keys_body["keys"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|k| k["publicKeyHex"] == pub_hex));
+
+    // 2. Build presets CRUD
+    let preset_resp = app
+        .clone()
+        .oneshot(request(
+            "POST",
+            "/api/presets",
+            Body::from(
+                json!({
+                    "name": "Mobile Release",
+                    "description": "Android + Pulley",
+                    "config": { "targets": ["pulley64", "aarch64-android"] }
+                })
+                .to_string(),
+            ),
+            Some("application/json"),
+            true,
+        ))
+        .await
+        .unwrap();
+    assert_eq!(preset_resp.status(), StatusCode::OK);
+    let preset = json_body(preset_resp).await;
+    let preset_id = preset["id"].as_str().unwrap().to_string();
+
+    // 3. Webhooks CRUD + secret redaction + offline test ping
+    let hook_resp = app
+        .clone()
+        .oneshot(request(
+            "POST",
+            "/api/webhooks",
+            Body::from(
+                json!({
+                    "name": "CI Hook",
+                    "url": "https://example.com/hook",
+                    "secret": "top-secret-value",
+                    "events": ["build.succeeded"]
+                })
+                .to_string(),
+            ),
+            Some("application/json"),
+            true,
+        ))
+        .await
+        .unwrap();
+    assert_eq!(hook_resp.status(), StatusCode::OK);
+    let hook = json_body(hook_resp).await;
+    assert_eq!(hook["hasSecret"], true);
+    assert!(hook.get("secret").is_none());
+    let hook_id = hook["id"].as_str().unwrap().to_string();
+
+    let ping_resp = app
+        .clone()
+        .oneshot(request(
+            "POST",
+            &format!("/api/webhooks/{hook_id}/test"),
+            Body::from("{}"),
+            Some("application/json"),
+            true,
+        ))
+        .await
+        .unwrap();
+    assert_eq!(ping_resp.status(), StatusCode::OK);
+    assert_eq!(json_body(ping_resp).await["ok"], false);
+
+    // 4. Backup export & restore
+    let backup_resp = app
+        .clone()
+        .oneshot(request("GET", "/api/maintenance/backup", Body::empty(), None, true))
+        .await
+        .unwrap();
+    assert_eq!(backup_resp.status(), StatusCode::OK);
+    let backup = json_body(backup_resp).await;
+    assert_eq!(backup["presets"].as_array().unwrap().len(), 1);
+    assert_eq!(backup["trustedKeys"].as_array().unwrap().len(), 1);
+
+    // 5. Metrics (JSON & Prometheus) + Matrix Export
+    let metrics_json = app
+        .clone()
+        .oneshot(request("GET", "/api/metrics", Body::empty(), None, true))
+        .await
+        .unwrap();
+    assert_eq!(metrics_json.status(), StatusCode::OK);
+    assert!(json_body(metrics_json).await["pid"].as_u64().unwrap() > 0);
+
+    let metrics_prom = app
+        .clone()
+        .oneshot(request("GET", "/api/metrics?format=prometheus", Body::empty(), None, true))
+        .await
+        .unwrap();
+    assert_eq!(metrics_prom.status(), StatusCode::OK);
+    let prom_text = String::from_utf8(to_bytes(metrics_prom.into_body(), 16384).await.unwrap().to_vec()).unwrap();
+    assert!(prom_text.contains("wasmline_ui_uptime_seconds"));
+
+    let matrix_csv = app
+        .clone()
+        .oneshot(request("GET", "/api/matrix/export?format=csv", Body::empty(), None, true))
+        .await
+        .unwrap();
+    assert_eq!(matrix_csv.status(), StatusCode::OK);
+    let csv_text = String::from_utf8(to_bytes(matrix_csv.into_body(), 16384).await.unwrap().to_vec()).unwrap();
+    assert!(csv_text.starts_with("generation,backend,wasmtime_version"));
+
+    // 6. Audit logs captured previous mutations
+    let audit_resp = app
+        .clone()
+        .oneshot(request("GET", "/api/audit?limit=20", Body::empty(), None, true))
+        .await
+        .unwrap();
+    assert_eq!(audit_resp.status(), StatusCode::OK);
+    let entries = json_body(audit_resp).await["entries"].as_array().unwrap().len();
+    assert!(entries >= 3);
+
+    // 7. Clean up created preset & key
+    let del_preset = app
+        .clone()
+        .oneshot(request("DELETE", &format!("/api/presets/{preset_id}"), Body::empty(), None, true))
+        .await
+        .unwrap();
+    assert_eq!(del_preset.status(), StatusCode::OK);
+    let del_key = app
+        .oneshot(request("DELETE", &format!("/api/keys/trusted/{pub_hex}"), Body::empty(), None, true))
+        .await
+        .unwrap();
+    assert_eq!(del_key.status(), StatusCode::OK);
+}
+
+#[tokio::test]
+async fn startup_recovery_and_job_delete_and_diff_and_hmac_work() {
+    let state = test_state().await;
+    // Orphan queued job gets recovered cleanly
+    db::jobs::insert(&state.pool, "orphan-job", "a.wasm", &"1".repeat(64), 16, "{}")
+        .await
+        .unwrap();
+    let recovered = db::jobs::recover_interrupted_jobs(&state.pool).await.unwrap();
+    assert_eq!(recovered, 1);
+    let recovered_job = db::jobs::get(&state.pool, "orphan-job").await.unwrap().unwrap();
+    assert_eq!(recovered_job.status, "failed");
+
+    let app = router(state.clone());
+    // Diff two jobs
+    db::jobs::insert(&state.pool, "job-b", "b.wasm", &"2".repeat(64), 32, "{}")
+        .await
+        .unwrap();
+    let diff_resp = app
+        .clone()
+        .oneshot(request(
+            "POST",
+            "/api/diff/builds",
+            Body::from(json!({ "leftJobId": "orphan-job", "rightJobId": "job-b" }).to_string()),
+            Some("application/json"),
+            true,
+        ))
+        .await
+        .unwrap();
+    assert_eq!(diff_resp.status(), StatusCode::OK);
+    assert_eq!(json_body(diff_resp).await["inputSize"]["delta"], 16);
+
+    // Deleting active job returns 409; deleting failed job returns 200
+    let conflict = app
+        .clone()
+        .oneshot(request("DELETE", "/api/builds/job-b", Body::empty(), None, true))
+        .await
+        .unwrap();
+    assert_eq!(conflict.status(), StatusCode::CONFLICT);
+
+    let deleted = app
+        .clone()
+        .oneshot(request("DELETE", "/api/builds/orphan-job", Body::empty(), None, true))
+        .await
+        .unwrap();
+    assert_eq!(deleted.status(), StatusCode::OK);
+
+    // Verify RFC 2104 HMAC-SHA256 known test vector
+    // Key = "key", Data = "The quick brown fox jumps over the lazy dog"
+    assert_eq!(
+        crate::webhooks::hmac_sha256_hex(b"key", b"The quick brown fox jumps over the lazy dog"),
+        "f7bc83f430538424b13298e6aa6fb143ef4d59a14946175997479dbc2d1a3cd8"
+    );
+
+    // Verify constant-time token check
+    assert!(crate::api::auth::constant_time_eq(b"secret", b"secret"));
+    assert!(!crate::api::auth::constant_time_eq(b"secret", b"secreT"));
+    assert!(!crate::api::auth::constant_time_eq(b"secret", b"short"));
 }
 
 #[tokio::test]

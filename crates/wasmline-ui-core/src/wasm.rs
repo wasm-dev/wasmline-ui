@@ -1,12 +1,16 @@
 //! Stable analysis/report API with parsing, name decoding and size aggregation separated.
 
 mod analyze;
+mod disasm;
 mod model;
 mod names;
+mod preflight;
 mod size;
 
 pub use analyze::analyze_wasm;
+pub use disasm::disassemble_function;
 pub use model::*;
+pub use preflight::{build_raw_abi_metadata, preflight_check};
 pub use size::build_size_analysis;
 
 use thiserror::Error;
@@ -81,5 +85,93 @@ mod tests {
         let json = serde_json::to_value(&report).unwrap();
         assert_eq!(json["sectionBytes"], 17);
         assert_eq!(json["topSections"][0]["itemCount"], 1);
+    }
+
+    #[test]
+    fn imported_functions_shift_name_section_indices_correctly() {
+        // Module with 1 imported func (index 0) and 1 defined func (index 1) named "my_defined" in name section.
+        let module: Vec<u8> = vec![
+            0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00,
+            // Type section: 1 type () -> ()
+            0x01, 0x04, 0x01, 0x60, 0x00, 0x00,
+            // Import section: "env"."log" func type 0 (global func index 0)
+            0x02, 0x0b, 0x01, 0x03, b'e', b'n', b'v', 0x03, b'l', b'o', b'g', 0x00, 0x00,
+            // Function section: 1 defined func type 0 (global func index 1)
+            0x03, 0x02, 0x01, 0x00,
+            // Export section: "run" func 1
+            0x07, 0x07, 0x01, 0x03, b'r', b'u', b'n', 0x00, 0x01,
+            // Code section: calls func 0, end
+            0x0a, 0x06, 0x01, 0x04, 0x00, 0x10, 0x00, 0x0b,
+            // Custom "name" section: subsection 1 maps func 1 -> "my_defined"
+            0x00, 0x14, 0x04, b'n', b'a', b'm', b'e',
+            0x01, 0x0d, 0x01, 0x01, 0x0a,
+            b'm', b'y', b'_', b'd', b'e', b'f', b'i', b'n', b'e', b'd',
+        ];
+        let analysis = analyze_wasm(&module).unwrap();
+        assert!(analysis.valid, "{:?}", analysis.validation_error);
+        assert_eq!(analysis.functions.len(), 1);
+        assert_eq!(analysis.functions[0].index, 1);
+        assert_eq!(analysis.functions[0].name, "my_defined");
+        assert_eq!(analysis.functions[0].calls, vec![0]);
+
+        let disasm = disassemble_function(&module, 1, 100).unwrap();
+        assert_eq!(disasm.name, "my_defined");
+        assert_eq!(disasm.calls, vec![0]);
+        assert!(disasm.instructions.iter().any(|i| i.text.contains("Call")));
+    }
+
+    #[test]
+    fn extracts_data_section_strings_and_runs_preflight_and_diff() {
+        let module_a: Vec<u8> = vec![
+            0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00,
+            0x01, 0x04, 0x01, 0x60, 0x00, 0x00,
+            0x03, 0x02, 0x01, 0x00,
+            0x05, 0x03, 0x01, 0x00, 0x01, // memory 1 page
+            0x07, 0x07, 0x01, 0x03, b'r', b'u', b'n', 0x00, 0x00,
+            0x0a, 0x04, 0x01, 0x02, 0x00, 0x0b, // nop/end
+            // Data section: active segment at offset 0 containing "hello_wasmline\0"
+            0x0b, 0x15, 0x01, 0x00, 0x41, 0x00, 0x0b, 0x0f,
+            b'h', b'e', b'l', b'l', b'o', b'_', b'w', b'a', b's', b'm', b'l', b'i', b'n', b'e', 0x00,
+        ];
+        let a = analyze_wasm(&module_a).unwrap();
+        assert!(a.valid, "{:?}", a.validation_error);
+        assert!(a.strings.iter().any(|s| s == "hello_wasmline"));
+
+        let diags = preflight_check(&a, &crate::compiler::AotCompileOptions::default());
+        assert_eq!(diags[0].level, "pass");
+        assert_eq!(diags[0].code, "AOT_COMPATIBLE");
+
+        // Trigger SIMD error diagnostic via mutated analysis
+        let mut simd_a = a.clone();
+        simd_a.features.push("simd".into());
+        let simd_diags = preflight_check(&simd_a, &crate::compiler::AotCompileOptions::default());
+        assert!(simd_diags.iter().any(|d| d.level == "error" && d.code == "UNSUPPORTED_SIMD"));
+
+        // Diff identical vs modified
+        let mut b = a.clone();
+        b.file_size += 128;
+        b.functions[0].size_bytes += 64;
+        let diff = crate::diff::diff_wasm_analyses(&a, &b);
+        assert_eq!(diff.file_size.delta, 128);
+        assert_eq!(diff.changed_function_count, 1);
+        assert_eq!(diff.functions[0].status, "grown");
+    }
+
+    #[test]
+    fn raw_abi_metadata_extracts_exports_and_memory() {
+        let module: Vec<u8> = vec![
+            0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00,
+            0x01, 0x04, 0x01, 0x60, 0x00, 0x00,
+            0x03, 0x02, 0x01, 0x00,
+            0x05, 0x03, 0x01, 0x00, 0x01,
+            0x07, 0x10, 0x02,
+            0x06, b'm', b'e', b'm', b'o', b'r', b'y', 0x02, 0x00,
+            0x03, b'r', b'u', b'n', 0x00, 0x00,
+            0x0a, 0x04, 0x01, 0x02, 0x00, 0x0b,
+        ];
+        let a = analyze_wasm(&module).unwrap();
+        let raw_abi = build_raw_abi_metadata(&a);
+        assert_eq!(raw_abi.memory_export.as_deref(), Some("memory"));
+        assert_eq!(raw_abi.exports.len(), 2);
     }
 }

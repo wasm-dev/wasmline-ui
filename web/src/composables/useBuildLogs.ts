@@ -16,9 +16,11 @@ export function useBuildLogs(jobId: Ref<string>, active: Ref<boolean>, snapshot:
   let retryTimer: ReturnType<typeof setTimeout> | undefined
   let revision = 0
   let attempts = 0
+  let lastEventId: string | undefined
+  let streamFinished = false
   let disposed = false
 
-  function clear() { lines.value = []; characters = 0; omitted.value = 0 }
+  function clear() { lines.value = []; characters = 0; omitted.value = 0; lastEventId = undefined }
   function append(value: string) {
     for (const raw of value.split('\n')) {
       const line = raw.length > MAX_CHARACTERS ? raw.slice(-MAX_CHARACTERS) : raw
@@ -47,18 +49,34 @@ export function useBuildLogs(jobId: Ref<string>, active: Ref<boolean>, snapshot:
     const ownController = new AbortController()
     controller = ownController
     connection.value = 'connecting'
-    let first = true
-    void streamBuildLogs(id, (line) => {
-      if (current !== revision || disposed) return
-      // A reconnect replays the stored log. Replace the visible snapshot on the
-      // first event; identical consecutive lines are legitimate and retained.
-      if (first) { clear(); first = false }
-      append(line)
-      connection.value = 'live'
-      error.value = ''
-      attempts = 0
-    }, ownController.signal).then(() => {
-      if (current === revision && !disposed && active.value) reconnect(t('日志连接已结束，正在重新连接', 'Log connection ended. Reconnecting…'))
+    streamFinished = false
+    const resuming = Boolean(lastEventId)
+    let first = !resuming
+    void streamBuildLogs(
+      id,
+      (line, eventId) => {
+        if (current !== revision || disposed) return
+        if (first) { clear(); first = false }
+        if (eventId) lastEventId = eventId
+        append(line)
+        connection.value = 'live'
+        error.value = ''
+        attempts = 0
+      },
+      ownController.signal,
+      {
+        lastEventId,
+        onDone: () => {
+          if (current !== revision || disposed) return
+          streamFinished = true
+          connection.value = 'closed'
+          error.value = ''
+        },
+      },
+    ).then(() => {
+      if (current === revision && !disposed && active.value && !streamFinished) {
+        reconnect(t('日志连接已结束，正在重新连接', 'Log connection ended. Reconnecting…'))
+      }
     }).catch((cause) => {
       if (current !== revision || disposed || ownController.signal.aborted) return
       reconnect(t(`日志连接失败：${errorMessage(cause)}`, `Log connection failed: ${errorMessage(cause)}`))
@@ -73,6 +91,7 @@ export function useBuildLogs(jobId: Ref<string>, active: Ref<boolean>, snapshot:
   }
   function reload() {
     attempts = 0
+    lastEventId = undefined
     if (active.value) connect()
     else { stop(); useSnapshot(); connection.value = 'closed'; error.value = '' }
   }

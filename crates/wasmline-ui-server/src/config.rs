@@ -52,6 +52,7 @@ pub struct Config {
     pub open: bool,
     pub max_upload_bytes: usize,
     pub max_concurrent_jobs: usize,
+    pub compile_timeout_secs: u64,
 }
 
 pub fn default_home() -> PathBuf {
@@ -234,6 +235,11 @@ impl Config {
                     let generated = uuid::Uuid::new_v4().simple().to_string();
                     std::fs::write(&token_path, format!("{generated}\n"))
                         .map_err(|error| format!("unable to write {}: {error}", token_path.display()))?;
+                    #[cfg(unix)]
+                    {
+                        use std::os::unix::fs::PermissionsExt;
+                        let _ = std::fs::set_permissions(&token_path, std::fs::Permissions::from_mode(0o600));
+                    }
                     generated
                 }
             };
@@ -284,6 +290,11 @@ impl Config {
             open,
             max_upload_bytes: common.max_upload_bytes,
             max_concurrent_jobs: common.max_concurrent_jobs,
+            compile_timeout_secs: if common.compile_timeout_secs == 0 {
+                600
+            } else {
+                common.compile_timeout_secs
+            },
         }
     }
 

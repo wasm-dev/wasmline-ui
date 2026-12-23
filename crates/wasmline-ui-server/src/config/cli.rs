@@ -29,6 +29,18 @@ pub enum Command {
     Status(StatusArgs),
     /// Check for or install the latest GitHub Release binary in place
     Update(UpdateArgs),
+    /// Analyze a local WebAssembly module or component
+    Analyze(AnalyzeArgs),
+    /// Inspect and verify a local manifest.wlm file
+    Inspect(InspectArgs),
+    /// Compare two WebAssembly binaries and report size/function/feature deltas
+    Diff(DiffArgs),
+    /// Generate a fresh Ed25519 signing keypair (printed once, never stored)
+    Keygen(KeygenArgs),
+    /// Manage cached Wasmtime AOT compiler assets
+    Compilers(CompilersArgs),
+    /// Clean up temporary files, caches, or unreferenced artifacts
+    Gc(GcArgs),
 }
 
 #[derive(Args, Debug, Clone, Default)]
@@ -66,6 +78,9 @@ pub struct CommonArgs {
     /// Maximum concurrent build jobs (default 2)
     #[arg(long, default_value_t = 2)]
     pub max_concurrent_jobs: usize,
+    /// Per-target Wasmtime AOT compilation timeout in seconds (default 600)
+    #[arg(long, env = "WASMLINE_UI_COMPILE_TIMEOUT_SECS", default_value_t = 600)]
+    pub compile_timeout_secs: u64,
 }
 
 #[derive(Args, Debug, Clone, Default)]
@@ -177,4 +192,107 @@ pub struct UpdateArgs {
 pub enum UpdateAction {
     /// Only check whether a newer release is available
     Check,
+}
+
+#[derive(Args, Debug, Clone)]
+pub struct AnalyzeArgs {
+    /// Path to .wasm file to analyze
+    pub input: PathBuf,
+    /// Run AOT compatibility pre-flight checks against frozen compile options
+    #[arg(long)]
+    pub check_compat: bool,
+    /// Print JSON
+    #[arg(long)]
+    pub json: bool,
+}
+
+#[derive(Args, Debug, Clone)]
+pub struct InspectArgs {
+    /// Path to manifest.wlm file to inspect
+    pub input: PathBuf,
+    /// Additional Ed25519 public key hexes to trust for verification
+    #[arg(long = "trusted-key", value_delimiter = ',')]
+    pub trusted_keys: Vec<String>,
+    /// Print JSON
+    #[arg(long)]
+    pub json: bool,
+}
+
+#[derive(Args, Debug, Clone)]
+pub struct DiffArgs {
+    /// Baseline (left) .wasm file
+    pub left: PathBuf,
+    /// Updated (right) .wasm file
+    pub right: PathBuf,
+    /// Print JSON
+    #[arg(long)]
+    pub json: bool,
+}
+
+#[derive(Args, Debug, Clone)]
+pub struct KeygenArgs {
+    /// Print JSON
+    #[arg(long)]
+    pub json: bool,
+}
+
+#[derive(Args, Debug, Clone)]
+pub struct CompilersArgs {
+    #[command(subcommand)]
+    pub action: CompilersAction,
+    /// Default wasmline home (~/.wasmline)
+    #[arg(long, env = "WASMLINE_HOME")]
+    pub wasmline_home: Option<PathBuf>,
+    /// Compiler cache directory override
+    #[arg(long)]
+    pub cache_dir: Option<PathBuf>,
+    /// Compiler buildHost filter
+    #[arg(long, env = "WASMLINE_UI_BUILD_HOST")]
+    pub build_host: Option<String>,
+    /// Print JSON
+    #[arg(long)]
+    pub json: bool,
+}
+
+#[derive(Subcommand, Debug, Clone)]
+pub enum CompilersAction {
+    /// List bundled compiler assets and local installation status
+    List,
+    /// Install a compiler asset by profile ID (or 'all' for current host)
+    Install {
+        /// Profile ID or 'all'
+        profile_id: String,
+    },
+    /// Verify all installed compiler executables and checksums
+    Verify,
+    /// Remove cached compiler assets
+    Clean,
+}
+
+#[derive(Args, Debug, Clone)]
+pub struct GcArgs {
+    /// Default wasmline home (~/.wasmline)
+    #[arg(long, env = "WASMLINE_HOME")]
+    pub wasmline_home: Option<PathBuf>,
+    /// UI data directory override
+    #[arg(long)]
+    pub data_dir: Option<PathBuf>,
+    /// Remove temporary download/staging files
+    #[arg(long)]
+    pub temp: bool,
+    /// Remove saved job input Wasm files for finished jobs
+    #[arg(long)]
+    pub inputs: bool,
+    /// Clear cached Wasm analysis records
+    #[arg(long)]
+    pub analyses: bool,
+    /// Remove artifacts unreferenced by any job or signed package
+    #[arg(long)]
+    pub orphans: bool,
+    /// Run all safe cleanups (temp, inputs, analyses, orphans) and SQLite VACUUM
+    #[arg(long)]
+    pub all: bool,
+    /// Print JSON
+    #[arg(long)]
+    pub json: bool,
 }

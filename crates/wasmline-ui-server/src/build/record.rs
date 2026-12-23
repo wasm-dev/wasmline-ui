@@ -90,8 +90,11 @@ pub(super) fn aggregate_targets(outputs: &[CompiledOutputRecord]) -> Vec<Artifac
         .collect()
 }
 
-/// Builds the protobuf RuntimeContract for signing from a stored build record.
-pub fn runtime_contract_to_proto(record: &RuntimeContractRecord) -> Result<RuntimeContract> {
+/// Builds the protobuf RuntimeContract, optionally attaching derived RawAbiMetadata for RAW_EXPORT.
+pub fn runtime_contract_to_proto_with_raw_abi(
+    record: &RuntimeContractRecord,
+    raw_abi: Option<wasmline_ui_proto::RawAbiMetadata>,
+) -> Result<RuntimeContract> {
     let execution_model = match record.execution_model.as_str() {
         "CORE_WASM" => wasmline_ui_proto::ExecutionModel::CoreWasm as i32,
         "COMPONENT_MODEL" => wasmline_ui_proto::ExecutionModel::ComponentModel as i32,
@@ -108,7 +111,7 @@ pub fn runtime_contract_to_proto(record: &RuntimeContractRecord) -> Result<Runti
         invocation_protocol,
         export_name: record.export_name.clone(),
         contract_metadata: record.contract_metadata.clone(),
-        raw_abi: None,
+        raw_abi,
     })
 }
 

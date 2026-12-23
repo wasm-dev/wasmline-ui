@@ -16,16 +16,22 @@ const uid = useId()
 const listRef = ref<HTMLElement | null>(null)
 const contentRef = ref<HTMLElement | null>(null)
 const collapsed = ref(props.storageKey ? readStored(props.storageKey) === '1' : false)
+const mobileExpanded = ref(false)
 const transitionName = ref('wl-vtab-down')
 const activeIndex = computed(() => props.items.findIndex((item) => item.id === props.modelValue))
-const { top, height, visible } = useSelectionIndicator(listRef, '.wl-vtabs-tab.is-active', () => [props.modelValue, props.items, collapsed.value])
+const { top, height, visible } = useSelectionIndicator(listRef, '.wl-vtabs-tab.is-active', () => [props.modelValue, props.items, collapsed.value, mobileExpanded.value])
 
 function selectTab(id: string) {
+  mobileExpanded.value = false
   if (id === props.modelValue) return
   transitionName.value = props.items.findIndex((item) => item.id === id) >= activeIndex.value ? 'wl-vtab-down' : 'wl-vtab-up'
   emit('update:modelValue', id)
 }
 function toggleCollapse() {
+  if (typeof window !== 'undefined' && window.innerWidth <= 640) {
+    mobileExpanded.value = !mobileExpanded.value
+    return
+  }
   collapsed.value = !collapsed.value
   if (props.storageKey) writeStored(props.storageKey, collapsed.value ? '1' : '0')
 }
@@ -70,7 +76,7 @@ function onTabKeydown(event: KeyboardEvent, index: number) {
 </script>
 
 <template>
-  <div class="wl-vtabs" :class="{ 'is-collapsed': collapsed }">
+  <div class="wl-vtabs" :class="{ 'is-collapsed': collapsed, 'is-mobile-expanded': mobileExpanded }">
     <div class="wl-vtabs-rail">
       <div ref="listRef" class="wl-vtabs-list" role="tablist" aria-orientation="vertical" :aria-label="resolvedAriaLabel">
         <div class="wl-vtabs-indicator" :class="{ 'is-visible': visible }" :style="{ transform: `translateY(${top}px)`, height: `${height}px` }" aria-hidden="true"></div>

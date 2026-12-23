@@ -111,7 +111,7 @@ const manifestSizeSub = computed(() =>
       </section>
       <section v-else-if="activeTab === 'targets'" class="wl-card wl-card-spaced">
         <h2 class="wl-section-title">{{ t('产物目标与变体', 'Artifact targets and variants') }}</h2>
-        <WlTable :columns="targetColumns" :rows="targetRows" searchable :page-size="15" :aria-label="t('Manifest 产物目标', 'Manifest artifact targets')" :search-placeholder="t('搜索目标架构或格式', 'Search target or format')" :empty-text="t('没有声明产物目标', 'No artifact targets declared')">
+        <WlTable :columns="targetColumns" :rows="targetRows" searchable :search-fields="['sha256', 'format', 'label', 'profileIds']" :page-size="15" :aria-label="t('Manifest 产物目标', 'Manifest artifact targets')" :search-placeholder="t('搜索目标架构、格式、Profile 或摘要', 'Search target, format, Profile, or digest')" :empty-text="t('没有声明产物目标', 'No artifact targets declared')">
           <template #cell-format="{ row }"><WlBadge :variant="formatVariant(row.format)">{{ row.format }}</WlBadge></template>
           <template #cell-label="{ row }"><WlBadge :variant="targetVariant(row.label)">{{ targetTagLabel(row.label) || row.format }}</WlBadge></template>
           <template #cell-sha256="{ row }">

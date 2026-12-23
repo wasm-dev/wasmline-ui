@@ -36,6 +36,10 @@ pub struct FunctionInfo {
     pub size_bytes: u64,
     pub percentage: f64,
     pub instruction_count: u64,
+    #[serde(default)]
+    pub calls: Vec<u32>,
+    #[serde(default)]
+    pub called_by_count: u32,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -45,6 +49,8 @@ pub struct CustomSectionInfo {
     pub size_bytes: u64,
     pub offset: u64,
     pub preview: String,
+    #[serde(default)]
+    pub text_preview: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -125,8 +131,42 @@ pub struct ArtifactSizeEntry {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
+pub struct PreflightDiagnostic {
+    pub level: String,
+    pub code: String,
+    pub message: String,
+    #[serde(default)]
+    pub detail: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DisassembledInstruction {
+    pub offset: u64,
+    pub text: String,
+    pub depth: usize,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct FunctionDisassembly {
+    pub index: u32,
+    pub name: String,
+    pub size_bytes: u64,
+    pub instruction_count: u64,
+    pub truncated: bool,
+    pub locals: Vec<String>,
+    pub calls: Vec<u32>,
+    pub callers: Vec<u32>,
+    pub instructions: Vec<DisassembledInstruction>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct AnalysisReport {
     pub wasm: WasmAnalysis,
     pub size: SizeAnalysis,
     pub artifacts: Vec<ArtifactSizeEntry>,
+    #[serde(default)]
+    pub diagnostics: Vec<PreflightDiagnostic>,
 }

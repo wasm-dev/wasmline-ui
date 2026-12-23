@@ -79,6 +79,26 @@ pub fn public_key_hex(private_key_hex: &str) -> Result<String, ManifestError> {
     Ok(hex::encode(key.verifying_key().to_bytes()))
 }
 
+pub fn keypair_from_seed(seed: [u8; 32]) -> (String, String) {
+    let key = SigningKey::from_bytes(&seed);
+    let seed_hex = hex::encode(seed);
+    let public_hex = hex::encode(key.verifying_key().to_bytes());
+    (seed_hex, public_hex)
+}
+
+pub fn validate_public_key_hex(public_key_hex: &str) -> Result<String, ManifestError> {
+    let trimmed = public_key_hex.trim();
+    let key_bytes = hex::decode(trimmed)
+        .map_err(|error| ManifestError::Key(format!("invalid public key hex: {error}")))?;
+    let key_array: [u8; 32] = key_bytes
+        .as_slice()
+        .try_into()
+        .map_err(|_| ManifestError::Key("Ed25519 public key must be 32 bytes (64 hex chars)".into()))?;
+    VerifyingKey::from_bytes(&key_array)
+        .map_err(|error| ManifestError::Key(format!("invalid Ed25519 public key: {error}")))?;
+    Ok(hex::encode(key_array))
+}
+
 pub fn verify_signature(
     envelope: &SignedManifestEnvelope,
     public_key_hex: &str,

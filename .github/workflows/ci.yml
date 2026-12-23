@@ -35,10 +35,15 @@ jobs:
           npm run build
 
       - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
 
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: ". -> target"
+
+      - name: Clippy lint check
+        run: cargo clippy --workspace --all-targets -- -D warnings
 
       - name: Test Rust workspace
         run: cargo test --workspace

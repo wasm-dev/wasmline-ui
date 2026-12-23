@@ -56,11 +56,13 @@ pub fn compare_wasmline_versions(left: &str, right: &str) -> i32 {
             .map(|part| part.parse::<u64>().unwrap_or(0))
             .collect::<Vec<_>>();
         let (stage, number) = if suffix.is_empty() {
-            (2u8, 0u64)
+            (3u8, 0u64)
         } else if let Some(rest) = suffix.strip_prefix("alpha") {
-            (0u8, rest.parse().unwrap_or(0))
+            (0u8, rest.trim_start_matches('.').parse().unwrap_or(0))
         } else if let Some(rest) = suffix.strip_prefix("beta") {
-            (1u8, rest.parse().unwrap_or(0))
+            (1u8, rest.trim_start_matches('.').parse().unwrap_or(0))
+        } else if let Some(rest) = suffix.strip_prefix("rc") {
+            (2u8, rest.trim_start_matches('.').parse().unwrap_or(0))
         } else {
             (2u8, 0)
         };
@@ -153,15 +155,23 @@ pub fn resolve_selection(
                 };
                 for index in 0..catalog.ranges.len() {
                     let range = &catalog.ranges[index];
-                    let range_start = range.from_wasmline_version.clone();
-                    let range_end = catalog
+                    let range_start = range.from_wasmline_version.as_str();
+                    let next_start = catalog
                         .ranges
                         .get(index + 1)
-                        .map(|next| next.from_wasmline_version.clone())
-                        .unwrap_or_else(|| catalog.current_wasmline_version.clone());
-                    let intersects = compare_wasmline_versions(&range_end, &interval_start) >= 0
-                        && compare_wasmline_versions(&range_start, &interval_end) <= 0;
-                    if intersects {
+                        .map(|next| next.from_wasmline_version.as_str());
+                    let after_start = compare_wasmline_versions(range_start, &interval_end) <= 0;
+                    let before_end = match next_start {
+                        // Ranges with a successor are half-open [range_start, next_start).
+                        Some(next) => compare_wasmline_versions(next, &interval_start) > 0,
+                        None => {
+                            compare_wasmline_versions(
+                                &catalog.current_wasmline_version,
+                                &interval_start,
+                            ) >= 0
+                        }
+                    };
+                    if after_start && before_end {
                         selected.insert(range.aot_generation);
                     }
                 }
@@ -186,8 +196,8 @@ pub fn resolve_selection(
                 }
                 let start = anchor.saturating_sub(before);
                 let end = (anchor + after).min(catalog.ranges.len() - 1);
-                for index in start..=end {
-                    selected.insert(catalog.ranges[index].aot_generation);
+                for range in catalog.ranges.iter().take(end + 1).skip(start) {
+                    selected.insert(range.aot_generation);
                 }
             }
             version => {

@@ -1,4 +1,9 @@
-use axum::{extract::{Query, State}, Json};
+use axum::{
+    extract::{Query, State},
+    http::{header, StatusCode},
+    response::Response,
+    Json,
+};
 use serde::Deserialize;
 use serde_json::{json, Value};
 use wasmline_ui_core::aot::{generation_for_version, profile_matrix, validate_lock};
@@ -28,7 +33,7 @@ pub async fn catalog(State(state): State<AppState>) -> ApiResult<Json<Value>> {
 
 pub async fn catalog_validate(State(state): State<AppState>) -> ApiResult<Json<Value>> {
     let validation = validate_lock(&state.lock);
-    let bundled = wasmline_ui_core::aot::bundled_catalog().map_err(|error| ApiError::internal(error))?;
+    let bundled = wasmline_ui_core::aot::bundled_catalog().map_err(ApiError::internal)?;
     let matches = bundled == state.lock.release_catalog;
     let mut errors = Vec::new();
     if let Err(error) = validation {
@@ -88,4 +93,89 @@ pub async fn matrix(
         "catalog": &*state.catalog,
         "profiles": state.lock.profiles,
     })))
+}
+
+#[derive(Deserialize, Default)]
+#[serde(rename_all = "camelCase", default)]
+pub struct MatrixExportQuery {
+    pub format: Option<String>,
+}
+
+pub async fn matrix_export(
+    State(state): State<AppState>,
+    Query(query): Query<MatrixExportQuery>,
+) -> ApiResult<Response> {
+    let entries = profile_matrix(&state.lock);
+    let format = query
+        .format
+        .as_deref()
+        .unwrap_or("json")
+        .trim()
+        .to_ascii_lowercase();
+    let (content_type, ext, body) = match format.as_str() {
+        "csv" => {
+            let mut out = String::from(
+                "generation,backend,wasmtime_version,distribution,backend_epoch,from_wasmline_version,profile_id,build_hosts\n",
+            );
+            for e in &entries {
+                let hosts = e
+                    .compiler_assets
+                    .iter()
+                    .map(|a| a.build_host.as_str())
+                    .collect::<Vec<_>>()
+                    .join(";");
+                out.push_str(&format!(
+                    "{},{},{},{},{},{},{},{}\n",
+                    e.generation,
+                    e.profile.artifact_backend.as_str(),
+                    e.profile.wasmtime_version,
+                    e.profile.wasmtime_distribution_version,
+                    e.backend_epoch,
+                    e.from_wasmline_version,
+                    e.profile.id,
+                    hosts
+                ));
+            }
+            ("text/csv; charset=utf-8", "csv", out)
+        }
+        "markdown" | "md" => {
+            let mut out = String::from(
+                "# Wasmline AOT Compatibility Matrix\n\n| Gen | Backend | Wasmtime | Epoch | From Wasmline | Profile ID |\n| ---: | --- | --- | ---: | --- | --- |\n",
+            );
+            for e in &entries {
+                out.push_str(&format!(
+                    "| G{} | `{}` | `{}` | {} | `{}` | `{}` |\n",
+                    e.generation,
+                    e.profile.artifact_backend.as_str(),
+                    e.profile.wasmtime_version,
+                    e.backend_epoch,
+                    e.from_wasmline_version,
+                    e.profile.id
+                ));
+            }
+            ("text/markdown; charset=utf-8", "md", out)
+        }
+        "json" => {
+            let payload = serde_json::to_string_pretty(&json!({
+                "catalog": &*state.catalog,
+                "matrix": entries,
+            }))?;
+            ("application/json; charset=utf-8", "json", payload)
+        }
+        other => {
+            return Err(ApiError::bad_request(format!(
+                "unsupported export format '{other}' (expected json, csv, or markdown)"
+            )));
+        }
+    };
+    let response = Response::builder()
+        .status(StatusCode::OK)
+        .header(header::CONTENT_TYPE, content_type)
+        .header(
+            header::CONTENT_DISPOSITION,
+            format!("attachment; filename=\"wasmline-matrix.{ext}\""),
+        )
+        .body(axum::body::Body::from(body))
+        .map_err(ApiError::internal)?;
+    Ok(response)
 }

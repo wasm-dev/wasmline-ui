@@ -11,6 +11,7 @@ export interface BuildFormValues {
   backends: string[]
   autoDownload: boolean
   publishRawWasm: boolean
+  forceRebuild?: boolean
   maxParallel: number
 }
 
@@ -32,5 +33,6 @@ export function createBuildRequest(values: BuildFormValues): BuildRequest {
     autoDownload: values.autoDownload,
     publishRawWasm: values.publishRawWasm,
     maxParallel: values.maxParallel,
+    ...(values.forceRebuild ? { forceRebuild: true } : {}),
   }
 }

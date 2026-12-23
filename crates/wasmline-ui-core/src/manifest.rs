@@ -8,7 +8,10 @@ mod validation;
 
 pub use canonical::{canonicalize_manifest, target_format_name, target_key, target_label};
 pub use codec::{decode_envelope, decode_signed_manifest, encode_manifest_canonical};
-pub use signing::{inspect_signature, parse_private_key, public_key_hex, sign_manifest, signing_message, verify_signature, SignatureInspection};
+pub use signing::{
+    inspect_signature, keypair_from_seed, parse_private_key, public_key_hex, sign_manifest,
+    signing_message, validate_public_key_hex, verify_signature, SignatureInspection,
+};
 pub use validation::{validate_envelope, validate_manifest};
 
 use thiserror::Error;

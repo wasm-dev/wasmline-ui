@@ -2,6 +2,7 @@ mod api;
 mod app;
 mod assets;
 mod build;
+mod cli_ops;
 mod compiler_cache;
 mod config;
 mod daemon;
@@ -10,6 +11,7 @@ mod github;
 mod state;
 mod storage;
 mod update;
+mod webhooks;
 mod wlm;
 
 use anyhow::anyhow;
@@ -54,6 +56,24 @@ async fn main() -> anyhow::Result<()> {
         }
         Some(Command::Update(args)) => {
             update::run_cli_update(args).await?;
+        }
+        Some(Command::Analyze(args)) => {
+            cli_ops::run_analyze(args)?;
+        }
+        Some(Command::Inspect(args)) => {
+            cli_ops::run_inspect(args)?;
+        }
+        Some(Command::Diff(args)) => {
+            cli_ops::run_diff(args)?;
+        }
+        Some(Command::Keygen(args)) => {
+            cli_ops::run_keygen(args)?;
+        }
+        Some(Command::Compilers(args)) => {
+            cli_ops::run_compilers(args).await?;
+        }
+        Some(Command::Gc(args)) => {
+            cli_ops::run_gc(args).await?;
         }
     }
     Ok(())

@@ -19,7 +19,22 @@ export default defineConfig({
   build: {
     outDir: 'dist',
     emptyOutDir: true,
-    chunkSizeWarningLimit: 1600,
+    chunkSizeWarningLimit: 700,
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (id.includes('node_modules/echarts') || id.includes('node_modules/zrender')) {
+            return 'echarts'
+          }
+          if (id.includes('node_modules/lucide-vue-next')) {
+            return 'icons'
+          }
+          if (id.includes('node_modules/vue') || id.includes('node_modules/pinia')) {
+            return 'vue-vendor'
+          }
+        },
+      },
+    },
   },
   test: {
     environment: 'jsdom',

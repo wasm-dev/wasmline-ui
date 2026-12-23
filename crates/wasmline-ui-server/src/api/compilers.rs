@@ -90,7 +90,7 @@ pub async fn compiler_install(
     }
     let executable = ensure_compiler(&state, &asset, true)
         .await
-        .map_err(|error| ApiError::internal(error))?;
+        .map_err(ApiError::internal)?;
     Ok(Json(json!({
         "ok": true,
         "profileId": profile_id,
@@ -123,6 +123,6 @@ pub async fn compiler_delete(
     let build_host = query.build_host.unwrap_or_else(|| state.config.build_host.clone());
     let asset = compiler_asset_for(&state.lock, &profile_id, &build_host)
         .ok_or_else(|| ApiError::not_found(format!("no compiler asset for profile '{profile_id}' on '{build_host}'")))?;
-    remove_compiler(&state.config, &asset).map_err(|error| ApiError::internal(error))?;
+    remove_compiler(&state.config, &asset).map_err(ApiError::internal)?;
     Ok(Json(json!({ "ok": true })))
 }

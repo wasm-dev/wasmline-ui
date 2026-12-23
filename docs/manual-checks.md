@@ -9,8 +9,9 @@ npm --prefix web run typecheck
 npm --prefix web test
 npm --prefix web run build
 cargo test --workspace
-cargo build --workspace
-cargo run -p wasmline-ui-server -- web --no-open --addr 127.0.0.1:8787
+cargo clippy --workspace --all-targets -- -D warnings
+cargo build --release -p wasmline-ui-server
+./target/release/wasmline-ui web --no-open --addr 127.0.0.1:3475
 ```
 
 需要隔离数据时，给启动命令设置新的 `--wasmline-home`、`--data-dir` 和 `--cache-dir`。认证、离线、签名和 GitHub 访问只从服务端参数或环境变量配置；不把私钥或真实 token 写进仓库。

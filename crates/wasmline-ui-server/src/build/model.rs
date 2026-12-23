@@ -19,6 +19,7 @@ pub struct BuildRequest {
     pub auto_download: Option<bool>,
     pub publish_raw_wasm: Option<bool>,
     pub max_parallel: Option<usize>,
+    pub force_rebuild: Option<bool>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

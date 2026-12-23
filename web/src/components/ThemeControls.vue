@@ -6,6 +6,7 @@ import { PRESETS, schemeFor, useThemeStore } from '../stores/theme'
 import { useUpdateStore } from '../stores/update'
 import { locale, setLocale, t, type Locale } from '../i18n'
 
+const emit = defineEmits<{ (event: 'open-command-palette'): void }>()
 const theme = useThemeStore()
 const update = useUpdateStore()
 const uid = useId()
@@ -103,6 +104,17 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', outside))
 
 <template>
   <div class="wl-theme-controls">
+    <button
+      class="wl-cmd-trigger"
+      type="button"
+      :aria-label="t('打开命令面板 (Ctrl+K)', 'Open command palette (Ctrl+K)')"
+      :data-wl-tooltip="t('命令面板 · Ctrl+K', 'Command palette · Ctrl+K')"
+      @click="emit('open-command-palette')"
+    >
+      <WlIcon name="search" :size="15" />
+      <span class="wl-cmd-trigger-label">{{ t('命令', 'Search') }}</span>
+      <kbd class="wl-kbd">⌘K</kbd>
+    </button>
     <button
       v-if="update.hasUpdate && update.info"
       class="wl-update-trigger"

@@ -105,6 +105,7 @@ export interface BuildRequest {
   autoDownload: boolean
   publishRawWasm: boolean
   maxParallel: number
+  forceRebuild?: boolean
 }
 
 export interface RuntimeContract {
@@ -194,11 +195,19 @@ export interface WasmFunction {
   sizeBytes: number
   percentage: number
   instructionCount: number
+  calls?: number[]
+  calledByCount?: number
 }
 
 export interface WasmImport { module: string; name: string; kind: string; typeDesc: string }
 export interface WasmExport { name: string; kind: string; index: number }
-export interface WasmCustomSection { name: string; offset: number; sizeBytes: number; preview?: string }
+export interface WasmCustomSection {
+  name: string
+  offset: number
+  sizeBytes: number
+  preview?: string
+  textPreview?: string | null
+}
 
 export interface WasmAnalysis {
   sha256: string
@@ -263,7 +272,204 @@ export interface ArtifactComparison {
   ratioToInput?: number | null
 }
 
-export interface AnalysisReport { wasm: WasmAnalysis; size: SizeAnalysis; artifacts: ArtifactComparison[] }
+export interface PreflightDiagnostic {
+  level: 'pass' | 'warning' | 'error'
+  code: string
+  message: string
+  detail?: string | null
+}
+
+export interface AnalysisReport {
+  wasm: WasmAnalysis
+  size: SizeAnalysis
+  artifacts: ArtifactComparison[]
+  diagnostics?: PreflightDiagnostic[]
+}
+
+export interface AnalysisSummary {
+  sha256: string
+  kind: string
+  fileSize: number
+  functionCount: number
+  exportCount: number
+  valid: boolean
+  features: string[]
+  createdAt: string
+}
+
+export interface DisassembledInstruction {
+  offset: number
+  text: string
+  depth: number
+}
+
+export interface FunctionDisassembly {
+  index: number
+  name: string
+  sizeBytes: number
+  instructionCount: number
+  truncated: boolean
+  locals: string[]
+  calls: number[]
+  callers: number[]
+  instructions: DisassembledInstruction[]
+}
+
+export interface ByteDelta {
+  left: number
+  right: number
+  delta: number
+  deltaPercent: number | null
+}
+
+export interface WasmDiffReport {
+  leftSha256: string
+  rightSha256: string
+  leftKind: string
+  rightKind: string
+  fileSize: ByteDelta
+  codeBytes: ByteDelta
+  dataBytes: ByteDelta
+  customSectionBytes: ByteDelta
+  nameSectionBytes: ByteDelta
+  functionCount: ByteDelta
+  sections: Array<{ name: string; leftBytes: number; rightBytes: number; deltaBytes: number; deltaPercent: number | null }>
+  functions: Array<{ name: string; status: string; leftBytes: number; rightBytes: number; deltaBytes: number; leftInstructions: number; rightInstructions: number }>
+  addedFunctionCount: number
+  removedFunctionCount: number
+  changedFunctionCount: number
+  imports: { added: string[]; removed: string[] }
+  exports: { added: string[]; removed: string[] }
+  features: { added: string[]; removed: string[] }
+}
+
+export interface BuildDiffReport {
+  left: { id: string; inputName: string; inputSha256: string; inputSize: number; status: string; createdAt: string }
+  right: { id: string; inputName: string; inputSha256: string; inputSize: number; status: string; createdAt: string }
+  inputSize: ByteDelta
+  totalOutputSize: ByteDelta
+  outputs: Array<{
+    key: string
+    status: string
+    leftSha256?: string | null
+    rightSha256?: string | null
+    leftBytes: number
+    rightBytes: number
+    deltaBytes: number
+  }>
+}
+
+export interface ManifestDiffReport {
+  leftSha256: string
+  rightSha256: string
+  manifestSize: ByteDelta
+  artifactSize: ByteDelta
+  metadata: Array<{ field: string; left: JsonValue; right: JsonValue; changed: boolean }>
+  profiles: { added: string[]; removed: string[] }
+  targets: Array<{ label: string; leftBytes: number; rightBytes: number; deltaBytes: number }>
+  leftSignature?: SignatureInspection | null
+  rightSignature?: SignatureInspection | null
+}
+
+export interface ArtifactDetail extends Artifact {
+  requestedTarget?: string | null
+  sourceInputSha256?: string | null
+  relativePath?: string
+  downloadUrl?: string
+  referencingJobs?: Array<{ id: string; inputName: string; status: string; createdAt: string }>
+  referencingPackages?: Array<{ sha256: string; pluginId?: string | null; version?: string | null; createdAt: string }>
+}
+
+export interface BuildPreset {
+  id: string
+  name: string
+  description: string
+  config: Partial<BuildRequest> & { generationsText?: string }
+  createdAt: string
+  updatedAt: string
+}
+
+export interface TrustedKeyEntry {
+  publicKeyHex: string
+  keyId?: string | null
+  label: string
+  createdAt: string
+  source: 'config' | 'database'
+}
+
+export interface GeneratedKeyPair {
+  algorithm: string
+  keyId: string
+  publicKeyHex: string
+  seedHex: string
+  trusted: boolean
+  envHint: string
+  cliHint: string
+}
+
+export interface ManifestPreviewResult {
+  valid: boolean
+  validationError?: string | null
+  payloadBytes: number
+  payloadSha256: string
+  profileCount: number
+  targetCount: number
+  hasRawAbi: boolean
+  manifest: JsonValue
+}
+
+export interface WebhookConfig {
+  id: string
+  name: string
+  url: string
+  hasSecret: boolean
+  events: string[]
+  enabled: boolean
+  createdAt: string
+}
+
+export interface WebhookDelivery {
+  id: number
+  webhookId: string
+  event: string
+  statusCode?: number | null
+  ok: boolean
+  error?: string | null
+  durationMs: number
+  createdAt: string
+}
+
+export interface AuditEntry {
+  id: number
+  timestamp: string
+  action: string
+  resourceType: string
+  resourceId?: string | null
+  status: string
+  detail?: JsonValue
+}
+
+export interface ServerMetrics {
+  version: string
+  pid: number
+  uptimeSeconds: number
+  rssBytes: number | null
+  aotCacheHits: number
+  activeSlots: number
+  maxConcurrentJobs: number
+  jobs: { total: number; succeeded: number; failed: number; active: number }
+  artifacts: { count: number; bytes: number; bytesOnDisk: number }
+  packages: number
+  analyses: { count: number; bytes: number }
+  compilerCacheBytes: number
+}
+
+export interface ServiceLogsResponse {
+  available: boolean
+  source: string
+  lines: string[]
+  note?: string | null
+}
 
 export interface SignatureInspection {
   status: string
@@ -368,7 +574,17 @@ export interface SignManifestRequest {
   publicKeyId?: string
 }
 
-export interface SignedManifest { sha256: string; sizeBytes: number; publicKeyHex: string; downloadUrl: string }
+export interface SignedManifest {
+  sha256: string
+  sizeBytes: number
+  pluginId?: string
+  version?: string
+  publicKeyHex: string
+  publicKeyId?: string | null
+  downloadUrl: string
+  bundleUrl?: string
+  report?: ManifestInspection
+}
 export interface UiPreferences {
   defaultGenerations?: string | string[]
   defaultTargets?: string | string[]
@@ -502,6 +718,7 @@ export interface UpdateCheckResult {
   installPath: string
   canSelfReplace: boolean
   managedByPackageManager: boolean
+  packageManagerCommand?: string | null
   suggestedUserPath?: string | null
 }
 
@@ -543,7 +760,7 @@ export interface UpdateTaskProgress {
   startedAt?: string | null
 }
 
-export type CleanupTarget = 'analysisCache' | 'jobInputs' | 'tempFiles' | 'compilerCache' | 'vacuumDb'
+export type CleanupTarget = 'analysisCache' | 'jobInputs' | 'tempFiles' | 'compilerCache' | 'orphanArtifacts' | 'vacuumDb'
 
 export interface StorageOverview {
   process: {
@@ -558,6 +775,8 @@ export interface StorageOverview {
     jobCount: number
     activeJobCount: number
     artifactCount: number
+    orphanArtifactCount?: number
+    orphanArtifactBytes?: number
     packageCount: number
   }
   directories: {

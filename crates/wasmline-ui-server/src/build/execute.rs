@@ -4,11 +4,13 @@ use std::collections::{BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
+use std::time::Duration;
 
 use anyhow::{anyhow, bail, Result};
 use futures_util::stream::{self, StreamExt};
+use tokio::sync::Notify;
 use wasmline_ui_core::aot::{artifact_extension, artifact_relative_path, create_targets, resolve_profiles, AotCompatibilityProfileSpec, TargetSpec};
-use wasmline_ui_core::compiler::{compile as compile_with_wasmtime, AotCompileOptions};
+use wasmline_ui_core::compiler::AotCompileOptions;
 use wasmline_ui_core::EngineKind;
 use wasmline_ui_proto::ArtifactFormat;
 
@@ -18,6 +20,84 @@ use crate::state::AppState;
 use super::lifecycle::append_log;
 use super::record::aggregate_targets;
 use super::{BuildRecord, BuildRequest, CompiledOutputRecord, CompilerProvenanceRecord, RuntimeContractRecord};
+
+#[allow(clippy::too_many_arguments)]
+async fn compile_cancellable(
+    executable: &Path,
+    input_file: &Path,
+    output_file: &Path,
+    normalized_target: &str,
+    options: &AotCompileOptions,
+    cancel: &Arc<AtomicBool>,
+    cancel_notify: &Arc<Notify>,
+    timeout_secs: u64,
+) -> Result<bool> {
+    if cancel.load(Ordering::SeqCst) {
+        return Ok(false);
+    }
+    if !input_file.is_file() {
+        bail!("AOT input does not exist or is empty: {}", input_file.display());
+    }
+    if let Some(parent) = output_file.parent() {
+        std::fs::create_dir_all(parent)?;
+    }
+    if output_file.exists() {
+        let _ = std::fs::remove_file(output_file);
+    }
+    let args = options.compiler_arguments(
+        &input_file.to_string_lossy(),
+        &output_file.to_string_lossy(),
+        normalized_target,
+    );
+    let mut cmd = tokio::process::Command::new(executable);
+    cmd.args(&args)
+        .stdout(std::process::Stdio::piped())
+        .stderr(std::process::Stdio::piped())
+        .kill_on_drop(true);
+    let child = cmd.spawn().map_err(|e| anyhow!("failed to spawn Wasmtime compiler: {e}"))?;
+
+    let wait_fut = child.wait_with_output();
+    tokio::pin!(wait_fut);
+    let timeout = tokio::time::sleep(Duration::from_secs(timeout_secs.max(10)));
+    tokio::pin!(timeout);
+
+    let output = tokio::select! {
+        res = &mut wait_fut => res.map_err(|e| anyhow!("waiting for Wasmtime compiler failed: {e}"))?,
+        _ = cancel_notify.notified() => {
+            let _ = std::fs::remove_file(output_file);
+            return Ok(false);
+        }
+        _ = &mut timeout => {
+            let _ = std::fs::remove_file(output_file);
+            bail!("Wasmtime compile timed out after {timeout_secs}s for {normalized_target}");
+        }
+    };
+
+    if cancel.load(Ordering::SeqCst) {
+        let _ = std::fs::remove_file(output_file);
+        return Ok(false);
+    }
+    if output.status.code() != Some(0) {
+        let detail = format!(
+            "{}\n{}",
+            String::from_utf8_lossy(&output.stdout),
+            String::from_utf8_lossy(&output.stderr)
+        );
+        bail!(
+            "Wasmtime compile failed for {normalized_target} with exit code {:?}: {}",
+            output.status.code(),
+            detail.trim()
+        );
+    }
+    let meta = std::fs::metadata(output_file)?;
+    if !meta.is_file() || meta.len() == 0 {
+        bail!(
+            "Wasmtime completed without producing AOT output: {}",
+            output_file.display()
+        );
+    }
+    Ok(true)
+}
 
 fn parse_engine_kind(value: &str) -> Option<EngineKind> {
     match value.trim().to_ascii_uppercase().as_str() {
@@ -33,6 +113,7 @@ pub(super) async fn execute_build(
     input_path: &Path,
     request: &BuildRequest,
     cancel: &Arc<AtomicBool>,
+    cancel_notify: &Arc<Notify>,
 ) -> Result<BuildRecord> {
     let input_bytes = std::fs::read(input_path)?;
     if !wasmline_ui_core::wasm::is_wasm_binary(&input_bytes) {
@@ -180,24 +261,85 @@ pub(super) async fn execute_build(
     let job_work_dir = state.config.jobs_dir.join(job_id).join("units");
     std::fs::create_dir_all(&job_work_dir)?;
 
+    #[allow(clippy::large_enum_variant)]
     enum UnitResult {
-        Ok { index: usize, output: CompiledOutputRecord, bytes: Vec<u8> },
+        Ok { index: usize, output: CompiledOutputRecord, bytes: Option<Vec<u8>> },
         Cancelled,
         Err(String),
     }
 
+    let force_rebuild = request.force_rebuild.unwrap_or(false);
+    let timeout_secs = state.config.compile_timeout_secs;
     let units_owned = units.clone();
     let futures = units_owned.into_iter().enumerate().map(|(index, (target, profile))| {
         let state = state.clone();
         let job_id = job_id.to_string();
         let input_path = input_path.to_path_buf();
+        let input_sha = input_sha256.clone();
         let work_dir = job_work_dir.clone();
         let options = options.clone();
         let executable = compilers.get(&profile.id).unwrap().0.clone();
         let cancel = cancel.clone();
+        let cancel_notify = cancel_notify.clone();
         async move {
             if cancel.load(Ordering::SeqCst) {
                 return UnitResult::Cancelled;
+            }
+            if !force_rebuild {
+                if let Ok(Some(cached)) = db::artifacts::find_cached_aot(
+                    &state.pool,
+                    &input_sha,
+                    &target.normalized_target,
+                    &profile.id,
+                )
+                .await
+                {
+                    if let Ok(disk_path) = storage::artifact_path(
+                        &state.config,
+                        &cached.relative_path,
+                        &cached.sha256,
+                        &cached.format,
+                    ) {
+                        if disk_path.is_file() {
+                            if let Ok(actual_sha) = storage::sha256_file(&disk_path) {
+                                if actual_sha == cached.sha256 {
+                                    state.aot_cache_hits.fetch_add(1, Ordering::Relaxed);
+                                    append_log(
+                                        &state,
+                                        &job_id,
+                                        &format!(
+                                            "[cache] reusing verified {} artifact {} for {} / {}",
+                                            target.format.as_str(),
+                                            &cached.sha256[..12.min(cached.sha256.len())],
+                                            target.normalized_target,
+                                            profile.id
+                                        ),
+                                    )
+                                    .await;
+                                    let output = CompiledOutputRecord {
+                                        requested_target: target.requested_target.clone(),
+                                        normalized_target: target.normalized_target.clone(),
+                                        format: target.format,
+                                        artifact_backend: Some(target.artifact_backend),
+                                        aot_compatibility_profile_id: Some(profile.id.clone()),
+                                        operating_system: target.operating_system.clone(),
+                                        architecture: target.architecture.clone(),
+                                        pointer_width: target.pointer_width,
+                                        cpu_feature_profile: target.cpu_feature_profile.clone(),
+                                        sha256: cached.sha256,
+                                        size_bytes: cached.size_bytes.max(0) as u64,
+                                        content_relative_path: cached.relative_path,
+                                    };
+                                    return UnitResult::Ok {
+                                        index,
+                                        output,
+                                        bytes: None,
+                                    };
+                                }
+                            }
+                        }
+                    }
+                }
             }
             let extension = artifact_extension(target.format);
             let output_path = work_dir.join(format!("unit-{index:04}.{extension}"));
@@ -210,25 +352,23 @@ pub(super) async fn execute_build(
                 ),
             )
             .await;
-            let normalized = target.normalized_target.clone();
-            let input_for_task = input_path.clone();
-            let output_for_task = output_path.clone();
-            let compile_result = tokio::task::spawn_blocking(move || {
-                compile_with_wasmtime(
-                    &executable,
-                    &input_for_task,
-                    &output_for_task,
-                    &normalized,
-                    &options,
-                )
-            })
-            .await;
-            match compile_result {
-                Ok(Ok(())) => {}
-                Ok(Err(error)) => return UnitResult::Err(format!("{error:#}")),
-                Err(error) => return UnitResult::Err(format!("compile task failed: {error}")),
+            match compile_cancellable(
+                &executable,
+                &input_path,
+                &output_path,
+                &target.normalized_target,
+                &options,
+                &cancel,
+                &cancel_notify,
+                timeout_secs,
+            )
+            .await
+            {
+                Ok(true) => {}
+                Ok(false) => return UnitResult::Cancelled,
+                Err(error) => return UnitResult::Err(format!("{error:#}")),
             }
-            match std::fs::read(&output_path) {
+            match tokio::fs::read(&output_path).await {
                 Ok(bytes) => {
                     let sha256 = storage::sha256_bytes(&bytes);
                     let size_bytes = bytes.len() as u64;
@@ -247,11 +387,11 @@ pub(super) async fn execute_build(
                         size_bytes,
                         content_relative_path: relative_path,
                     };
-                    let _ = std::fs::remove_file(&output_path);
+                    let _ = tokio::fs::remove_file(&output_path).await;
                     UnitResult::Ok {
                         index,
                         output,
-                        bytes,
+                        bytes: Some(bytes),
                     }
                 }
                 Err(error) => UnitResult::Err(format!("reading compiled output failed: {error}")),
@@ -267,7 +407,9 @@ pub(super) async fn execute_build(
                 output,
                 bytes,
             } => {
-                store_artifact_bytes(state, job_id, &input_sha256, &output, &bytes).await?;
+                if let Some(bytes) = bytes {
+                    store_artifact_bytes(state, job_id, &input_sha256, &output, &bytes).await?;
+                }
                 compiled_outputs.push((index, output));
             }
             UnitResult::Cancelled => bail!("cancelled"),

@@ -1,3 +1,10 @@
 node_modules
 dist
+target
 .git
+.refactor-output
+design-h5
+docs
+packaging
+scripts
+*.log

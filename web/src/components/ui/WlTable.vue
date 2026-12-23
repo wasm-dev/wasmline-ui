@@ -15,7 +15,8 @@ export interface TableColumn {
 }
 const props = withDefaults(defineProps<{
   columns: TableColumn[]; rows: Record<string, any>[]; rowKey?: string | ((row: Record<string, any>) => string)
-  searchable?: boolean; searchPlaceholder?: string; pageSize?: number; initialSort?: string; initialSortDesc?: boolean
+  searchable?: boolean; searchPlaceholder?: string; searchFields?: string[]; searchText?: (row: Record<string, any>) => string
+  pageSize?: number; initialSort?: string; initialSortDesc?: boolean
   emptyText?: string; emptyDescription?: string; emptyIcon?: string; loading?: boolean; maxHeight?: string
   clickableRows?: boolean; ariaLabel?: string
 }>(), { searchable: false, pageSize: 0, emptyDescription: '', emptyIcon: 'inbox', initialSortDesc: true, loading: false, clickableRows: false })
@@ -52,9 +53,20 @@ function compare(a: unknown, b: unknown): number {
   if (b == null) return 1
   return typeof a === 'number' && typeof b === 'number' ? a - b : String(a).localeCompare(String(b), locale.value === 'en' ? 'en' : 'zh-CN', { numeric: true })
 }
+function matchesSearch(row: Record<string, any>, query: string): boolean {
+  if (props.columns.some((column) => formatCell(row, column).toLowerCase().includes(query))) return true
+  if (props.searchFields?.some((field) => {
+    const val = row[field]
+    if (val === null || val === undefined) return false
+    const text = Array.isArray(val) ? val.join(' ') : typeof val === 'object' ? JSON.stringify(val) : String(val)
+    return text.toLowerCase().includes(query)
+  })) return true
+  if (props.searchText && props.searchText(row).toLowerCase().includes(query)) return true
+  return false
+}
 const filtered = computed(() => {
   const query = search.value.trim().toLowerCase()
-  let rows = query ? props.rows.filter((row) => props.columns.some((column) => formatCell(row, column).toLowerCase().includes(query))) : props.rows
+  let rows = query ? props.rows.filter((row) => matchesSearch(row, query)) : props.rows
   if (sortKey.value && props.columns.some((column) => column.key === sortKey.value)) {
     rows = [...rows].sort((a, b) => compare(a[sortKey.value], b[sortKey.value]) * (sortDesc.value ? -1 : 1))
   }

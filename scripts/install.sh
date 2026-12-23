@@ -23,6 +23,9 @@ case "${os}:${arch}" in
   Linux:x86_64|Linux:amd64)
     target="x86_64-unknown-linux-gnu"
     ;;
+  Linux:aarch64|Linux:arm64)
+    target="aarch64-unknown-linux-gnu"
+    ;;
   Darwin:arm64|Darwin:aarch64)
     target="aarch64-apple-darwin"
     ;;
@@ -30,7 +33,7 @@ case "${os}:${arch}" in
     target="x86_64-apple-darwin"
     ;;
   *)
-    echo "Error: unsupported platform ${os}/${arch}. Prebuilt binaries are available for Linux x86_64, macOS arm64/x86_64, and Windows x86_64." >&2
+    echo "Error: unsupported platform ${os}/${arch}. Prebuilt binaries are available for Linux x86_64/aarch64, macOS arm64/x86_64, and Windows x86_64." >&2
     exit 1
     ;;
 esac
@@ -97,11 +100,16 @@ mv -f "${tmp_dir}/wasmline-ui" "${INSTALL_DIR}/wasmline-ui"
 
 echo "Installed wasmline-ui ${tag} -> ${INSTALL_DIR}/wasmline-ui"
 
-# Sync & restart an active Linux user daemon if present.
+# Sync & restart an active user daemon if present.
 if [ "$os" = "Linux" ] && command -v systemctl >/dev/null 2>&1; then
   if systemctl --user is-active --quiet wasmline-ui.service 2>/dev/null; then
     "${INSTALL_DIR}/wasmline-ui" daemon install >/dev/null 2>&1 || systemctl --user restart wasmline-ui.service || true
     echo "Restarted user service wasmline-ui.service."
+  fi
+elif [ "$os" = "Darwin" ] && command -v launchctl >/dev/null 2>&1; then
+  if launchctl list dev.wasmline.ui >/dev/null 2>&1; then
+    "${INSTALL_DIR}/wasmline-ui" daemon restart >/dev/null 2>&1 || true
+    echo "Restarted launchd service dev.wasmline.ui."
   fi
 fi
 

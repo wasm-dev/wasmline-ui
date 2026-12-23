@@ -9,7 +9,40 @@ use wasmline_ui_core::manifest::{
 
 use crate::state::AppState;
 
+/// Collects deduplicated trusted Ed25519 public keys from CLI config, SQLite `trusted_keys`,
+/// and any ad-hoc keys supplied on an inspect request.
+pub async fn collect_trusted_keys(state: &AppState, extra: &[String]) -> Vec<String> {
+    let mut keys = Vec::new();
+    let mut seen = BTreeSet::new();
+    let push_key = |raw: &str, keys: &mut Vec<String>, seen: &mut BTreeSet<String>| {
+        let trimmed = raw.trim().to_ascii_lowercase();
+        if !trimmed.is_empty() && seen.insert(trimmed.clone()) {
+            keys.push(trimmed);
+        }
+    };
+    for key in &state.config.trusted_public_keys {
+        push_key(key, &mut keys, &mut seen);
+    }
+    if let Ok(db_keys) = crate::db::keys::list(&state.pool).await {
+        for item in db_keys {
+            push_key(&item.public_key_hex, &mut keys, &mut seen);
+        }
+    }
+    for key in extra {
+        push_key(key, &mut keys, &mut seen);
+    }
+    keys
+}
+
 pub fn inspect_wlm_bytes(state: &AppState, bytes: &[u8]) -> Value {
+    inspect_wlm_bytes_with_trusted(state, bytes, &state.config.trusted_public_keys)
+}
+
+pub fn inspect_wlm_bytes_with_trusted(
+    state: &AppState,
+    bytes: &[u8],
+    trusted_public_keys: &[String],
+) -> Value {
     let sha256 = crate::storage::sha256_bytes(bytes);
     let size_bytes = bytes.len();
     let envelope = match decode_envelope(bytes) {
@@ -30,7 +63,7 @@ pub fn inspect_wlm_bytes(state: &AppState, bytes: &[u8]) -> Value {
         }
     };
     let envelope_error = validate_envelope(&envelope).err().map(|error| error.to_string());
-    let signature = inspect_signature(&envelope, &state.config.trusted_public_keys);
+    let signature = inspect_signature(&envelope, trusted_public_keys);
     let signature_json = serde_json::to_value(&signature).unwrap_or(Value::Null);
 
     match decode_signed_manifest(bytes) {

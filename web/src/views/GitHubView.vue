@@ -6,9 +6,25 @@ import { api } from '../api/services'
 import type { ManifestInspection } from '../api/types'
 import { errorMessage } from '../api/client'
 import { useAsyncTask } from '../composables/useAsyncTask'
+import { useTabQuery } from '../composables/useTabQuery'
 import { validateGitHubUrl } from '../features/github/validateUrl'
 import { formatBytes, formatTime } from '../utils/format'
+import { readStored, writeStored } from '../utils/storage'
 import { t } from '../i18n'
+
+const HISTORY_KEY = 'wasmline_ui_github_history'
+function loadHistory(): string[] {
+  try {
+    const parsed = JSON.parse(readStored(HISTORY_KEY, '[]'))
+    return Array.isArray(parsed) ? parsed.filter((v): v is string => typeof v === 'string').slice(0, 8) : []
+  } catch { return [] }
+}
+const recentUrls = ref<string[]>(loadHistory())
+function rememberUrl(next: string) {
+  const updated = [next, ...recentUrls.value.filter((u) => u !== next)].slice(0, 8)
+  recentUrls.value = updated
+  writeStored(HISTORY_KEY, JSON.stringify(updated))
+}
 
 const url = ref('')
 const sourceUrl = ref('')
@@ -18,7 +34,7 @@ const result = resource.data
 const loading = resource.pending
 const error = computed(() => validationError.value || resource.error.value)
 const selectedReport = shallowRef<ManifestInspection | null>(null)
-const activeTab = ref('releases')
+const activeTab = useTabQuery('releases', ['releases', 'assets', 'manifest'])
 const releases = computed(() => result.value?.releases || [])
 const assets = computed(() => releases.value.flatMap((release) => release.assets.map((asset) => ({ ...asset, tagName: release.tagName }))))
 const tabItems = computed(() => [
@@ -45,6 +61,7 @@ async function resolve() {
     const response = await resource.run(value)
     if (!response.ok) return
     sourceUrl.value = value
+    rememberUrl(value)
     selectedReport.value = response.value.manifestInspection || response.value.releases?.find((release) => release.manifestInspection)?.manifestInspection || null
     activeTab.value = selectedReport.value ? 'manifest' : 'releases'
   } catch (cause) { validationError.value = errorMessage(cause) }
@@ -55,7 +72,7 @@ function select(inspection: ManifestInspection) { selectedReport.value = inspect
 <template>
   <WlPageHeader eyebrow="GitHub Resolver" :title="t('GitHub 解析', 'GitHub Resolver')" :description="t('解析仓库、Release、资产或 raw 文件地址，读取 manifest 签名与兼容信息。', 'Resolve repository, Release, asset, or raw file URLs and read manifest signature and compatibility information.')" />
   <WlErrorState v-if="error" :title="t('GitHub 解析失败', 'GitHub resolution failed')" :message="error" :show-retry="!!resource.error.value" @retry="resolve" />
-  <section class="wl-card wl-card-spaced"><div class="wl-section-head-main"><h2 class="wl-section-title">{{ t('输入 GitHub 地址', 'Enter GitHub URL') }}</h2><span class="wl-section-sub">{{ t('支持仓库、releases/tag、releases/download、blob 与 raw 链接', 'Supports repository, releases/tag, releases/download, blob, and raw links') }}</span></div><div class="wl-row"><div class="wl-row-grow"><WlInput v-model="url" prefix-icon="github" clearable aria-label="GitHub URL" placeholder="https://github.com/owner/repo/releases/tag/v1.0.0" :disabled="loading" @enter="resolve" /></div><WlButton variant="primary" icon="search" :loading="loading" @click="resolve">{{ t('解析地址', 'Resolve URL') }}</WlButton></div><p class="wl-info-box">{{ t('私有仓库与更高请求额度通过服务端 ', 'Private repositories and higher rate limits are configured on the server via ') }}<code>--github-token</code> {{ t('或', 'or') }} <code>WASMLINE_UI_GITHUB_TOKEN</code>{{ t(' 配置。签名密钥和 GitHub token 不传到浏览器。', '. Signing keys and GitHub tokens never reach the browser.') }}</p></section>
+  <section class="wl-card wl-card-spaced"><div class="wl-section-head-main"><h2 class="wl-section-title">{{ t('输入 GitHub 地址', 'Enter GitHub URL') }}</h2><span class="wl-section-sub">{{ t('支持仓库、releases/tag、releases/download、blob 与 raw 链接', 'Supports repository, releases/tag, releases/download, blob, and raw links') }}</span></div><div class="wl-row"><div class="wl-row-grow"><WlInput v-model="url" prefix-icon="github" clearable aria-label="GitHub URL" placeholder="https://github.com/owner/repo/releases/tag/v1.0.0" :disabled="loading" @enter="resolve" /></div><WlButton variant="primary" icon="search" :loading="loading" @click="resolve">{{ t('解析地址', 'Resolve URL') }}</WlButton></div><div v-if="recentUrls.length" class="wl-pill-filter-row" style="margin-top: 10px;"><WlButton v-for="item in recentUrls" :key="item" variant="tonal" size="sm" icon="clock" @click="url = item; resolve()">{{ item.replace(/^https:\/\/github\.com\//, '') }}</WlButton></div><p class="wl-info-box">{{ t('私有仓库与更高请求额度通过服务端 ', 'Private repositories and higher rate limits are configured on the server via ') }}<code>--github-token</code> {{ t('或', 'or') }} <code>WASMLINE_UI_GITHUB_TOKEN</code>{{ t(' 配置。签名密钥和 GitHub token 不传到浏览器。', '. Signing keys and GitHub tokens never reach the browser.') }}</p></section>
   <Transition name="wl-panel" mode="out-in">
     <WlSkeleton v-if="loading && !result" key="gh-skel" variant="card" :count="4" />
     <WlEmptyState v-else-if="!result" key="gh-empty" icon="github" :title="t('输入地址开始解析', 'Enter a URL to start resolving')" :description="t('此处只展示服务端实际返回的 Release、资产和 manifest 报告。', 'Only Releases, assets, and manifest reports actually returned by the server are shown here.')" />

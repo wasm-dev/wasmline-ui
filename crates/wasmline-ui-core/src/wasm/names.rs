@@ -27,7 +27,7 @@ pub(super) fn parse_name_section(bytes: &[u8]) -> BTreeMap<u32, String> {
         let Some(size) = read_leb_u32(bytes, &mut offset) else {
             break;
         };
-        let end = (offset as usize).saturating_add(size as usize).min(bytes.len());
+        let end = offset.saturating_add(size as usize).min(bytes.len());
         if id == 1 {
             let subsection = &bytes[offset..end];
             let mut cursor = 0usize;

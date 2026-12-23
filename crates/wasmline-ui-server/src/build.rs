@@ -9,4 +9,4 @@ mod record;
 
 pub use lifecycle::{cancel_job, request_shutdown, retry_job, submit_job};
 pub use model::*;
-pub use record::{profile_to_proto, runtime_contract_to_proto};
+pub use record::{profile_to_proto, runtime_contract_to_proto_with_raw_abi};

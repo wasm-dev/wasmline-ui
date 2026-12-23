@@ -90,15 +90,23 @@ export async function downloadBlob(url: string, options: RequestOptions = {}): P
   return (await request(url, options)).blob()
 }
 
-export async function streamBuildLogs(jobId: string, onLine: (line: string) => void, signal: AbortSignal): Promise<void> {
+export async function streamBuildLogs(
+  jobId: string,
+  onLine: (line: string, id?: string) => void,
+  signal: AbortSignal,
+  options?: { lastEventId?: string; onDone?: (status: string) => void },
+): Promise<void> {
+  const headers: Record<string, string> = { Accept: 'text/event-stream' }
+  if (options?.lastEventId) headers['Last-Event-ID'] = options.lastEventId
   const response = await request(`/api/builds/${encodeURIComponent(jobId)}/logs/stream`, {
-    signal, headers: { Accept: 'text/event-stream' },
+    signal, headers,
   })
   if (!response.body) throw new ApiError(response.status, t('服务端未返回日志流', 'The server did not return a log stream'))
   const reader = response.body.getReader()
   const decoder = new TextDecoder()
   const parser = createEventParser((event) => {
-    if (event.event === 'log' || event.event === 'message') onLine(event.data)
+    if (event.event === 'log' || event.event === 'message') onLine(event.data, event.id)
+    else if (event.event === 'done') options?.onDone?.(event.data)
   })
   try {
     while (true) {

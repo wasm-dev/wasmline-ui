@@ -84,7 +84,7 @@ watch(mobile, (value) => { hideTooltip(); if (!value && props.mobileOpen) emit('
         :data-wl-tooltip="collapsed ? t('关于 wasmline-ui', 'About wasmline-ui') : undefined" data-wl-tooltip-placement="right" data-wl-tooltip-instant="true" @click="about.show">
         <span class="wl-sidebar-toggle-icon is-static" aria-hidden="true"><WlIcon name="info" :size="16" /></span><span class="wl-sidebar-toggle-label">{{ t('关于', 'About') }}</span>
       </button>
-      <button class="wl-sidebar-toggle" type="button" :aria-expanded="!collapsed" :aria-label="collapsed ? t('展开侧边栏', 'Expand sidebar') : t('收起侧边栏', 'Collapse sidebar')"
+      <button class="wl-sidebar-toggle wl-sidebar-collapse-btn" type="button" :aria-expanded="!collapsed" :aria-label="collapsed ? t('展开侧边栏', 'Expand sidebar') : t('收起侧边栏', 'Collapse sidebar')"
         :data-wl-tooltip="collapsed ? t('展开侧边栏', 'Expand sidebar') : undefined" data-wl-tooltip-placement="right" data-wl-tooltip-instant="true" @click="emit('toggle-collapse')">
         <span class="wl-sidebar-toggle-icon" aria-hidden="true"><WlIcon name="chevron-left" :size="16" /></span><span class="wl-sidebar-toggle-label">{{ t('收起导航', 'Collapse navigation') }}</span>
       </button>
