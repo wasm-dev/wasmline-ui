@@ -671,6 +671,48 @@
   font-variant-numeric: tabular-nums;
 }
 
+.wl-disasm-toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.wl-disasm-fn-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  border-radius: var(--wl-r-md);
+  background: color-mix(in srgb, var(--wl-panel-bg) 72%, var(--wl-surface));
+  border: 1px solid color-mix(in srgb, var(--wl-outline-variant) 68%, transparent);
+}
+
+.wl-disasm-call-chip {
+  padding: 2px 8px;
+  border-radius: var(--wl-r-pill);
+  border: 1px solid color-mix(in srgb, var(--wl-outline-variant) 78%, transparent);
+  background: var(--wl-surface);
+  color: var(--wl-primary);
+  font-size: 11.5px;
+  line-height: 16px;
+  cursor: pointer;
+  transition: background-color var(--wl-dur-fast) var(--wl-ease-product), border-color var(--wl-dur-fast) var(--wl-ease-product);
+}
+
+.wl-disasm-call-chip:hover:not(:disabled) {
+  background: var(--wl-primary-container);
+  border-color: color-mix(in srgb, var(--wl-primary) 50%, transparent);
+  color: var(--wl-on-primary-container);
+}
+
+.wl-disasm-call-chip:disabled {
+  color: var(--wl-on-surface-variant);
+  opacity: 0.72;
+  cursor: default;
+}
+
 .wl-disasm-box {
   font-family: var(--wl-font-mono);
   font-size: 12.5px;

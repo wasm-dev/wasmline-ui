@@ -163,6 +163,17 @@ pub struct FunctionDisassembly {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
+pub struct ModuleDisassembly {
+    pub total_functions: usize,
+    pub offset: usize,
+    pub limit: usize,
+    pub total_instructions: u64,
+    pub truncated: bool,
+    pub functions: Vec<FunctionDisassembly>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct AnalysisReport {
     pub wasm: WasmAnalysis,
     pub size: SizeAnalysis,

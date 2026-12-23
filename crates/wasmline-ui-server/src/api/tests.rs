@@ -43,6 +43,8 @@ async fn every_registered_api_except_health_requires_the_token() {
         ("GET", "/api/artifacts"), ("GET", "/api/artifacts/digest"), ("DELETE", "/api/artifacts/digest"),
         ("GET", "/api/artifacts/digest/download"), ("GET", "/api/analyses"), ("POST", "/api/analyze/wasm"),
         ("POST", "/api/analyze/artifact/digest"), ("GET", "/api/analysis/digest"),
+        ("GET", "/api/analysis/digest/disasm"),
+        ("GET", "/api/analysis/digest/disasm/export"),
         ("GET", "/api/analysis/digest/functions/0/disasm"),
         ("POST", "/api/diff/wasm"), ("POST", "/api/diff/wasm/upload"), ("POST", "/api/diff/builds"),
         ("POST", "/api/diff/manifests"), ("POST", "/api/diff/manifests/upload"),
@@ -429,6 +431,50 @@ async fn keys_presets_webhooks_audit_metrics_and_backup_endpoints_work_end_to_en
     assert_eq!(preset_resp.status(), StatusCode::OK);
     let preset = json_body(preset_resp).await;
     let preset_id = preset["id"].as_str().unwrap().to_string();
+
+    // Duplicate preset name is rejected with 409 Conflict
+    let dup_preset_resp = app
+        .clone()
+        .oneshot(request(
+            "POST",
+            "/api/presets",
+            Body::from(
+                json!({
+                    "name": "mobile release",
+                    "description": "duplicate",
+                    "config": { "targets": ["pulley64"] }
+                })
+                .to_string(),
+            ),
+            Some("application/json"),
+            true,
+        ))
+        .await
+        .unwrap();
+    assert_eq!(dup_preset_resp.status(), StatusCode::CONFLICT);
+
+    // Updating the same preset by ID succeeds
+    let update_preset_resp = app
+        .clone()
+        .oneshot(request(
+            "PUT",
+            &format!("/api/presets/{preset_id}"),
+            Body::from(
+                json!({
+                    "name": "Mobile Release",
+                    "description": "Updated Android + Pulley",
+                    "config": { "targets": ["pulley64", "aarch64-android", "x86_64-linux"] }
+                })
+                .to_string(),
+            ),
+            Some("application/json"),
+            true,
+        ))
+        .await
+        .unwrap();
+    assert_eq!(update_preset_resp.status(), StatusCode::OK);
+    let updated_preset = json_body(update_preset_resp).await;
+    assert_eq!(updated_preset["description"], "Updated Android + Pulley");
 
     // 3. Webhooks CRUD + secret redaction + offline test ping
     let hook_resp = app

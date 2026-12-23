@@ -1,3 +1,4 @@
+use std::collections::BTreeSet;
 use std::convert::Infallible;
 use std::io::{Cursor, Write};
 
@@ -177,9 +178,28 @@ pub async fn build_delete(
     Ok(Json(json!({ "ok": true })))
 }
 
+#[derive(Deserialize, Default)]
+#[serde(rename_all = "camelCase", default)]
+pub struct BundleQuery {
+    pub layout: Option<String>,
+}
+
+fn sanitize_slug(raw: &str) -> String {
+    raw.chars()
+        .map(|c| {
+            if c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.') {
+                c
+            } else {
+                '-'
+            }
+        })
+        .collect()
+}
+
 pub async fn build_bundle(
     State(state): State<AppState>,
     Path(id): Path<String>,
+    Query(query): Query<BundleQuery>,
 ) -> ApiResult<Response> {
     let job = db::jobs::get(&state.pool, &id)
         .await?
@@ -190,28 +210,85 @@ pub async fn build_bundle(
         .ok_or_else(|| ApiError::bad_request("build job has no completed build record"))?;
     let record: BuildRecord = serde_json::from_value(record_value.clone())?;
 
+    let layout = match query.layout.as_deref().map(str::trim) {
+        Some("readable") => "readable",
+        _ => "standard",
+    };
+
     let mut entries: Vec<(String, Vec<u8>)> = Vec::new();
+    let mut seen_paths: BTreeSet<String> = BTreeSet::new();
     let mut sums = Vec::new();
+    let mut index_items = Vec::new();
 
     let record_bytes = serde_json::to_vec_pretty(&record_value)?;
     let record_sha = storage::sha256_bytes(&record_bytes);
     sums.push(format!("{record_sha}  build-record.json"));
+    seen_paths.insert("build-record.json".into());
     entries.push(("build-record.json".into(), record_bytes));
 
     for output in &record.compiled_outputs {
+        let ext = wasmline_ui_core::aot::artifact_extension(output.format);
+        let short_sha = &output.sha256[..output.sha256.len().min(8)];
+        let archive_path = if layout == "readable" {
+            if output.format.as_str() == "RAW_WASM" {
+                format!("artifacts/raw-{short_sha}.{ext}")
+            } else {
+                let target_slug = sanitize_slug(if output.normalized_target.is_empty() {
+                    "portable"
+                } else {
+                    &output.normalized_target
+                });
+                let backend_slug = output
+                    .artifact_backend
+                    .map(|b| b.as_str().to_ascii_lowercase())
+                    .unwrap_or_else(|| "aot".into());
+                format!("artifacts/{target_slug}-{backend_slug}-{short_sha}.{ext}")
+            }
+        } else {
+            output.content_relative_path.trim_start_matches('/').to_string()
+        };
+
+        index_items.push(json!({
+            "format": output.format.as_str(),
+            "requestedTarget": output.requested_target,
+            "normalizedTarget": output.normalized_target,
+            "artifactBackend": output.artifact_backend.map(|b| b.as_str()),
+            "aotCompatibilityProfileId": output.aot_compatibility_profile_id,
+            "sha256": output.sha256,
+            "sizeBytes": output.size_bytes,
+            "contentRelativePath": output.content_relative_path.trim_start_matches('/'),
+            "archivePath": archive_path,
+        }));
+
         if let Ok(path) = storage::artifact_path(
             &state.config,
             &output.content_relative_path,
             &output.sha256,
             output.format.as_str(),
         ) {
-            if let Ok(bytes) = tokio::fs::read(&path).await {
-                let archive_path = output.content_relative_path.trim_start_matches('/').to_string();
-                sums.push(format!("{}  {}", output.sha256, archive_path));
-                entries.push((archive_path, bytes));
+            if seen_paths.insert(archive_path.clone()) {
+                if let Ok(bytes) = tokio::fs::read(&path).await {
+                    sums.push(format!("{}  {}", output.sha256, archive_path));
+                    entries.push((archive_path, bytes));
+                }
             }
         }
     }
+
+    let index_json = json!({
+        "schemaVersion": 1,
+        "layout": layout,
+        "buildId": job.id,
+        "inputName": job.input_name,
+        "inputSha256": job.input_sha256,
+        "selectedAotGenerations": record.selected_aot_generations,
+        "note": "Build artifacts bundle (does not contain signed manifest.wlm; sign the build to download a complete release bundle).",
+        "artifacts": index_items,
+    });
+    let index_bytes = serde_json::to_vec_pretty(&index_json)?;
+    let index_sha = storage::sha256_bytes(&index_bytes);
+    sums.push(format!("{index_sha}  debug/artifact-index.json"));
+    entries.push(("debug/artifact-index.json".into(), index_bytes));
 
     let sums_bytes = format!("{}\n", sums.join("\n")).into_bytes();
     entries.push(("SHA256SUMS".into(), sums_bytes));
@@ -235,7 +312,8 @@ pub async fn build_bundle(
     .map_err(ApiError::internal)?;
 
     let short_id = &id[..id.len().min(12)];
-    let disposition = format!("attachment; filename=\"wasmline-build-{short_id}.zip\"");
+    let suffix = if layout == "readable" { "-readable" } else { "" };
+    let disposition = format!("attachment; filename=\"wasmline-build-{short_id}{suffix}.zip\"");
     let response = Response::builder()
         .status(StatusCode::OK)
         .header(header::CONTENT_TYPE, "application/zip")

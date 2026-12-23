@@ -2,12 +2,12 @@
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import {
-  WlBadge, WlButton, WlCheckGroup, WlCheckbox, WlDialog, WlErrorState, WlFileDropzone, WlInput,
+  WlBadge, WlButton, WlCheckGroup, WlCheckbox, WlDialog, WlErrorState, WlFileDropzone, WlIcon, WlInput,
   WlNumberInput, WlPageHeader, WlSelect, WlTable, WlVerticalTabs, type TableColumn,
 } from '../components/ui'
 import AotGenerationSelector from '../components/AotGenerationSelector.vue'
 import { api } from '../api/services'
-import type { BuildDiffReport, BuildPreset } from '../api/types'
+import type { ArtifactBackend, BuildDiffReport, BuildPreset } from '../api/types'
 import { useAsyncTask } from '../composables/useAsyncTask'
 import { usePolling } from '../composables/usePolling'
 import { useTabQuery } from '../composables/useTabQuery'
@@ -15,7 +15,7 @@ import { useBuildForm } from '../features/builds/useBuildForm'
 import { useConfirm } from '../stores/confirm'
 import { useHandoffStore } from '../stores/handoff'
 import { useToastStore } from '../stores/toast'
-import { BACKEND_OPTIONS, isActiveBuild, statusLabel, statusVariant, TARGET_OPTIONS } from '../utils/build'
+import { BACKEND_OPTIONS, isActiveBuild, recommendHostBuildPreset, statusLabel, statusVariant, TARGET_OPTIONS } from '../utils/build'
 import { formatBytes, formatTime, shortHash } from '../utils/format'
 import { t } from '../i18n'
 
@@ -29,6 +29,9 @@ const resource = useAsyncTask((signal) => api.builds.list(signal))
 const presetsTask = useAsyncTask((signal) => api.presets.list(signal))
 const savePresetTask = useAsyncTask((signal, payload: { name: string; description: string; config: Record<string, unknown> }) =>
   api.presets.create(payload, signal),
+)
+const updatePresetTask = useAsyncTask((signal, id: string, payload: { name: string; description: string; config: Record<string, unknown> }) =>
+  api.presets.update(id, payload, signal),
 )
 const deletePresetTask = useAsyncTask((signal, id: string) => api.presets.remove(id, signal))
 const cancelTask = useAsyncTask((signal, id: string) => api.builds.cancel(id, signal))
@@ -59,10 +62,29 @@ const batchMode = ref(false)
 const batchFiles = ref<File[]>([])
 const batchInputRef = ref<HTMLInputElement | null>(null)
 
-// Preset saving dialog
+// Preset saving / editing dialog
 const presetDialogOpen = ref(false)
+const editingPreset = ref<BuildPreset | null>(null)
 const presetName = ref('')
 const presetDesc = ref('')
+const presetSyncFormConfig = ref(true)
+const generationsValid = ref(true)
+
+const hostRecommendation = computed(() =>
+  recommendHostBuildPreset(
+    form.defaults.data.value?.service.buildHost,
+    form.defaults.data.value?.service.offline,
+  ),
+)
+
+const matchingPresetByName = computed(() => {
+  const normalized = presetName.value.trim().toLowerCase()
+  if (!normalized) return null
+  return presets.value.find(
+    (p) => p.name.trim().toLowerCase() === normalized && p.id !== editingPreset.value?.id,
+  ) || null
+})
+const presetSaving = computed(() => savePresetTask.pending.value || updatePresetTask.pending.value)
 
 // Build diff comparison
 const diffLeft = ref('')
@@ -71,7 +93,7 @@ const diffDialogOpen = ref(false)
 const diffReport = computed<BuildDiffReport | null>(() => diffTask.data.value)
 
 const error = computed(() =>
-  [form.error.value, resource.error.value, savePresetTask.error.value, deleteTask.error.value, diffTask.error.value]
+  [form.error.value, resource.error.value, savePresetTask.error.value, updatePresetTask.error.value, deleteTask.error.value, diffTask.error.value]
     .filter(Boolean)
     .join('\n'),
 )
@@ -117,28 +139,99 @@ function applyPreset(preset: BuildPreset) {
   toast.show(t(`已应用预设「${preset.name}」`, `Applied preset "${preset.name}"`), { variant: 'info' })
 }
 
+function applyHostRecommendation() {
+  const rec = hostRecommendation.value
+  const recBackends: ArtifactBackend[] = rec.nativeTarget ? ['CRANELIFT', 'PULLEY'] : ['PULLEY']
+  targets.value = [...rec.defaultTargets]
+  backends.value = recBackends
+  generations.value = rec.defaultGenerations
+  autoDownload.value = rec.autoDownload
+  const modeText = rec.autoDownload ? t('自动下载开启', 'auto-download on') : t('离线模式', 'offline mode')
+  toast.show(
+    t(
+      `已按本机（${rec.hostLabel} · ${modeText}）填充推荐配置：${rec.defaultGenerations} / ${rec.defaultTargets.join(', ')}`,
+      `Applied host recommendation (${rec.hostLabel} · ${modeText}): ${rec.defaultGenerations} / ${rec.defaultTargets.join(', ')}`,
+    ),
+    { variant: 'info' },
+  )
+}
+
+function currentFormConfig(): Record<string, unknown> {
+  return {
+    executionModel: executionModel.value,
+    invocationProtocol: invocationProtocol.value,
+    exportName: exportName.value.trim() || undefined,
+    generationsText: generations.value,
+    targets: targets.value,
+    backends: backends.value,
+    autoDownload: autoDownload.value,
+    publishRawWasm: publishRawWasm.value,
+    maxParallel: maxParallel.value,
+  }
+}
+
+function openSavePresetDialog() {
+  editingPreset.value = null
+  presetName.value = ''
+  presetDesc.value = ''
+  presetSyncFormConfig.value = true
+  savePresetTask.reset()
+  updatePresetTask.reset()
+  presetDialogOpen.value = true
+}
+
+function openEditPresetDialog(preset: BuildPreset) {
+  editingPreset.value = preset
+  presetName.value = preset.name
+  presetDesc.value = preset.description || ''
+  presetSyncFormConfig.value = true
+  savePresetTask.reset()
+  updatePresetTask.reset()
+  presetDialogOpen.value = true
+}
+
 async function saveCurrentPreset() {
-  if (!presetName.value.trim()) return
-  const res = await savePresetTask.run({
-    name: presetName.value.trim(),
+  const trimmedName = presetName.value.trim()
+  if (!trimmedName) return
+
+  if (editingPreset.value) {
+    if (matchingPresetByName.value) return
+    const config = presetSyncFormConfig.value
+      ? currentFormConfig()
+      : (editingPreset.value.config as Record<string, unknown>)
+    const res = await updatePresetTask.run(editingPreset.value.id, {
+      name: trimmedName,
+      description: presetDesc.value.trim(),
+      config,
+    })
+    if (res.ok) {
+      presetDialogOpen.value = false
+      editingPreset.value = null
+      toast.show(t(`构建预设「${trimmedName}」已更新`, `Build preset "${trimmedName}" updated`), { variant: 'success' })
+      await presetsTask.run()
+    }
+    return
+  }
+
+  const existing = matchingPresetByName.value
+  const payload = {
+    name: trimmedName,
     description: presetDesc.value.trim(),
-    config: {
-      executionModel: executionModel.value,
-      invocationProtocol: invocationProtocol.value,
-      exportName: exportName.value.trim() || undefined,
-      generationsText: generations.value,
-      targets: targets.value,
-      backends: backends.value,
-      autoDownload: autoDownload.value,
-      publishRawWasm: publishRawWasm.value,
-      maxParallel: maxParallel.value,
-    },
-  })
+    config: currentFormConfig(),
+  }
+  const res = existing
+    ? await updatePresetTask.run(existing.id, payload)
+    : await savePresetTask.run(payload)
   if (res.ok) {
     presetDialogOpen.value = false
     presetName.value = ''
     presetDesc.value = ''
-    toast.show(t('构建预设已保存', 'Build preset saved'), { variant: 'success' })
+    toast.show(
+      existing
+        ? t(`已覆盖更新预设「${trimmedName}」`, `Overwrote preset "${trimmedName}"`)
+        : t(`构建预设「${trimmedName}」已保存`, `Build preset "${trimmedName}" saved`),
+      { variant: 'success' },
+    )
     await presetsTask.run()
   }
 }
@@ -250,7 +343,7 @@ usePolling(loadJobs, 3000, () => activeCount.value > 0 && !loading.value)
             <p class="wl-section-sub">{{ t('文件 → 执行契约 → 编译目标', 'File → Runtime contract → Compilation targets') }}</p>
           </div>
           <div class="wl-btn-row-tight">
-            <WlButton variant="outlined" size="sm" icon="plus" @click="presetDialogOpen = true">{{ t('存为预设', 'Save preset') }}</WlButton>
+            <WlButton variant="outlined" size="sm" icon="plus" @click="openSavePresetDialog">{{ t('存为预设', 'Save preset') }}</WlButton>
             <WlBadge variant="neutral">{{ targets.length ? t(`${targets.length} 个目标`, `${targets.length} targets`) : t('默认目标', 'Default targets') }}</WlBadge>
           </div>
         </div>
@@ -258,9 +351,35 @@ usePolling(loadJobs, 3000, () => activeCount.value > 0 && !loading.value)
         <div v-if="presets.length" class="wl-form-section">
           <span class="wl-form-section-title">{{ t('构建预设', 'Saved presets') }}</span>
           <div class="wl-pill-filter-row">
-            <div v-for="p in presets" :key="p.id" class="wl-btn-row-tight">
-              <WlButton variant="tonal" size="sm" icon="sparkles" :data-wl-tooltip="p.description || undefined" @click="applyPreset(p)">{{ p.name }}</WlButton>
-              <WlButton variant="text" size="sm" icon="close" :aria-label="t('删除预设', 'Delete preset')" @click="removePreset(p)" />
+            <div v-for="p in presets" :key="p.id" class="wl-preset-chip">
+              <button
+                type="button"
+                class="wl-preset-chip-main"
+                :data-wl-tooltip="p.description || t('点击应用预设', 'Click to apply preset')"
+                @click="applyPreset(p)"
+              >
+                <WlIcon name="sparkles" :size="13" />
+                <span>{{ p.name }}</span>
+              </button>
+              <span class="wl-preset-chip-sep" aria-hidden="true"></span>
+              <button
+                type="button"
+                class="wl-preset-chip-action"
+                :aria-label="t('编辑预设', 'Edit preset')"
+                :data-wl-tooltip="t('编辑预设', 'Edit preset')"
+                @click="openEditPresetDialog(p)"
+              >
+                <WlIcon name="edit" :size="12" />
+              </button>
+              <button
+                type="button"
+                class="wl-preset-chip-action is-danger"
+                :aria-label="t('删除预设', 'Delete preset')"
+                :data-wl-tooltip="t('删除预设', 'Delete preset')"
+                @click="removePreset(p)"
+              >
+                <WlIcon name="close" :size="13" />
+              </button>
             </div>
           </div>
         </div>
@@ -315,13 +434,33 @@ usePolling(loadJobs, 3000, () => activeCount.value > 0 && !loading.value)
             <div class="wl-field"><label class="wl-field-label">{{ t('执行模型', 'Execution model') }}</label><WlSelect :model-value="executionModel" :options="['CORE_WASM', 'COMPONENT_MODEL']" :aria-label="t('执行模型', 'Execution model')" :disabled="submitting" @update:model-value="setModel" /></div>
             <div class="wl-field"><label class="wl-field-label">{{ t('调用协议', 'Invocation protocol') }}</label><WlSelect :model-value="invocationProtocol" :options="protocolOptions" :aria-label="t('调用协议', 'Invocation protocol')" :disabled="submitting" @update:model-value="setProtocol" /></div>
             <div class="wl-field"><label class="wl-field-label">{{ t('导出名（可选）', 'Export name (optional)') }}</label><WlInput v-model="exportName" :aria-label="t('导出名', 'Export name')" :placeholder="t('例如 run / service', 'e.g. run / service')" clearable :disabled="submitting" /></div>
-            <div class="wl-field wl-span-2"><label class="wl-field-label">AOT generations</label><AotGenerationSelector v-model="generations" aria-label="AOT generations" :disabled="submitting" /></div>
+            <div class="wl-field wl-span-2">
+              <label class="wl-field-label">AOT generations</label>
+              <AotGenerationSelector
+                v-model="generations"
+                aria-label="AOT generations"
+                :disabled="submitting"
+                @validity-change="(valid) => { generationsValid = valid }"
+              />
+            </div>
           </div>
           <p class="wl-field-hint">{{ t('Generation 和 Profile 由服务端 catalog 解析；不会修改已发布的兼容历史。', 'Generations and Profiles are resolved by the server catalog; published compatibility history is never modified.') }}</p>
         </div>
 
         <div class="wl-form-section">
-          <span class="wl-form-section-title">{{ t('3. 编译目标与选项', '3. Targets and options') }}</span>
+          <div class="wl-spread">
+            <span class="wl-form-section-title">{{ t('3. 编译目标与选项', '3. Targets and options') }}</span>
+            <WlButton
+              variant="tonal"
+              size="sm"
+              icon="wand"
+              :disabled="submitting"
+              :title="t(`检测本机：${hostRecommendation.hostLabel} → ${hostRecommendation.defaultTargets.join(', ')}`, `Detected host: ${hostRecommendation.hostLabel} → ${hostRecommendation.defaultTargets.join(', ')}`)"
+              @click="applyHostRecommendation"
+            >
+              {{ t('根据本机推荐', 'Host recommended') }}
+            </WlButton>
+          </div>
           <div class="wl-field"><label class="wl-field-label">{{ t(`目标平台 · 已选 ${targets.length}`, `Targets · ${targets.length} selected`) }}</label><WlCheckGroup v-model="targets" :options="TARGET_OPTIONS" :disabled="submitting" show-select-all :aria-label="t('目标平台', 'Targets')" /></div>
           <div class="wl-field"><label class="wl-field-label">{{ t(`Backend · 已选 ${backends.length}`, `Backend · ${backends.length} selected`) }}</label><WlCheckGroup v-model="backends" :options="BACKEND_OPTIONS" :disabled="submitting" aria-label="Backend" /></div>
           <p v-if="!targets.length || !backends.length" class="wl-info-box">{{ t('未选择的目标或 Backend 将使用服务端默认集合，而不是跳过编译。', 'Empty target or Backend selections fall back to the server defaults instead of skipping compilation.') }}</p>
@@ -344,7 +483,7 @@ usePolling(loadJobs, 3000, () => activeCount.value > 0 && !loading.value)
             variant="primary"
             icon="build"
             :loading="submitting"
-            :disabled="batchMode ? !batchFiles.length : !file"
+            :disabled="!generationsValid || (batchMode ? !batchFiles.length : !file)"
             @click="submit"
           >
             {{ submitting ? t('正在提交…', 'Submitting…') : batchMode ? t(`批量提交 (${batchFiles.length})`, `Submit batch (${batchFiles.length})`) : t('提交构建', 'Submit build') }}
@@ -416,13 +555,43 @@ usePolling(loadJobs, 3000, () => activeCount.value > 0 && !loading.value)
     </section>
   </WlVerticalTabs>
 
-  <WlDialog :open="presetDialogOpen" :title="t('保存构建预设', 'Save build preset')" @close="presetDialogOpen = false">
+  <WlDialog
+    :open="presetDialogOpen"
+    :title="editingPreset ? t('编辑构建预设', 'Edit build preset') : t('保存构建预设', 'Save build preset')"
+    @close="presetDialogOpen = false"
+  >
     <div class="wl-stack">
       <div class="wl-field"><label class="wl-field-label">{{ t('预设名称', 'Preset name') }}</label><WlInput v-model="presetName" :placeholder="t('例如 Android + Linux 生产构建', 'e.g. Android + Linux Release')" /></div>
       <div class="wl-field"><label class="wl-field-label">{{ t('说明（可选）', 'Description (optional)') }}</label><WlInput v-model="presetDesc" :placeholder="t('简短备注', 'Short note')" /></div>
+      <WlCheckbox
+        v-if="editingPreset"
+        v-model="presetSyncFormConfig"
+        :label="t('同时用当前构建表单的目标与选项覆盖此预设配置', 'Also update preset targets & options from current build form')"
+      />
+      <div v-if="matchingPresetByName && !editingPreset" class="wl-info-box" role="status">
+        {{ t(`已存在同名预设「${matchingPresetByName.name}」，点击「覆盖更新」将直接修改该预设，不会重复新建。`, `Preset "${matchingPresetByName.name}" already exists. Clicking "Overwrite" updates it in place instead of creating a duplicate.`) }}
+      </div>
+      <div v-if="matchingPresetByName && editingPreset" class="wl-gen-error-box" role="alert">
+        <WlIcon name="alert" :size="14" />
+        <span>{{ t(`预设名称「${matchingPresetByName.name}」已被其他预设使用，请更换名称。`, `Preset name "${matchingPresetByName.name}" is already used by another preset.`) }}</span>
+      </div>
       <div class="wl-form-actions">
         <span></span>
-        <WlButton variant="primary" icon="check" :loading="savePresetTask.pending.value" :disabled="!presetName.trim()" @click="saveCurrentPreset">{{ t('保存', 'Save') }}</WlButton>
+        <WlButton
+          variant="primary"
+          icon="check"
+          :loading="presetSaving"
+          :disabled="!presetName.trim() || (!!editingPreset && !!matchingPresetByName)"
+          @click="saveCurrentPreset"
+        >
+          {{
+            editingPreset
+              ? t('更新预设', 'Update preset')
+              : matchingPresetByName
+                ? t('覆盖更新', 'Overwrite')
+                : t('保存', 'Save')
+          }}
+        </WlButton>
       </div>
     </div>
   </WlDialog>

@@ -5,7 +5,7 @@ import type {
   CleanupResult, CleanupTarget, CompilerAsset, CompilerDownloadProgress, CompilerList,
   DaemonControlRequest, DaemonControlResult, FunctionDisassembly, GeneratedKeyPair, GitHubResult,
   HealthInfo, ManifestDiffReport, ManifestInspection, ManifestInspectResponse, ManifestPackage,
-  ManifestPreviewResult, MatrixEntry, ServerMetrics, ServiceConfigUpdateRequest,
+  ManifestPreviewResult, MatrixEntry, ModuleDisassembly, ServerMetrics, ServiceConfigUpdateRequest,
   ServiceConfigUpdateResult, ServiceLogsResponse, ServiceOverview, ServiceRestartResult,
   ServiceStatus, SettingsResponse, SignedManifest, SignManifestRequest, StorageOverview,
   TrustedKeyEntry, UiPreferences, UpdateCheckResult, UpdateTaskProgress, WasmDiffReport,
@@ -54,7 +54,8 @@ export const api = {
     cancel: (id: string, signal?: AbortSignal) => postJson(`/api/builds/${segment(id)}/cancel`, undefined, { signal }),
     retry: (id: string, signal?: AbortSignal) => postJson<BuildJob>(`/api/builds/${segment(id)}/retry`, undefined, { signal }),
     remove: (id: string, signal?: AbortSignal) => deleteJson<{ ok: boolean }>(`/api/builds/${segment(id)}`, { signal }),
-    bundle: (id: string, signal?: AbortSignal) => downloadBlob(`/api/builds/${segment(id)}/bundle`, { signal }),
+    bundle: (id: string, layout: 'standard' | 'readable' = 'standard', signal?: AbortSignal) =>
+      downloadBlob(query(`/api/builds/${segment(id)}/bundle`, layout === 'readable' ? { layout } : {}), { signal }),
   },
   presets: {
     list: (signal?: AbortSignal) => getJson<{ presets: BuildPreset[] }>('/api/presets', { signal }),
@@ -77,6 +78,22 @@ export const api = {
     upload: (file: File, signal?: AbortSignal) => uploadForm<AnalysisReport>('/api/analyze/wasm', fileForm(file), 'POST', { signal }),
     disasm: (sha: string, index: number, signal?: AbortSignal) =>
       getJson<FunctionDisassembly>(`/api/analysis/${segment(sha)}/functions/${index}/disasm`, { signal }),
+    disasmAll: (
+      sha: string,
+      opts?: { offset?: number; limit?: number; maxOpsPerFn?: number; maxTotalOps?: number },
+      signal?: AbortSignal,
+    ) =>
+      getJson<ModuleDisassembly>(
+        query(`/api/analysis/${segment(sha)}/disasm`, {
+          offset: opts?.offset,
+          limit: opts?.limit,
+          maxOpsPerFn: opts?.maxOpsPerFn,
+          maxTotalOps: opts?.maxTotalOps,
+        }),
+        { signal },
+      ),
+    disasmExport: (sha: string, signal?: AbortSignal) =>
+      downloadBlob(`/api/analysis/${segment(sha)}/disasm/export`, { signal }),
   },
   diff: {
     wasmBySha: (leftSha256: string, rightSha256: string, signal?: AbortSignal) =>

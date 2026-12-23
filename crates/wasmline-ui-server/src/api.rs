@@ -63,6 +63,11 @@ pub fn router(state: AppState) -> Router {
         .route("/api/analyze/wasm", post(analysis::analyze_upload))
         .route("/api/analyze/artifact/{sha256}", post(analysis::analyze_artifact))
         .route("/api/analysis/{sha256}", get(analysis::analysis_get))
+        .route("/api/analysis/{sha256}/disasm", get(analysis::analysis_module_disasm))
+        .route(
+            "/api/analysis/{sha256}/disasm/export",
+            get(analysis::analysis_module_disasm_export),
+        )
         .route(
             "/api/analysis/{sha256}/functions/{index}/disasm",
             get(analysis::analysis_function_disasm),

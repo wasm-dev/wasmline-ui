@@ -28,10 +28,13 @@ export function useBuildDetails(jobId: Ref<string>) {
   const retryTask = useAsyncTask((signal, id: string) => api.builds.retry(id, signal))
   const deleteTask = useAsyncTask((signal, id: string) => api.builds.remove(id, signal))
   const downloadTask = useAsyncTask((signal, sha: string) => api.artifacts.download(sha, signal))
-  const bundleTask = useAsyncTask((signal, id: string) => api.builds.bundle(id, signal))
+  const bundleTask = useAsyncTask((signal, id: string, layout: 'standard' | 'readable' = 'standard') =>
+    api.builds.bundle(id, layout, signal),
+  )
   const previewTask = useAsyncTask((signal, request: SignManifestRequest) => api.manifests.preview(request, signal))
   const signTask = useAsyncTask((signal, request: SignManifestRequest) => api.manifests.sign(request, signal))
   const packageTask = useAsyncTask((signal, sha: string) => api.manifests.download(sha, signal))
+  const signedBundleTask = useAsyncTask((signal, sha: string) => api.manifests.bundle(sha, signal))
   const service = useAsyncTask((signal) => api.status(signal))
   const job = resource.data
   const active = computed(() => isActiveBuild(job.value?.status))
@@ -45,7 +48,7 @@ export function useBuildDetails(jobId: Ref<string>) {
   const error = computed(() => [
     resource.error.value, cancelTask.error.value, retryTask.error.value, deleteTask.error.value,
     downloadTask.error.value, bundleTask.error.value, validationError.value,
-    previewTask.error.value, signTask.error.value, packageTask.error.value,
+    previewTask.error.value, signTask.error.value, packageTask.error.value, signedBundleTask.error.value,
   ].filter(Boolean).join('\n'))
 
   watch(jobId, async (id) => {
@@ -154,6 +157,7 @@ export function useBuildDetails(jobId: Ref<string>) {
     previewResult: previewTask.data,
     signResult: signTask.data,
     bundling: bundleTask.pending,
+    bundlingSigned: signedBundleTask.pending,
     signingConfigured: computed(() => service.data.value?.signingConfigured),
     downloadOutput: async (sha: string, format: string) => {
       if (downloadTask.pending.value) return
@@ -182,15 +186,40 @@ export function useBuildDetails(jobId: Ref<string>) {
         downloads.fail(dlId, packageTask.error.value || undefined)
       }
     },
-    downloadBundle: async () => {
-      if (bundleTask.pending.value) return
-      const filename = `wasmline-build-${jobId.value.slice(0, 12)}.zip`
-      const dlId = downloads.begin({ kind: 'artifact', name: filename, detail: 'Release Bundle (.zip)' })
-      const result = await bundleTask.run(jobId.value)
+    downloadSignedBundle: async () => {
+      const signed = signTask.data.value
+      if (!signed || signedBundleTask.pending.value) return
+      const plugin = (signed.pluginId || signForm.value.pluginId || 'wasmline-plugin').trim()
+      const version = (signed.version || signForm.value.version || 'bundle').trim()
+      const filename = `${plugin}-${version}.zip`
+      const dlId = downloads.begin({ kind: 'manifest', name: filename, detail: 'Signed Release Bundle (.zip)' })
+      const result = await signedBundleTask.run(signed.sha256)
       if (result.ok) {
         downloads.finish(dlId, { sizeBytes: result.value.size })
         triggerDownload(result.value, filename)
-        toast.show(t('已开始下载发布包 (.zip)', 'Started downloading release bundle (.zip)'), { variant: 'success' })
+        toast.show(t('已开始下载完整发布包 (.zip)', 'Started downloading full Release Bundle (.zip)'), { variant: 'success' })
+      } else {
+        downloads.fail(dlId, signedBundleTask.error.value || undefined)
+      }
+    },
+    downloadBundle: async (layout: 'standard' | 'readable' = 'standard') => {
+      if (bundleTask.pending.value) return
+      const suffix = layout === 'readable' ? '-readable' : ''
+      const filename = `wasmline-build-${jobId.value.slice(0, 12)}${suffix}.zip`
+      const detail = layout === 'readable'
+        ? t('构建产物包 · 平台命名 (.zip)', 'Build Artifacts · Readable (.zip)')
+        : t('构建产物包 · 标准 CAS (.zip)', 'Build Artifacts · CAS (.zip)')
+      const dlId = downloads.begin({ kind: 'artifact', name: filename, detail })
+      const result = await bundleTask.run(jobId.value, layout)
+      if (result.ok) {
+        downloads.finish(dlId, { sizeBytes: result.value.size })
+        triggerDownload(result.value, filename)
+        toast.show(
+          layout === 'readable'
+            ? t('已开始下载平台命名产物包 (.zip)', 'Started downloading readable artifacts bundle (.zip)')
+            : t('已开始下载构建产物包 (.zip)（不含 manifest.wlm）', 'Started downloading build artifacts bundle (.zip, without manifest.wlm)'),
+          { variant: 'success' },
+        )
       } else {
         downloads.fail(dlId, bundleTask.error.value || undefined)
       }

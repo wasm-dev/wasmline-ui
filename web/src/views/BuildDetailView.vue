@@ -17,8 +17,8 @@ const jobId = computed(() => String(route.params.id || ''))
 const {
   job, record, busy, active, error, logs, autoScroll, logPanel, signForm,
   loadJob, cancel, retry, removeJob, cloneConfig, previewManifest, signManifest, inspectSignedManifest,
-  loading, signing, previewing, previewResult, signResult, bundling, signingConfigured,
-  downloadOutput, downloadPackage, downloadBundle,
+  loading, signing, previewing, previewResult, signResult, bundling, bundlingSigned, signingConfigured,
+  downloadOutput, downloadPackage, downloadSignedBundle, downloadBundle,
 } = useBuildDetails(jobId)
 const { lines: logLines, text: logsText, error: logError, connection, omitted } = logs
 const copyText = useClipboard()
@@ -82,19 +82,29 @@ const provenanceColumns = computed<TableColumn[]>(() => [
 </script>
 
 <template>
-  <WlPageHeader back-to="/builds" :back-label="t('返回构建中心', 'Back to Build Center')" :title="t('构建详情', 'Build Details')" :description="t('实时检索与导出日志、下载单个产物或整包 Release Bundle、预览并签名 manifest.wlm。', 'Search and export build logs, download outputs or a full Release Bundle, and preview or sign manifest.wlm.')">
+  <WlPageHeader back-to="/builds" :back-label="t('返回构建中心', 'Back to Build Center')" :title="t('构建详情', 'Build Details')" :description="t('实时检索与导出日志、打包构建产物（不含 manifest.wlm），或签名 manifest.wlm 后下载完整发布包。', 'Search and export build logs, package compiled artifacts (without manifest.wlm), or sign manifest.wlm to download a full release bundle.')">
     <template #title-extra>
       <WlBadge variant="neutral">{{ shortHash(jobId, 16) }}</WlBadge>
       <WlBadge v-if="job" :variant="statusVariant(job.status)" dot>{{ statusLabel(job.status) }}</WlBadge>
     </template>
     <template #actions>
-      <WlButton v-if="job" variant="text" size="sm" icon="wasm" :to="`/wasm?sha=${encodeURIComponent(job.inputSha256)}`">{{ t('分析输入', 'Analyze input') }}</WlButton>
-      <WlButton v-if="job" variant="text" size="sm" icon="copy" @click="cloneConfig">{{ t('复用配置', 'Clone config') }}</WlButton>
-      <WlButton v-if="record" variant="tonal" size="sm" icon="download" :loading="bundling" @click="downloadBundle">{{ t('打包下载 (.zip)', 'Bundle (.zip)') }}</WlButton>
-      <WlButton v-if="job && active" variant="danger" icon="close" :disabled="busy" @click="cancel">{{ t('取消任务', 'Cancel job') }}</WlButton>
-      <WlButton v-if="job && !active" variant="tonal" icon="refresh" :loading="busy" @click="retry">{{ t('重试', 'Retry') }}</WlButton>
-      <WlButton v-if="job && !active" variant="text" size="sm" icon="delete" :disabled="busy" :aria-label="t('删除任务', 'Delete job')" @click="removeJob" />
-      <WlButton variant="outlined" icon="refresh" :loading="loading" @click="loadJob">{{ t('刷新', 'Refresh') }}</WlButton>
+      <WlButton v-if="job" variant="outlined" size="sm" icon="wasm" :to="`/wasm?sha=${encodeURIComponent(job.inputSha256)}`">{{ t('分析输入', 'Analyze input') }}</WlButton>
+      <WlButton v-if="job" variant="outlined" size="sm" icon="copy" @click="cloneConfig">{{ t('复用配置', 'Clone config') }}</WlButton>
+      <WlButton
+        v-if="record"
+        variant="tonal"
+        size="sm"
+        icon="download"
+        :loading="bundling"
+        :title="t('仅打包编译产物、build-record.json 与 debug/artifact-index.json（不含 manifest.wlm；完整发布包请在签名后下载）', 'Packages compiled outputs, build-record.json, and debug/artifact-index.json (excludes manifest.wlm; sign to download a full release bundle)')"
+        @click="downloadBundle('standard')"
+      >
+        {{ t('打包产物 (.zip)', 'Artifacts (.zip)') }}
+      </WlButton>
+      <WlButton v-if="job && !active" variant="tonal" size="sm" icon="refresh" :loading="busy" @click="retry">{{ t('重试', 'Retry') }}</WlButton>
+      <WlButton v-if="job && active" variant="danger" size="sm" icon="close" :disabled="busy" @click="cancel">{{ t('取消任务', 'Cancel job') }}</WlButton>
+      <WlButton v-if="job && !active" variant="danger" size="sm" icon="delete" :disabled="busy" @click="removeJob">{{ t('删除', 'Delete') }}</WlButton>
+      <WlButton variant="outlined" size="sm" icon="refresh" :loading="loading" @click="loadJob">{{ t('刷新', 'Refresh') }}</WlButton>
     </template>
   </WlPageHeader>
 
@@ -182,8 +192,29 @@ const provenanceColumns = computed<TableColumn[]>(() => [
 
       <section v-else-if="activeTab === 'outputs'" class="wl-card wl-card-spaced">
         <div class="wl-section-head">
-          <div class="wl-section-head-main"><h2 class="wl-section-title">{{ t('编译产物', 'Compiled outputs') }}</h2><span class="wl-section-sub">{{ t(`${outputs.length} 个单元 · 所有下载均同步记录到下载管理器`, `${outputs.length} units · all downloads are tracked in Downloads`) }}</span></div>
-          <WlButton v-if="outputs.length" variant="tonal" size="sm" icon="download" :loading="bundling" @click="downloadBundle">{{ t('下载全部 (.zip)', 'Download all (.zip)') }}</WlButton>
+          <div class="wl-section-head-main"><h2 class="wl-section-title">{{ t('编译产物', 'Compiled outputs') }}</h2><span class="wl-section-sub">{{ t(`${outputs.length} 个单元 · 打包产物不含 manifest.wlm，均附带 debug/artifact-index.json`, `${outputs.length} units · artifact bundles exclude manifest.wlm and include debug/artifact-index.json`) }}</span></div>
+          <div v-if="outputs.length" class="wl-btn-row-tight">
+            <WlButton
+              variant="outlined"
+              size="sm"
+              icon="download"
+              :loading="bundling"
+              :title="t('按平台与后端易读命名导出，并附带 debug/artifact-index.json', 'Export with human-readable target/backend filenames plus debug/artifact-index.json')"
+              @click="downloadBundle('readable')"
+            >
+              {{ t('按平台命名 (.zip)', 'Readable names (.zip)') }}
+            </WlButton>
+            <WlButton
+              variant="tonal"
+              size="sm"
+              icon="package"
+              :loading="bundling"
+              :title="t('Wasmline 标准 CAS 路径（artifacts/sha256/...），附带 build-record.json 与 debug/artifact-index.json', 'Wasmline standard CAS layout (artifacts/sha256/...), build-record.json, and debug/artifact-index.json')"
+              @click="downloadBundle('standard')"
+            >
+              {{ t('标准 CAS 产物包 (.zip)', 'Standard CAS (.zip)') }}
+            </WlButton>
+          </div>
         </div>
         <WlTable :columns="outputColumns" :rows="outputs" row-key="sha256" searchable :search-fields="['sha256', 'aotCompatibilityProfileId', 'normalizedTarget', 'format', 'artifactBackend']" :search-placeholder="t('搜索目标、格式、Profile 或 SHA-256', 'Search target, format, Profile, or SHA-256')" :page-size="15" :aria-label="t('编译产物', 'Compiled outputs')" :empty-text="t('没有编译产物', 'No compiled outputs')" :empty-description="t('任务完成后，生成的 AOT 和原始 Wasm 产物会显示在这里。', 'AOT and raw Wasm outputs appear here after the job completes.')">
           <template #cell-format="{ row }"><WlBadge :variant="formatVariant(row.format)">{{ row.format }}</WlBadge></template>
@@ -246,13 +277,17 @@ const provenanceColumns = computed<TableColumn[]>(() => [
             <div class="wl-spread">
               <strong>{{ t('manifest.wlm 已签名并保存', 'manifest.wlm signed and saved') }}</strong>
               <div class="wl-btn-row-tight">
+                <WlButton variant="primary" size="sm" icon="package" :loading="bundlingSigned" @click="downloadSignedBundle">{{ t('下载完整发布包 (.zip)', 'Download Release Bundle (.zip)') }}</WlButton>
                 <WlButton variant="tonal" size="sm" icon="manifest" @click="inspectSignedManifest">{{ t('立即检查报告', 'Inspect report') }}</WlButton>
-                <WlButton variant="outlined" size="sm" icon="download" @click="downloadPackage">{{ t('下载 manifest.wlm', 'Download manifest.wlm') }}</WlButton>
+                <WlButton variant="outlined" size="sm" icon="download" @click="downloadPackage">{{ t('仅下载 manifest.wlm', 'manifest.wlm only') }}</WlButton>
               </div>
             </div>
             <div class="wl-mono">{{ signResult.sha256 }}</div>
             <div>{{ formatBytes(signResult.sizeBytes) }} · {{ t('公钥', 'Public key') }} {{ signResult.publicKeyHex }}</div>
-            <WlButton variant="text" size="sm" icon="copy" @click="copyText(signResult.sha256, t('包摘要', 'package digest'))">{{ t('复制 SHA-256', 'Copy SHA-256') }}</WlButton>
+            <div class="wl-spread">
+              <span class="wl-section-sub">{{ t('完整发布包包含 manifest.wlm、artifacts/sha256/...、debug/artifact-index.json 与 SHA256SUMS。', 'Release bundle includes manifest.wlm, artifacts/sha256/..., debug/artifact-index.json, and SHA256SUMS.') }}</span>
+              <WlButton variant="text" size="sm" icon="copy" @click="copyText(signResult.sha256, t('包摘要', 'package digest'))">{{ t('复制 SHA-256', 'Copy SHA-256') }}</WlButton>
+            </div>
           </div>
         </template>
       </section>

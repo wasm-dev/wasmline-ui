@@ -48,6 +48,19 @@ pub async fn get(pool: &SqlitePool, id: &str) -> Result<Option<BuildPreset>, sql
     Ok(row.as_ref().map(BuildPreset::from_row))
 }
 
+pub async fn find_by_name(
+    pool: &SqlitePool,
+    name: &str,
+) -> Result<Option<BuildPreset>, sqlx::Error> {
+    let row = sqlx::query(
+        "SELECT id, name, description, config_json, created_at, updated_at FROM build_presets WHERE lower(trim(name)) = lower(trim(?1)) LIMIT 1",
+    )
+    .bind(name)
+    .fetch_optional(pool)
+    .await?;
+    Ok(row.as_ref().map(BuildPreset::from_row))
+}
+
 pub async fn upsert(
     pool: &SqlitePool,
     id: &str,

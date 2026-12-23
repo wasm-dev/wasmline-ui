@@ -315,6 +315,15 @@ export interface FunctionDisassembly {
   instructions: DisassembledInstruction[]
 }
 
+export interface ModuleDisassembly {
+  totalFunctions: number
+  offset: number
+  limit: number
+  totalInstructions: number
+  truncated: boolean
+  functions: FunctionDisassembly[]
+}
+
 export interface ByteDelta {
   left: number
   right: number

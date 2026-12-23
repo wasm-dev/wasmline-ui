@@ -1,11 +1,13 @@
 use axum::extract::{Multipart, Path, Query, State};
+use axum::http::{header, StatusCode};
+use axum::response::Response;
 use axum::Json;
 use serde::Deserialize;
 use serde_json::{json, Value};
 use wasmline_ui_core::compiler::AotCompileOptions;
 use wasmline_ui_core::wasm::{
-    analyze_wasm, build_size_analysis, disassemble_function, preflight_check, AnalysisReport,
-    WasmAnalysis,
+    analyze_wasm, build_size_analysis, disassemble_function, disassemble_module, preflight_check,
+    render_disassembly_text, AnalysisReport, WasmAnalysis,
 };
 
 use super::error::{ApiError, ApiResult};
@@ -164,4 +166,77 @@ pub async fn analysis_function_disasm(
     .map_err(ApiError::internal)?
     .map_err(ApiError::not_found)?;
     Ok(Json(serde_json::to_value(disasm)?))
+}
+
+#[derive(Deserialize, Default)]
+#[serde(rename_all = "camelCase", default)]
+pub struct ModuleDisasmQuery {
+    pub offset: Option<usize>,
+    pub limit: Option<usize>,
+    pub max_ops_per_fn: Option<usize>,
+    pub max_total_ops: Option<usize>,
+}
+
+pub async fn analysis_module_disasm(
+    State(state): State<AppState>,
+    Path(sha256): Path<String>,
+    Query(query): Query<ModuleDisasmQuery>,
+) -> ApiResult<Json<Value>> {
+    let bytes = load_wasm_bytes_for_sha(&state, &sha256)
+        .await
+        .ok_or_else(|| {
+            ApiError::not_found(
+                "original Wasm bytes are not retained on disk for this analysis (upload via Build Center or retain RAW_WASM to disassemble)",
+            )
+        })?;
+    let offset = query.offset.unwrap_or(0);
+    let limit = query.limit.unwrap_or(20).clamp(1, 200);
+    let max_ops_per_fn = query.max_ops_per_fn.unwrap_or(1_500).clamp(50, 20_000);
+    let max_total_ops = query.max_total_ops.unwrap_or(25_000).clamp(100, 150_000);
+    let module = tokio::task::spawn_blocking(move || {
+        disassemble_module(&bytes, offset, limit, max_ops_per_fn, max_total_ops)
+            .map_err(|e| e.to_string())
+    })
+    .await
+    .map_err(ApiError::internal)?
+    .map_err(ApiError::bad_request)?;
+    Ok(Json(serde_json::to_value(module)?))
+}
+
+pub async fn analysis_module_disasm_export(
+    State(state): State<AppState>,
+    Path(sha256): Path<String>,
+    Query(query): Query<ModuleDisasmQuery>,
+) -> ApiResult<Response> {
+    let bytes = load_wasm_bytes_for_sha(&state, &sha256)
+        .await
+        .ok_or_else(|| {
+            ApiError::not_found(
+                "original Wasm bytes are not retained on disk for this analysis (upload via Build Center or retain RAW_WASM to disassemble)",
+            )
+        })?;
+    let max_ops_per_fn = query.max_ops_per_fn.unwrap_or(20_000).clamp(50, 20_000);
+    let max_total_ops = query.max_total_ops.unwrap_or(500_000).clamp(1_000, 500_000);
+    let sha_copy = sha256.clone();
+    let text = tokio::task::spawn_blocking(move || {
+        let module = disassemble_module(&bytes, 0, 5_000, max_ops_per_fn, max_total_ops)
+            .map_err(|e| e.to_string())?;
+        Ok::<_, String>(render_disassembly_text(&module, Some(&sha_copy)))
+    })
+    .await
+    .map_err(ApiError::internal)?
+    .map_err(ApiError::bad_request)?;
+
+    let short_sha = &sha256[..sha256.len().min(12)];
+    let response = Response::builder()
+        .status(StatusCode::OK)
+        .header(header::CONTENT_TYPE, "text/plain; charset=utf-8")
+        .header(
+            header::CONTENT_DISPOSITION,
+            format!("attachment; filename=\"wasm-disasm-{short_sha}.wat.txt\""),
+        )
+        .header(header::CACHE_CONTROL, "no-store")
+        .body(axum::body::Body::from(text))
+        .map_err(ApiError::internal)?;
+    Ok(response)
 }

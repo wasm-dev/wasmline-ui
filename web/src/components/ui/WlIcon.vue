@@ -61,6 +61,7 @@ import {
   PackagePlus,
   Palette,
   PanelLeft,
+  Pencil,
   Play,
   Plus,
   Power,
@@ -187,6 +188,7 @@ const ICONS: Record<string, Component> = {
   reset: RotateCcw,
   sliders: SlidersHorizontal,
   wand: Wand2,
+  edit: Pencil,
 }
 
 const icon = computed(() => ICONS[props.name] || CircleHelp)

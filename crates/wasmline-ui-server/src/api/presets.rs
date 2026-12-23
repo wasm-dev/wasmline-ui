@@ -1,4 +1,5 @@
 use axum::extract::{Path, State};
+use axum::http::StatusCode;
 use axum::Json;
 use serde::Deserialize;
 use serde_json::{json, Value};
@@ -34,6 +35,12 @@ pub async fn presets_create(
     if !req.config.is_object() {
         return Err(ApiError::bad_request("preset config must be a JSON object"));
     }
+    if db::presets::find_by_name(&state.pool, name).await?.is_some() {
+        return Err(ApiError::new(
+            StatusCode::CONFLICT,
+            format!("build preset '{name}' already exists"),
+        ));
+    }
     let id = uuid::Uuid::new_v4().to_string();
     let preset =
         db::presets::upsert(&state.pool, &id, name, req.description.trim(), &req.config).await?;
@@ -62,6 +69,14 @@ pub async fn presets_update(
     }
     if !req.config.is_object() {
         return Err(ApiError::bad_request("preset config must be a JSON object"));
+    }
+    if let Some(existing) = db::presets::find_by_name(&state.pool, name).await? {
+        if existing.id != id {
+            return Err(ApiError::new(
+                StatusCode::CONFLICT,
+                format!("build preset '{name}' already exists"),
+            ));
+        }
     }
     let preset =
         db::presets::upsert(&state.pool, &id, name, req.description.trim(), &req.config).await?;

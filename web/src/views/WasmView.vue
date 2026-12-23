@@ -1,13 +1,13 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import {
   WlBadge, WlButton, WlChartCard, WlDialog, WlEmptyState, WlErrorState, WlFileDropzone,
-  WlKpiCard, WlPageHeader, WlSelect, WlSkeleton, WlTable, WlVerticalTabs,
+  WlInput, WlKpiCard, WlPageHeader, WlSelect, WlSkeleton, WlTable, WlVerticalTabs,
   type TableColumn, type VerticalTabItem,
 } from '../components/ui'
 import { api } from '../api/services'
-import type { FunctionDisassembly, WasmCustomSection, WasmDiffReport } from '../api/types'
+import type { FunctionDisassembly, ModuleDisassembly, WasmCustomSection, WasmDiffReport } from '../api/types'
 import { useAsyncTask } from '../composables/useAsyncTask'
 import { useTabQuery } from '../composables/useTabQuery'
 import { useWasmAnalysis } from '../features/analysis/useWasmAnalysis'
@@ -34,6 +34,10 @@ const activeTab = useTabQuery('overview', [
 
 const historyTask = useAsyncTask((signal) => api.analysis.list(signal))
 const disasmTask = useAsyncTask((signal, sha: string, index: number) => api.analysis.disasm(sha, index, signal))
+const disasmAllTask = useAsyncTask((signal, sha: string, offset: number, limit: number) =>
+  api.analysis.disasmAll(sha, { offset, limit }, signal),
+)
+const disasmExportTask = useAsyncTask((signal, sha: string) => api.analysis.disasmExport(sha, signal))
 const diffShaTask = useAsyncTask((signal, left: string, right: string) => api.diff.wasmBySha(left, right, signal))
 const diffFileTask = useAsyncTask((signal, left: File, right: File) => api.diff.wasmUpload(left, right, signal))
 
@@ -56,8 +60,92 @@ const topFunctions = computed(() =>
 const featureBadges = computed(() => wasm.value?.features || [])
 
 // Disassembly state
+const DISASM_PAGE_SIZE = 20
+const disasmMode = ref<'single' | 'all'>('single')
 const disasmIndex = ref<number | null>(null)
+const disasmSearch = ref('')
+const disasmPage = ref(1)
 const disasmResult = computed<FunctionDisassembly | null>(() => disasmTask.data.value)
+const disasmAllResult = computed<ModuleDisassembly | null>(() => disasmAllTask.data.value)
+const functionIndexSet = computed(() => new Set(functions.value.map((f) => f.index)))
+const filteredDisasmFunctions = computed(() => {
+  const q = disasmSearch.value.trim().toLowerCase()
+  if (!q) return functions.value
+  return functions.value.filter(
+    (f) => f.name.toLowerCase().includes(q) || `#${f.index}`.includes(q) || String(f.index) === q,
+  )
+})
+const disasmSelectOptions = computed(() => {
+  const matched = filteredDisasmFunctions.value
+  const list = matched.map((f) => ({
+    label: `#${f.index} ${f.name} (${formatBytes(f.sizeBytes)})`,
+    value: String(f.index),
+  }))
+  if (disasmIndex.value !== null && !matched.some((f) => f.index === disasmIndex.value)) {
+    const current = functions.value.find((f) => f.index === disasmIndex.value)
+    if (current) {
+      list.unshift({
+        label: `#${current.index} ${current.name} (${formatBytes(current.sizeBytes)})`,
+        value: String(current.index),
+      })
+    }
+  }
+  return [
+    {
+      label: disasmSearch.value.trim()
+        ? t(`匹配 ${matched.length} / ${functions.value.length} 个函数…`, `${matched.length} / ${functions.value.length} matching…`)
+        : t(`选择函数（共 ${functions.value.length} 个）…`, `Choose function (${functions.value.length} total)…`),
+      value: '',
+    },
+    ...list,
+  ]
+})
+const currentDisasmPos = computed(() =>
+  disasmIndex.value === null ? -1 : functions.value.findIndex((f) => f.index === disasmIndex.value),
+)
+const prevDisasmIndex = computed(() =>
+  currentDisasmPos.value > 0 ? functions.value[currentDisasmPos.value - 1].index : null,
+)
+const nextDisasmIndex = computed(() =>
+  currentDisasmPos.value >= 0 && currentDisasmPos.value < functions.value.length - 1
+    ? functions.value[currentDisasmPos.value + 1].index
+    : null,
+)
+const disasmTotalPages = computed(() => {
+  const total = disasmAllResult.value?.totalFunctions ?? functions.value.length
+  return Math.max(1, Math.ceil(total / DISASM_PAGE_SIZE))
+})
+const visibleAllDisasmFunctions = computed(() => {
+  const list = disasmAllResult.value?.functions || []
+  const q = disasmSearch.value.trim().toLowerCase()
+  if (!q) return list
+  return list.filter(
+    (f) => f.name.toLowerCase().includes(q) || `#${f.index}`.includes(q) || String(f.index) === q,
+  )
+})
+const disasmPanelKey = computed(() => {
+  if (disasmMode.value === 'all') {
+    if (disasmAllTask.error.value) return 'all-error'
+    if (disasmAllTask.pending.value) return 'all-loading'
+    if (disasmAllResult.value) return `all-page-${disasmAllResult.value.offset}-${disasmAllResult.value.limit}`
+    return 'all-empty'
+  }
+  if (disasmTask.error.value) return 'single-error'
+  if (disasmTask.pending.value) return 'single-loading'
+  if (disasmResult.value) return `single-fn-${disasmResult.value.index}`
+  return 'single-empty'
+})
+
+watch(
+  () => wasm.value?.sha256,
+  () => {
+    disasmIndex.value = null
+    disasmSearch.value = ''
+    disasmPage.value = 1
+    disasmTask.reset()
+    disasmAllTask.reset()
+  },
+)
 
 // Custom section drawer/modal
 const viewingCustom = ref<WasmCustomSection | null>(null)
@@ -163,9 +251,58 @@ async function runAnalyzeAndReloadHistory() {
 
 async function openDisasm(fnIndex: number) {
   if (!wasm.value) return
+  disasmMode.value = 'single'
   disasmIndex.value = fnIndex
   activeTab.value = 'disasm'
   await disasmTask.run(wasm.value.sha256, fnIndex)
+}
+
+async function loadAllDisasmPage(page = 1) {
+  if (!wasm.value) return
+  const safePage = Math.max(1, Math.min(page, disasmTotalPages.value))
+  disasmPage.value = safePage
+  const offset = (safePage - 1) * DISASM_PAGE_SIZE
+  await disasmAllTask.run(wasm.value.sha256, offset, DISASM_PAGE_SIZE)
+}
+
+async function switchDisasmMode(mode: 'single' | 'all') {
+  disasmMode.value = mode
+  if (mode === 'all' && wasm.value && !disasmAllResult.value && !disasmAllTask.pending.value) {
+    await loadAllDisasmPage(disasmPage.value)
+  }
+}
+
+function formatSingleDisasmText(fn: FunctionDisassembly): string {
+  const header = [
+    `;; func #${fn.index} ${fn.name} — ${fn.sizeBytes} bytes, ${fn.instructionCount} ops${fn.truncated ? ' (truncated)' : ''}`,
+    ...(fn.locals.length ? [`;;   locals: ${fn.locals.join(', ')}`] : []),
+    ...(fn.calls.length ? [`;;   calls: ${fn.calls.map((i) => `#${i}`).join(', ')}`] : []),
+    ...(fn.callers.length ? [`;;   callers: ${fn.callers.map((i) => `#${i}`).join(', ')}`] : []),
+    `(func $${fn.name} (;${fn.index};)`,
+  ]
+  const body = fn.instructions.map(
+    (inst) => `  0x${inst.offset.toString(16).padStart(4, '0')}  ${'  '.repeat(inst.depth)}${inst.text}`,
+  )
+  return [...header, ...body, ')'].join('\n')
+}
+
+function exportSingleDisasm() {
+  if (!disasmResult.value || !wasm.value) return
+  const text = formatSingleDisasmText(disasmResult.value)
+  const blob = new Blob([text], { type: 'text/plain;charset=utf-8' })
+  triggerDownload(blob, `wasm-disasm-${wasm.value.sha256.slice(0, 12)}-fn${disasmResult.value.index}.wat.txt`)
+  toast.show(t(`已导出函数 #${disasmResult.value.index} 反汇编`, `Exported disassembly for func #${disasmResult.value.index}`), { variant: 'success' })
+}
+
+async function exportAllDisasm() {
+  if (!wasm.value || disasmExportTask.pending.value) return
+  const res = await disasmExportTask.run(wasm.value.sha256)
+  if (res.ok) {
+    triggerDownload(res.value, `wasm-disasm-${wasm.value.sha256.slice(0, 12)}.wat.txt`)
+    toast.show(t('已导出整模块反汇编 (.wat.txt)', 'Exported full-module disassembly (.wat.txt)'), { variant: 'success' })
+  } else if (disasmExportTask.error.value) {
+    toast.show(disasmExportTask.error.value, { variant: 'error' })
+  }
 }
 
 function sendToBuildCenter() {
@@ -490,32 +627,219 @@ onMounted(async () => {
           <div class="wl-section-head">
             <div class="wl-section-head-main">
               <h3 class="wl-section-title">{{ t('函数指令反汇编', 'Function Disassembly') }}</h3>
-              <span class="wl-section-sub">{{ t('需要服务端保留原始 .wasm（如通过构建中心提交或保留 RAW_WASM 产物）', 'Requires original .wasm bytes on server (e.g. from Build Center or retained RAW_WASM)') }}</span>
+              <span class="wl-section-sub">{{ t(`共 ${functions.length} 个函数 · 需要服务端保留原始 .wasm（如通过构建中心提交或保留 RAW_WASM）`, `${functions.length} functions · requires original .wasm bytes on server (Build Center or retained RAW_WASM)`) }}</span>
             </div>
-            <WlSelect
-              :model-value="disasmIndex !== null ? String(disasmIndex) : ''"
-              :options="[{ label: t('选择函数…', 'Choose function…'), value: '' }, ...functions.slice(0, 200).map((f) => ({ label: `#${f.index} ${f.name} (${formatBytes(f.sizeBytes)})`, value: String(f.index) }))]"
-              @update:model-value="(v) => { if (v !== '') void openDisasm(Number(v)) }"
+            <div class="wl-btn-row-tight">
+              <WlButton
+                :variant="disasmMode === 'single' ? 'primary' : 'outlined'"
+                size="sm"
+                icon="terminal"
+                @click="switchDisasmMode('single')"
+              >
+                {{ t('单函数', 'Single') }}
+              </WlButton>
+              <WlButton
+                :variant="disasmMode === 'all' ? 'primary' : 'outlined'"
+                size="sm"
+                icon="layers"
+                @click="switchDisasmMode('all')"
+              >
+                {{ t('全部函数', 'All functions') }}
+              </WlButton>
+              <WlButton
+                variant="tonal"
+                size="sm"
+                icon="download"
+                :loading="disasmExportTask.pending.value"
+                :disabled="!functions.length"
+                @click="exportAllDisasm"
+              >
+                {{ t('导出全部 (.wat.txt)', 'Export all (.wat.txt)') }}
+              </WlButton>
+            </div>
+          </div>
+
+          <div class="wl-disasm-toolbar">
+            <WlInput
+              v-model="disasmSearch"
+              size="sm"
+              prefix-icon="search"
+              clearable
+              :placeholder="t('按函数名或 #编号筛选…', 'Filter by function name or #index…')"
+              style="flex: 1; min-width: 180px; max-width: 280px;"
             />
-          </div>
-          <WlErrorState v-if="disasmTask.error.value" :title="t('无法反汇编该函数', 'Disassembly unavailable')" :message="disasmTask.error.value" :show-retry="false" />
-          <WlSkeleton v-else-if="disasmTask.pending.value" variant="card" :count="2" />
-          <div v-else-if="disasmResult" class="wl-stack">
-            <dl class="wl-kv">
-              <div class="wl-kv-item"><dt>{{ t('函数', 'Function') }}</dt><dd class="wl-mono">#{{ disasmResult.index }} · {{ disasmResult.name }}</dd></div>
-              <div class="wl-kv-item"><dt>{{ t('体积 / 指令数', 'Size / Instructions') }}</dt><dd>{{ formatBytes(disasmResult.sizeBytes) }} · {{ disasmResult.instructionCount }} ops<template v-if="disasmResult.truncated"> ({{ t('已截断', 'truncated') }})</template></dd></div>
-              <div class="wl-kv-item"><dt>{{ t('调用目标 (Callees)', 'Calls') }}</dt><dd class="wl-mono">{{ disasmResult.calls.length ? disasmResult.calls.map((i) => `#${i}`).join(', ') : '—' }}</dd></div>
-              <div class="wl-kv-item"><dt>{{ t('调用方 (Callers)', 'Called by') }}</dt><dd class="wl-mono">{{ disasmResult.callers.length ? disasmResult.callers.map((i) => `#${i}`).join(', ') : '—' }}</dd></div>
-              <div v-if="disasmResult.locals.length" class="wl-kv-item is-wide"><dt>Locals</dt><dd class="wl-mono">{{ disasmResult.locals.join(', ') }}</dd></div>
-            </dl>
-            <div class="wl-disasm-box">
-              <div v-for="(inst, i) in disasmResult.instructions" :key="i" class="wl-disasm-row">
-                <span class="wl-disasm-off">0x{{ inst.offset.toString(16).padStart(4, '0') }}</span>
-                <span>{{ '  '.repeat(inst.depth) }}{{ inst.text }}</span>
+            <template v-if="disasmMode === 'single'">
+              <div style="flex: 1.4; min-width: 220px;">
+                <WlSelect
+                  :model-value="disasmIndex !== null ? String(disasmIndex) : ''"
+                  :options="disasmSelectOptions"
+                  @update:model-value="(v) => { if (v !== '') void openDisasm(Number(v)) }"
+                />
               </div>
-            </div>
+              <div class="wl-btn-row-tight">
+                <WlButton
+                  variant="outlined"
+                  size="sm"
+                  icon="chevron-left"
+                  :disabled="prevDisasmIndex === null || disasmTask.pending.value"
+                  :aria-label="t('上一个函数', 'Previous function')"
+                  @click="prevDisasmIndex !== null && openDisasm(prevDisasmIndex)"
+                />
+                <WlButton
+                  variant="outlined"
+                  size="sm"
+                  icon="chevron-right"
+                  :disabled="nextDisasmIndex === null || disasmTask.pending.value"
+                  :aria-label="t('下一个函数', 'Next function')"
+                  @click="nextDisasmIndex !== null && openDisasm(nextDisasmIndex)"
+                />
+                <WlButton
+                  v-if="disasmResult"
+                  variant="text"
+                  size="sm"
+                  icon="copy"
+                  @click="copyText(formatSingleDisasmText(disasmResult), t('函数反汇编', 'Function disassembly'))"
+                >
+                  {{ t('复制', 'Copy') }}
+                </WlButton>
+                <WlButton
+                  v-if="disasmResult"
+                  variant="text"
+                  size="sm"
+                  icon="download"
+                  @click="exportSingleDisasm"
+                >
+                  .wat.txt
+                </WlButton>
+              </div>
+            </template>
+            <template v-else>
+              <div class="wl-btn-row-tight" style="margin-left: auto;">
+                <span class="wl-section-sub wl-mono">
+                  {{ t(`第 ${disasmPage} / ${disasmTotalPages} 页`, `Page ${disasmPage} / ${disasmTotalPages}`) }}
+                </span>
+                <WlButton
+                  variant="outlined"
+                  size="sm"
+                  icon="chevron-left"
+                  :disabled="disasmPage <= 1 || disasmAllTask.pending.value"
+                  @click="loadAllDisasmPage(disasmPage - 1)"
+                >
+                  {{ t('上一页', 'Prev') }}
+                </WlButton>
+                <WlButton
+                  variant="outlined"
+                  size="sm"
+                  icon-right="chevron-right"
+                  :disabled="disasmPage >= disasmTotalPages || disasmAllTask.pending.value"
+                  @click="loadAllDisasmPage(disasmPage + 1)"
+                >
+                  {{ t('下一页', 'Next') }}
+                </WlButton>
+              </div>
+            </template>
           </div>
-          <WlEmptyState v-else compact icon="terminal" :title="t('选择函数查看反汇编', 'Select a function to disassemble')" :description="t('从上方下拉框或「函数」页签点击反汇编按钮。', 'Pick a function above or click Disasm from the Functions tab.')" />
+
+          <Transition name="wl-panel" mode="out-in">
+            <div :key="disasmPanelKey" class="wl-stack">
+              <template v-if="disasmMode === 'single'">
+                <WlErrorState v-if="disasmTask.error.value" :title="t('无法反汇编该函数', 'Disassembly unavailable')" :message="disasmTask.error.value" :show-retry="false" />
+                <WlSkeleton v-else-if="disasmTask.pending.value" variant="card" :count="2" />
+                <template v-else-if="disasmResult">
+                  <dl class="wl-kv">
+                    <div class="wl-kv-item"><dt>{{ t('函数', 'Function') }}</dt><dd class="wl-mono">#{{ disasmResult.index }} · {{ disasmResult.name }}</dd></div>
+                    <div class="wl-kv-item"><dt>{{ t('体积 / 指令数', 'Size / Instructions') }}</dt><dd>{{ formatBytes(disasmResult.sizeBytes) }} · {{ disasmResult.instructionCount }} ops<template v-if="disasmResult.truncated"> ({{ t('已截断', 'truncated') }})</template></dd></div>
+                    <div class="wl-kv-item">
+                      <dt>{{ t('调用目标 (Callees)', 'Calls') }}</dt>
+                      <dd>
+                        <div v-if="disasmResult.calls.length" class="wl-chip-row">
+                          <button
+                            v-for="callee in disasmResult.calls"
+                            :key="`callee-${callee}`"
+                            type="button"
+                            class="wl-disasm-call-chip wl-mono"
+                            :disabled="!functionIndexSet.has(callee)"
+                            @click="functionIndexSet.has(callee) && openDisasm(callee)"
+                          >
+                            #{{ callee }}
+                          </button>
+                        </div>
+                        <span v-else class="wl-kv-empty">—</span>
+                      </dd>
+                    </div>
+                    <div class="wl-kv-item">
+                      <dt>{{ t('调用方 (Callers)', 'Called by') }}</dt>
+                      <dd>
+                        <div v-if="disasmResult.callers.length" class="wl-chip-row">
+                          <button
+                            v-for="caller in disasmResult.callers"
+                            :key="`caller-${caller}`"
+                            type="button"
+                            class="wl-disasm-call-chip wl-mono"
+                            :disabled="!functionIndexSet.has(caller)"
+                            @click="functionIndexSet.has(caller) && openDisasm(caller)"
+                          >
+                            #{{ caller }}
+                          </button>
+                        </div>
+                        <span v-else class="wl-kv-empty">—</span>
+                      </dd>
+                    </div>
+                    <div v-if="disasmResult.locals.length" class="wl-kv-item is-wide"><dt>Locals</dt><dd class="wl-mono">{{ disasmResult.locals.join(', ') }}</dd></div>
+                  </dl>
+                  <div class="wl-disasm-box">
+                    <div v-for="(inst, i) in disasmResult.instructions" :key="i" class="wl-disasm-row">
+                      <span class="wl-disasm-off">0x{{ inst.offset.toString(16).padStart(4, '0') }}</span>
+                      <span>{{ '  '.repeat(inst.depth) }}{{ inst.text }}</span>
+                    </div>
+                  </div>
+                </template>
+                <WlEmptyState v-else compact icon="terminal" :title="t('选择函数查看反汇编', 'Select a function to disassemble')" :description="t('从上方下拉框选择函数、切换到「全部函数」，或在「函数」页签点击反汇编。', 'Pick a function above, switch to All functions, or click Disasm from the Functions tab.')" />
+              </template>
+
+              <template v-else>
+                <WlErrorState v-if="disasmAllTask.error.value" :title="t('无法反汇编整模块', 'Full-module disassembly unavailable')" :message="disasmAllTask.error.value" :show-retry="false" />
+                <WlSkeleton v-else-if="disasmAllTask.pending.value" variant="card" :count="3" />
+                <template v-else-if="disasmAllResult">
+                  <div class="wl-spread">
+                    <span class="wl-section-sub">
+                      {{
+                        t(
+                          `当前显示第 ${disasmAllResult.offset + 1}–${disasmAllResult.offset + disasmAllResult.functions.length} 个函数（共 ${disasmAllResult.totalFunctions} 个）· 本页 ${disasmAllResult.totalInstructions} 条指令`,
+                          `Showing functions ${disasmAllResult.offset + 1}–${disasmAllResult.offset + disasmAllResult.functions.length} of ${disasmAllResult.totalFunctions} · ${disasmAllResult.totalInstructions} ops on page`,
+                        )
+                      }}
+                    </span>
+                    <WlBadge v-if="disasmAllResult.truncated" variant="warning">{{ t('部分长函数已截断，完整内容请点导出', 'Some large functions truncated; export for full text') }}</WlBadge>
+                  </div>
+                  <div v-if="visibleAllDisasmFunctions.length" class="wl-stack">
+                    <div v-for="fn in visibleAllDisasmFunctions" :key="fn.index" class="wl-disasm-fn-card">
+                      <div class="wl-spread">
+                        <div class="wl-row">
+                          <WlBadge variant="neutral" class="wl-mono">#{{ fn.index }}</WlBadge>
+                          <strong class="wl-mono">{{ fn.name }}</strong>
+                          <span class="wl-section-sub">{{ formatBytes(fn.sizeBytes) }} · {{ fn.instructionCount }} ops<template v-if="fn.truncated"> ({{ t('截断', 'truncated') }})</template></span>
+                        </div>
+                        <div class="wl-btn-row-tight">
+                          <WlButton variant="text" size="sm" icon="terminal" @click="openDisasm(fn.index)">{{ t('单独查看', 'Focus') }}</WlButton>
+                          <WlButton variant="text" size="sm" icon="copy" @click="copyText(formatSingleDisasmText(fn), `#${fn.index} ${fn.name}`)">{{ t('复制', 'Copy') }}</WlButton>
+                        </div>
+                      </div>
+                      <div v-if="fn.locals.length" class="wl-section-sub wl-mono">locals: {{ fn.locals.join(', ') }}</div>
+                      <div class="wl-disasm-box" style="max-height: 260px;">
+                        <div v-for="(inst, i) in fn.instructions" :key="i" class="wl-disasm-row">
+                          <span class="wl-disasm-off">0x{{ inst.offset.toString(16).padStart(4, '0') }}</span>
+                          <span>{{ '  '.repeat(inst.depth) }}{{ inst.text }}</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                  <WlEmptyState v-else compact icon="search" :title="t('当前页没有匹配的函数', 'No matching functions on this page')" :description="t('可清除筛选词、翻页，或切换到「单函数」模式搜索全部函数。', 'Clear the filter, switch pages, or use Single mode to search across all functions.')" />
+                </template>
+                <WlEmptyState v-else compact icon="layers" :title="t('暂无反汇编数据', 'No disassembly loaded')" :description="t('点击上方分页或导出全部查看整模块指令。', 'Use pagination above or Export all to inspect the module.')" />
+              </template>
+            </div>
+          </Transition>
         </template>
 
         <template v-else-if="activeTab === 'size'">

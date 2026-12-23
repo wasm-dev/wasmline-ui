@@ -8,7 +8,7 @@ mod preflight;
 mod size;
 
 pub use analyze::analyze_wasm;
-pub use disasm::disassemble_function;
+pub use disasm::{disassemble_function, disassemble_module, render_disassembly_text};
 pub use model::*;
 pub use preflight::{build_raw_abi_metadata, preflight_check};
 pub use size::build_size_analysis;
@@ -118,6 +118,15 @@ mod tests {
         assert_eq!(disasm.name, "my_defined");
         assert_eq!(disasm.calls, vec![0]);
         assert!(disasm.instructions.iter().any(|i| i.text.contains("Call")));
+
+        let all = disassemble_module(&module, 0, 50, 100, 1000).unwrap();
+        assert_eq!(all.total_functions, 1);
+        assert_eq!(all.functions.len(), 1);
+        assert_eq!(all.functions[0].index, 1);
+        assert_eq!(all.functions[0].name, "my_defined");
+        let text = render_disassembly_text(&all, Some("deadbeef"));
+        assert!(text.contains("(func $my_defined (;1;)"));
+        assert!(text.contains(";; sha256: deadbeef"));
     }
 
     #[test]

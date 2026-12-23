@@ -1,3 +1,4 @@
+use std::collections::BTreeSet;
 use std::io::{Cursor, Write};
 
 use axum::extract::{Multipart, Path, State};
@@ -161,7 +162,10 @@ pub async fn package_bundle(
         .map_err(|_| ApiError::not_found("package file not found"))?;
 
     let mut entries: Vec<(String, Vec<u8>)> = Vec::new();
+    let mut seen_paths: BTreeSet<String> = BTreeSet::new();
     let mut sums = vec![format!("{sha256}  manifest.wlm")];
+    let mut index_items = Vec::new();
+    seen_paths.insert("manifest.wlm".into());
     entries.push(("manifest.wlm".into(), wlm_bytes));
 
     if let Ok(report) = serde_json::from_str::<Value>(&pkg.report_json) {
@@ -173,17 +177,28 @@ pub async fn package_bundle(
             for item in artifacts {
                 if let Some(art_sha) = item.get("sha256").and_then(Value::as_str) {
                     if let Ok(Some(artifact)) = db::artifacts::get(&state.pool, art_sha).await {
-                        if let Ok(path) = storage::artifact_path(
-                            &state.config,
-                            &artifact.relative_path,
-                            &artifact.sha256,
-                            &artifact.format,
-                        ) {
-                            if let Ok(bytes) = tokio::fs::read(&path).await {
-                                let archive_path =
-                                    artifact.relative_path.trim_start_matches('/').to_string();
-                                sums.push(format!("{}  {}", artifact.sha256, archive_path));
-                                entries.push((archive_path, bytes));
+                        let archive_path =
+                            artifact.relative_path.trim_start_matches('/').to_string();
+                        index_items.push(json!({
+                            "format": artifact.format,
+                            "backend": artifact.backend,
+                            "normalizedTarget": artifact.normalized_target,
+                            "profileId": artifact.profile_id,
+                            "sha256": artifact.sha256,
+                            "sizeBytes": artifact.size_bytes,
+                            "contentRelativePath": archive_path,
+                        }));
+                        if seen_paths.insert(archive_path.clone()) {
+                            if let Ok(path) = storage::artifact_path(
+                                &state.config,
+                                &artifact.relative_path,
+                                &artifact.sha256,
+                                &artifact.format,
+                            ) {
+                                if let Ok(bytes) = tokio::fs::read(&path).await {
+                                    sums.push(format!("{}  {}", artifact.sha256, archive_path));
+                                    entries.push((archive_path, bytes));
+                                }
                             }
                         }
                     }
@@ -191,6 +206,18 @@ pub async fn package_bundle(
             }
         }
     }
+
+    let index_json = json!({
+        "schemaVersion": 1,
+        "pluginId": pkg.plugin_id,
+        "version": pkg.version,
+        "manifestSha256": sha256,
+        "artifacts": index_items,
+    });
+    let index_bytes = serde_json::to_vec_pretty(&index_json)?;
+    let index_sha = storage::sha256_bytes(&index_bytes);
+    sums.push(format!("{index_sha}  debug/artifact-index.json"));
+    entries.push(("debug/artifact-index.json".into(), index_bytes));
 
     entries.push(("SHA256SUMS".into(), format!("{}\n", sums.join("\n")).into_bytes()));
 

@@ -58,6 +58,7 @@ const savingUi = saving.pending
 const error = computed(() => joinErrorMessages(settingsTask.error.value, statusTask.error.value, saving.error.value, update.error))
 const token = ref(readStored(STORAGE_KEYS.token))
 const defaultGenerations = ref('current')
+const defaultGenerationsValid = ref(true)
 const defaultTargets = ref<string[]>(['pulley64', 'x86_64-linux'])
 const autoDownload = ref(true)
 const dirty = ref(false)
@@ -356,7 +357,14 @@ onBeforeUnmount(() => {
       <div class="wl-form-section">
         <div class="wl-field">
           <label class="wl-field-label">{{ t('默认 AOT generations', 'Default AOT generations') }}</label>
-          <AotGenerationSelector v-model="defaultGenerations" :catalog="catalog" :disabled="savingUi" show-select-all :aria-label="t('默认 AOT generations', 'Default AOT generations')" />
+          <AotGenerationSelector
+            v-model="defaultGenerations"
+            :catalog="catalog"
+            :disabled="savingUi"
+            show-select-all
+            :aria-label="t('默认 AOT generations', 'Default AOT generations')"
+            @validity-change="(valid) => { defaultGenerationsValid = valid }"
+          />
         </div>
         <div class="wl-field">
           <label class="wl-field-label">
@@ -375,6 +383,7 @@ onBeforeUnmount(() => {
           variant="primary"
           :icon="presetsJustSaved ? 'check' : 'save'"
           :loading="savingUi"
+          :disabled="!defaultGenerationsValid"
           @click="saveUi"
         >
           {{ savingUi ? t('保存中…', 'Saving…') : presetsJustSaved ? t('已保存', 'Saved') : t('保存构建预设', 'Save build presets') }}
