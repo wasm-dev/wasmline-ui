@@ -138,21 +138,23 @@ enum FeedFetchOutcome {
     NotModified,
     NotFound,
     Resolved {
-        release: ResolvedRelease,
+        release: Box<ResolvedRelease>,
         etag: Option<String>,
         url: String,
     },
 }
 
+type TagMetaKey = (String, String, String);
+type TagMetaCacheMap = HashMap<TagMetaKey, CachedTagMeta>;
+
 static RELEASE_CHECK_CACHE: OnceLock<Mutex<Option<CachedCheckEntry>>> = OnceLock::new();
-static TAG_META_CACHE: OnceLock<Mutex<HashMap<(String, String, String), CachedTagMeta>>> =
-    OnceLock::new();
+static TAG_META_CACHE: OnceLock<Mutex<TagMetaCacheMap>> = OnceLock::new();
 
 fn check_cache() -> &'static Mutex<Option<CachedCheckEntry>> {
     RELEASE_CHECK_CACHE.get_or_init(|| Mutex::new(None))
 }
 
-fn tag_meta_cache() -> &'static Mutex<HashMap<(String, String, String), CachedTagMeta>> {
+fn tag_meta_cache() -> &'static Mutex<TagMetaCacheMap> {
     TAG_META_CACHE.get_or_init(|| Mutex::new(HashMap::new()))
 }
 
@@ -488,7 +490,7 @@ async fn fetch_feed_json(
         .with_context(|| format!("failed to decode update feed JSON ({url})"))?;
     let release = parse_feed_payload(payload, expected_repo, target, ext)?;
     Ok(FeedFetchOutcome::Resolved {
-        release,
+        release: Box::new(release),
         etag,
         url: url.to_string(),
     })
@@ -652,7 +654,7 @@ async fn fetch_via_github_api_with_token(
         .find(|item| item.name == expected_checksum || item.name == "SHA256SUMS");
 
     Ok(FeedFetchOutcome::Resolved {
-        release: ResolvedRelease {
+        release: Box::new(ResolvedRelease {
             tag_name: payload.tag_name,
             published_at: payload.published_at,
             release_url: payload.html_url,
@@ -662,7 +664,7 @@ async fn fetch_via_github_api_with_token(
             raw_checksum_url: checksum_asset.map(|item| item.browser_download_url.clone()),
             expected_sha256: None,
             asset_size: asset.size,
-        },
+        }),
         etag,
         url: api_url,
     })
@@ -780,7 +782,7 @@ pub async fn check_latest(
                 }
             }
             Ok(FeedFetchOutcome::Resolved { release, etag, url }) => {
-                resolved = Some((release, etag, Some(url)));
+                resolved = Some((*release, etag, Some(url)));
             }
             Ok(FeedFetchOutcome::NotFound) => {
                 let msg = format!("custom update feed ({feed_url}) returned HTTP 404");
@@ -816,7 +818,7 @@ pub async fn check_latest(
                 }
             }
             Ok(FeedFetchOutcome::Resolved { release, etag, url }) => {
-                resolved = Some((release, etag, Some(url)));
+                resolved = Some((*release, etag, Some(url)));
             }
             Ok(FeedFetchOutcome::NotFound) => {
                 errors.push(format!("release latest.json not found ({github_feed_url})"));
@@ -859,7 +861,7 @@ pub async fn check_latest(
                     }
                 }
                 Ok(FeedFetchOutcome::Resolved { release, etag, url }) => {
-                    resolved = Some((release, etag, Some(url)));
+                    resolved = Some((*release, etag, Some(url)));
                 }
                 Ok(FeedFetchOutcome::NotFound) => {
                     errors.push(format!("GitHub Releases API returned 404 ({api_url})"));
