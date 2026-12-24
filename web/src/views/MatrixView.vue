@@ -2,7 +2,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { WlBadge, WlButton, WlChartCard, WlEmptyState, WlErrorState, WlInput, WlKpiCard,
-  WlPageHeader, WlSelect, WlSkeleton, WlTable, WlVerticalTabs, type TableColumn } from '../components/ui'
+  WlPageHeader, WlSelect, WlTable, WlVerticalTabs, type TableColumn } from '../components/ui'
 import { api } from '../api/services'
 import { useAsyncTask } from '../composables/useAsyncTask'
 import { useClipboard } from '../composables/useClipboard'
@@ -141,10 +141,7 @@ onMounted(load)
   <Transition name="wl-panel">
     <WlErrorState v-if="error" :title="t('兼容数据请求失败', 'Compatibility data request failed')" :message="error" @retry="load" />
   </Transition>
-  <Transition name="wl-panel" mode="out-in">
-    <WlSkeleton v-if="loading && !catalog" key="matrix-skel" variant="kpi" :count="4" />
-    <div v-else key="matrix-kpi" class="wl-kpi-grid"><WlKpiCard :label="t('当前 Wasmline', 'Current Wasmline')" icon="catalog" :value="info?.currentWasmlineVersion || '—'" :sub="t(`最小支持 ${info?.minimumSupportedWasmlineVersion || '—'}`, `Minimum supported ${info?.minimumSupportedWasmlineVersion || '—'}`)" /><WlKpiCard label="Generation" icon="layers" :value="catalog ? ranges.length : '—'" :sub="t('保持 append-only', 'Append-only')" /><WlKpiCard label="AOT Profile" icon="shield" :value="catalog ? profiles.length : '—'" :sub="t('完整 SHA-256 ID 精确匹配', 'Exact match on full SHA-256 ID')" /><WlKpiCard :label="t('Catalog 校验', 'Catalog validation')" icon="check" :sub="catalog?.validation.error || t('Profile ID 与历史规则检查', 'Profile ID and history rule checks')"><template #value><WlBadge v-if="catalog" :variant="catalog.validation.ok ? 'success' : 'error'" dot>{{ catalog.validation.ok ? t('通过', 'Pass') : t('失败', 'Fail') }}</WlBadge><span v-else>{{ t('未加载', 'Not loaded') }}</span></template></WlKpiCard></div>
-  </Transition>
+  <div class="wl-kpi-grid"><WlKpiCard :label="t('当前 Wasmline', 'Current Wasmline')" icon="catalog" :value="info?.currentWasmlineVersion || '—'" :sub="t(`最小支持 ${info?.minimumSupportedWasmlineVersion || '—'}`, `Minimum supported ${info?.minimumSupportedWasmlineVersion || '—'}`)" /><WlKpiCard label="Generation" icon="layers" :value="catalog ? ranges.length : '—'" :sub="t('保持 append-only', 'Append-only')" /><WlKpiCard label="AOT Profile" icon="shield" :value="catalog ? profiles.length : '—'" :sub="t('完整 SHA-256 ID 精确匹配', 'Exact match on full SHA-256 ID')" /><WlKpiCard :label="t('Catalog 校验', 'Catalog validation')" icon="check" :sub="catalog?.validation.error || t('Profile ID 与历史规则检查', 'Profile ID and history rule checks')"><template #value><WlBadge v-if="catalog" :variant="catalog.validation.ok ? 'success' : 'error'" dot>{{ catalog.validation.ok ? t('通过', 'Pass') : t('失败', 'Fail') }}</WlBadge><span v-else>{{ loading ? '—' : t('未加载', 'Not loaded') }}</span></template></WlKpiCard></div>
   <WlVerticalTabs v-model="activeTab" :items="tabItems" storage-key="wl-matrix-tabs-collapsed" :aria-label="t('兼容矩阵视图', 'Compatibility Matrix views')">
     <template v-if="activeTab === 'query'">
       <section class="wl-card wl-card-spaced"><div class="wl-section-head-main"><h2 class="wl-section-title">{{ t('兼容查询', 'Compatibility lookup') }}</h2><span class="wl-section-sub">{{ t('空条件表示查询全部，不会修改 Profile 或兼容规则。', 'Empty filters query everything and never modify Profiles or compatibility rules.') }}</span></div>
