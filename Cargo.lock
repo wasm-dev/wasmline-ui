@@ -3057,7 +3057,7 @@ dependencies = [
 
 [[package]]
 name = "wasmline-ui-core"
-version = "1.1.5"
+version = "1.1.6"
 dependencies = [
  "ed25519-dalek",
  "hex",
@@ -3074,7 +3074,7 @@ dependencies = [
 
 [[package]]
 name = "wasmline-ui-proto"
-version = "1.1.5"
+version = "1.1.6"
 dependencies = [
  "prost",
  "serde",
@@ -3082,7 +3082,7 @@ dependencies = [
 
 [[package]]
 name = "wasmline-ui-server"
-version = "1.1.5"
+version = "1.1.6"
 dependencies = [
  "anyhow",
  "axum",
