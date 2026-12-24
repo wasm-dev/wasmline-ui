@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN" data-tone="light" data-palette="monochrome">
+<html lang="zh-CN" data-tone="light" data-palette="teal">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -26,7 +26,7 @@
               <span class="wl-brand-title">wasmline-ui</span>
               <span class="wl-brand-version">design-h5</span>
             </span>
-            <span class="wl-brand-sub">Tokens · Motion · 28 UI</span>
+            <span class="wl-brand-sub">Tokens · Motion · 29 UI</span>
           </span>
         </a>
         <button id="shell-sidebar-mobile-close" class="wl-btn wl-btn-icon wl-btn-sm wl-sidebar-mobile-close" type="button" aria-label="Close menu">
@@ -54,7 +54,7 @@
 
         <div class="wl-sidebar-group">
           <div class="wl-sidebar-group-header">
-            <span class="wl-sidebar-group-label" data-zh="共享组件 (28)" data-en="Components (28)">共享组件 (28)</span>
+            <span class="wl-sidebar-group-label" data-zh="共享组件 (29)" data-en="Components (29)">共享组件 (29)</span>
             <span class="wl-sidebar-group-divider" aria-hidden="true"></span>
           </div>
           <a href="#actions-forms" class="wl-sidebar-item" data-nav-view="actions-forms" data-wl-tooltip="操作与表单 (11)" data-wl-tooltip-placement="right" data-wl-tooltip-instant="true">
@@ -69,15 +69,15 @@
             <span class="wl-sidebar-item-icon" data-icon="chart" data-icon-size="18"></span>
             <span class="wl-sidebar-item-label" data-zh="数据展示 (6)" data-en="Data Display (6)">数据展示 (6)</span>
           </a>
-          <a href="#feedback-icons" class="wl-sidebar-item" data-nav-view="feedback-icons" data-wl-tooltip="反馈与图标 (7)" data-wl-tooltip-placement="right" data-wl-tooltip-instant="true">
+          <a href="#feedback-icons" class="wl-sidebar-item" data-nav-view="feedback-icons" data-wl-tooltip="反馈与图标 (8)" data-wl-tooltip-placement="right" data-wl-tooltip-instant="true">
             <span class="wl-sidebar-item-icon" data-icon="bell" data-icon-size="18"></span>
-            <span class="wl-sidebar-item-label" data-zh="反馈与图标 (7)" data-en="Feedback & Icons (7)">反馈与图标 (7)</span>
+            <span class="wl-sidebar-item-label" data-zh="反馈与图标 (8)" data-en="Feedback & Icons (8)">反馈与图标 (8)</span>
           </a>
         </div>
       </nav>
 
       <div class="wl-sidebar-footer">
-        <button id="shell-sidebar-toggle" class="wl-sidebar-toggle" type="button" aria-expanded="true" aria-label="Toggle sidebar">
+        <button id="shell-sidebar-toggle" class="wl-sidebar-toggle wl-sidebar-collapse-btn" type="button" aria-expanded="true" aria-label="Toggle sidebar">
           <span class="wl-sidebar-toggle-icon" data-icon="chevron-left" data-icon-size="16"></span>
           <span class="wl-sidebar-toggle-label" data-zh="收起导航" data-en="Collapse sidebar">收起导航</span>
         </button>
@@ -102,6 +102,12 @@
           </div>
 
           <div class="wl-theme-controls">
+            <button id="topbar-cmd-trigger" class="wl-cmd-trigger" type="button" aria-label="Open command palette (Ctrl+K)" data-wl-tooltip="命令面板 · Ctrl+K">
+              <span data-icon="search" data-icon-size="15"></span>
+              <span class="wl-cmd-trigger-label" data-zh="命令" data-en="Search">命令</span>
+              <kbd class="wl-kbd">⌘K</kbd>
+            </button>
+
             <div class="wl-locale-menu">
               <button id="topbar-locale-trigger" class="wl-locale-trigger" type="button" aria-haspopup="menu" aria-expanded="false" aria-label="Switch language" data-wl-tooltip="切换语言（触发全文过渡 + FLIP）">
                 <span data-icon="globe" data-icon-size="17"></span>
@@ -119,19 +125,19 @@
               </div>
             </div>
 
-            <div class="wl-palette-menu">
-              <button id="topbar-palette-trigger" class="wl-palette-trigger" type="button" aria-haspopup="menu" aria-expanded="false" aria-label="Select palette">
-                <span id="topbar-palette-dots" class="wl-palette-dots"></span>
-                <span id="topbar-palette-label" class="wl-palette-trigger-label">单色</span>
-                <span class="wl-palette-chevron" data-icon="chevron" data-icon-size="15"></span>
-              </button>
-              <div id="topbar-palette-popover" class="wl-palette-popover wl-glass-strong" role="menu" hidden></div>
-            </div>
-
             <button id="topbar-tone-toggle" class="wl-tone-toggle" type="button" aria-label="Toggle dark mode" aria-pressed="false" data-wl-tooltip="切换明暗主题（View Transition）">
               <span class="icon-sun" data-icon="sun" data-icon-size="18"></span>
               <span class="icon-moon" data-icon="moon" data-icon-size="18"></span>
             </button>
+
+            <div class="wl-palette-menu">
+              <button id="topbar-palette-trigger" class="wl-palette-trigger" type="button" aria-haspopup="menu" aria-expanded="false" aria-label="Select palette">
+                <span id="topbar-palette-dots" class="wl-palette-dots"></span>
+                <span id="topbar-palette-label" class="wl-palette-trigger-label" data-zh="配色" data-en="Palette">配色</span>
+                <span class="wl-palette-chevron" data-icon="chevron" data-icon-size="14"></span>
+              </button>
+              <div id="topbar-palette-popover" class="wl-palette-popover wl-glass-strong" role="menu" hidden></div>
+            </div>
           </div>
         </div>
       </header>
@@ -145,12 +151,12 @@
               <div class="wl-page-title-row">
                 <h1 class="wl-page-title" data-zh="主题、样式体系与排版" data-en="Theme, Surface System & Typography">主题、样式体系与排版</h1>
               </div>
-              <p class="wl-page-desc" data-zh="直接复用 web/src/design/ 全部 12 份样式模块、WCAG 4.5:1 动态种子色算法与 6 通道动效引擎；默认使用独立存储键与单色预设，不修改业务应用配置。" data-en="Powered directly by all 12 CSS modules in web/src/design/, the WCAG 4.5:1 seed-color engine, and the 6-channel motion engine. Uses isolated storage keys and Monochrome default.">直接复用 web/src/design/ 全部 12 份样式模块、WCAG 4.5:1 动态种子色算法与 6 通道动效引擎；默认使用独立存储键与单色预设，不修改业务应用配置。</p>
+              <p class="wl-page-desc" data-zh="直接复用 web/src/design/ 全部 12 份样式模块、WCAG 4.5:1 动态种子色算法与 6 通道动效引擎；默认与主应用一致采用青绿（Teal）配色，并使用独立存储键不修改业务应用配置。" data-en="Powered directly by all 12 CSS modules in web/src/design/, the WCAG 4.5:1 seed-color engine, and the 6-channel motion engine. Defaults to Teal aligned with the web app using isolated storage keys.">直接复用 web/src/design/ 全部 12 份样式模块、WCAG 4.5:1 动态种子色算法与 6 通道动效引擎；默认与主应用一致采用青绿（Teal）配色，并使用独立存储键不修改业务应用配置。</p>
             </div>
             <div class="wl-page-actions">
               <span class="wl-badge wl-badge-primary">12 CSS Modules</span>
               <span class="wl-badge wl-badge-neutral">13 Palettes + RGB</span>
-              <span class="wl-badge wl-badge-success"><span class="wl-badge-dot"></span>28 Components</span>
+              <span class="wl-badge wl-badge-success"><span class="wl-badge-dot"></span>29 Components</span>
             </div>
           </div>
 
@@ -504,7 +510,7 @@
           </div>
         </div>
 
-        <!-- View 3..6: All 28 Shared UI Components -->
+        <!-- View 3..6: All 29 Shared UI Components -->
         <div class="wl-dh-view" data-view="actions-forms" hidden>
           <div class="wl-page-header">
             <div class="wl-page-header-main">
@@ -541,9 +547,9 @@
         <div class="wl-dh-view" data-view="feedback-icons" hidden>
           <div class="wl-page-header">
             <div class="wl-page-header-main">
-              <div class="wl-page-eyebrow">Components · 7</div>
-              <h1 class="wl-page-title" data-zh="反馈与图标组件 (7)" data-en="Feedback & Icons (7)">反馈与图标组件 (7)</h1>
-              <p class="wl-page-desc" data-zh="堆叠焦点管理对话框、危险确认弹窗、空状态、错误状态、骨架屏、倒计时 Toast 及 Lucide 圆角图标集。" data-en="Focus-trapped dialogs, danger confirm modal with busy lock, empty/error states, shimmer skeletons, countdown toast, and rounded Lucide icons.">堆叠焦点管理对话框、危险确认弹窗、空状态、错误状态、骨架屏、倒计时 Toast 及 Lucide 圆角图标集。</p>
+              <div class="wl-page-eyebrow">Components · 8</div>
+              <h1 class="wl-page-title" data-zh="反馈与图标组件 (8)" data-en="Feedback & Icons (8)">反馈与图标组件 (8)</h1>
+              <p class="wl-page-desc" data-zh="命令面板 (Ctrl/⌘+K)、堆叠焦点管理对话框、危险确认弹窗、空状态、错误状态、骨架屏、倒计时 Toast 及 Lucide 圆角图标集。" data-en="Command palette (Ctrl/⌘+K), focus-trapped dialogs, danger confirm modal with busy lock, empty/error states, shimmer skeletons, countdown toast, and rounded Lucide icons.">命令面板 (Ctrl/⌘+K)、堆叠焦点管理对话框、危险确认弹窗、空状态、错误状态、骨架屏、倒计时 Toast 及 Lucide 圆角图标集。</p>
             </div>
           </div>
           <div id="view-body-feedback-icons" class="wl-stack-lg"></div>

@@ -1,4 +1,4 @@
-/* Component metadata (all 28 shared UI exports) and showcase builders for design-h5. */
+/* Component metadata (all 29 shared UI exports) and showcase builders for design-h5. */
 
 import { ICON_NAMES, iconSvg } from './icons.js'
 
@@ -14,7 +14,7 @@ export const COMPONENT_CATALOG = [
   { id: 'WlSwitch', group: 'actions-forms', source: 'web/src/components/ui/WlSwitch.vue', variants: 'label / description', states: 'off, on, active thumb stretch, focus, disabled' },
   { id: 'WlSlider', group: 'actions-forms', source: 'web/src/components/ui/WlSlider.vue', variants: 'min / max / step', states: 'click-glide, dragging (>4px threshold), focus, disabled' },
   { id: 'WlFileDropzone', group: 'actions-forms', source: 'web/src/components/ui/WlFileDropzone.vue', variants: 'accept / maxBytes', states: 'empty, dragging, has-file, error, disabled' },
-  { id: 'WlSidebar', group: 'nav-layout', source: 'web/src/components/ui/WlSidebar.vue', variants: 'desktop glass sidebar / mobile left drawer', states: 'expanded, collapsed, sliding indicator, tooltip, mobile drawer' },
+  { id: 'WlSidebar', group: 'nav-layout', source: 'web/src/components/ui/WlSidebar.vue', variants: 'desktop glass sidebar / mobile left drawer', states: 'expanded, collapsed (1:1 pill indicator), tooltip, mobile drawer' },
   { id: 'WlVerticalTabs', group: 'nav-layout', source: 'web/src/components/ui/WlVerticalTabs.vue', variants: 'collapsible left rail + right pane', states: 'active indicator, directional slide, height lock, narrow icon rail' },
   { id: 'WlPageHeader', group: 'nav-layout', source: 'web/src/components/ui/WlPageHeader.vue', variants: 'eyebrow / back / title / actions', states: 'default, long title wrap, narrow screen' },
   { id: 'WlReveal', group: 'nav-layout', source: 'web/src/components/ui/WlReveal.vue', variants: '0fr <-> 1fr CSS grid collapse', states: 'open, closed (inert + aria-hidden), reduced-motion' },
@@ -24,6 +24,7 @@ export const COMPONENT_CATALOG = [
   { id: 'WlChart', group: 'data-display', source: 'web/src/components/ui/WlChart.vue', variants: 'unified ChillRound font, 8-slot palette, richText tooltip', states: 'light/dark tone swap, resize, reduced-motion, forced-colors' },
   { id: 'WlChartCard', group: 'data-display', source: 'web/src/components/ui/WlChartCard.vue', variants: 'card / nested; bytes / count', states: 'chart, single-value fallback, reveal data table, loading, empty' },
   { id: 'WlTextTransition', group: 'data-display', source: 'web/src/components/ui/WlTextTransition.vue', variants: 'kind: content / number; 11 text styles', states: 'WAAPI ghost, Canvas dot-matrix, FLIP sync, locale lock' },
+  { id: 'WlCommandPalette', group: 'feedback-icons', source: 'web/src/components/ui/WlCommandPalette.vue', variants: 'Ctrl/Cmd+K command palette / shortcut sheet', states: 'fuzzy filter, arrow nav, Enter run, Escape close' },
   { id: 'WlDialog', group: 'feedback-icons', source: 'web/src/components/ui/WlDialog.vue', variants: 'primary / danger; default / wide / large; persistent', states: 'open, close, focus trap, Escape, focus restore, htab height lock' },
   { id: 'WlConfirmDialog', group: 'feedback-icons', source: 'web/src/components/ui/WlConfirmDialog.vue', variants: 'primary / danger', states: 'confirm, cancel, busy loading hold' },
   { id: 'WlEmptyState', group: 'feedback-icons', source: 'web/src/components/ui/WlEmptyState.vue', variants: 'default / compact; action slot', states: 'first empty, no match, next action' },
@@ -110,26 +111,37 @@ function buildComponentBody(id) {
         <div class="wl-input-root" data-wl-input>
           <div class="wl-input-wrap">
             <span class="wl-input-prefix">${iconSvg('file', 16)}</span>
-            <input class="wl-input-native" type="text" value="very-long-component-example-name-for-wasmline.wasm" aria-label="Text input example">
+            <div class="wl-input-field">
+              <input class="wl-input-native" type="text" value="very-long-component-example-name-for-wasmline.wasm" aria-label="Text input example">
+              <span class="wl-input-fx-layer" aria-hidden="true"></span>
+            </div>
             <button type="button" class="wl-input-action" data-input-clear aria-label="Clear">${iconSvg('close', 14)}</button>
             <button type="button" class="wl-input-action" data-input-copy aria-label="Copy">${iconSvg('copy', 15)}</button>
           </div>
         </div>
-        <div class="wl-input-root">
+        <div class="wl-input-root" data-wl-input>
           <div class="wl-input-wrap is-error">
-            <input class="wl-input-native" type="text" value="invalid-target-id" aria-invalid="true" aria-label="Error input example">
+            <div class="wl-input-field">
+              <input class="wl-input-native" type="text" value="invalid-target-id" aria-invalid="true" aria-label="Error input example">
+              <span class="wl-input-fx-layer" aria-hidden="true"></span>
+            </div>
           </div>
           <span class="wl-field-error" role="alert">${bi('需要完整输入格式', 'Complete input format required')}</span>
         </div>
         <div class="wl-input-root" data-wl-input>
           <div class="wl-input-wrap">
-            <input class="wl-input-native" type="text" value="sha256:9f86d081884c7d659a2feaa0c55ad015" readonly aria-label="Readonly input">
+            <div class="wl-input-field">
+              <input class="wl-input-native" type="text" value="sha256:9f86d081884c7d659a2feaa0c55ad015" readonly aria-label="Readonly input">
+              <span class="wl-input-fx-layer" aria-hidden="true"></span>
+            </div>
             <button type="button" class="wl-input-action" data-input-copy aria-label="Copy">${iconSvg('copy', 15)}</button>
           </div>
         </div>
         <div class="wl-input-root">
           <div class="wl-input-wrap is-disabled">
-            <input class="wl-input-native" type="text" value="Disabled value" disabled aria-label="Disabled input">
+            <div class="wl-input-field">
+              <input class="wl-input-native" type="text" value="Disabled value" disabled aria-label="Disabled input">
+            </div>
           </div>
         </div>
       </div>`
@@ -139,7 +151,10 @@ function buildComponentBody(id) {
       <div class="wl-grid-2">
         <div class="wl-input-root" data-wl-number data-min="1" data-max="10" data-step="1">
           <div class="wl-input-wrap">
-            <input class="wl-input-native" type="number" value="4" min="1" max="10" step="1" aria-label="Number stepper example">
+            <div class="wl-input-field">
+              <input class="wl-input-native" type="number" value="4" min="1" max="10" step="1" aria-label="Number stepper example">
+              <span class="wl-input-fx-layer" aria-hidden="true"></span>
+            </div>
             <div class="wl-stepper">
               <button type="button" class="wl-input-action" data-step-delta="-1" aria-label="Decrease">${iconSvg('minus', 14)}</button>
               <button type="button" class="wl-input-action" data-step-delta="1" aria-label="Increase">${iconSvg('plus', 14)}</button>
@@ -148,7 +163,9 @@ function buildComponentBody(id) {
         </div>
         <div class="wl-input-root">
           <div class="wl-input-wrap is-disabled">
-            <input class="wl-input-native" type="number" value="1" disabled aria-label="Disabled number input">
+            <div class="wl-input-field">
+              <input class="wl-input-native" type="number" value="1" disabled aria-label="Disabled number input">
+            </div>
             <div class="wl-stepper">
               <button type="button" class="wl-input-action" disabled aria-label="Decrease">${iconSvg('minus', 14)}</button>
               <button type="button" class="wl-input-action" disabled aria-label="Increase">${iconSvg('plus', 14)}</button>
@@ -163,14 +180,19 @@ function buildComponentBody(id) {
         <div class="wl-input-root" data-wl-password>
           <div class="wl-input-wrap">
             <span class="wl-input-prefix">${iconSvg('key', 16)}</span>
-            <input class="wl-input-native" type="password" value="fixed-reference-secret-token" autocomplete="off" aria-label="Password input example">
+            <div class="wl-input-field">
+              <input class="wl-input-native" type="password" value="fixed-reference-secret-token" autocomplete="off" aria-label="Password input example">
+              <span class="wl-input-fx-layer" aria-hidden="true"></span>
+            </div>
             <button type="button" class="wl-input-action" data-password-toggle aria-pressed="false" aria-label="Toggle visibility">${iconSvg('eye', 16)}</button>
           </div>
         </div>
         <div class="wl-input-root">
           <div class="wl-input-wrap is-disabled">
             <span class="wl-input-prefix">${iconSvg('key', 16)}</span>
-            <input class="wl-input-native" type="password" value="" placeholder="Disabled password" disabled aria-label="Disabled password input">
+            <div class="wl-input-field">
+              <input class="wl-input-native" type="password" value="" placeholder="Disabled password" disabled aria-label="Disabled password input">
+            </div>
           </div>
         </div>
       </div>`
@@ -312,17 +334,21 @@ function buildComponentBody(id) {
         <div class="wl-dropzone-wrap" id="demo-dropzone-wrap">
           <div class="wl-dropzone" id="demo-dropzone" tabindex="0" role="button" aria-label="Select file example">
             <input class="wl-dropzone-input" type="file" accept=".wasm" id="demo-dropzone-input">
-            <span class="wl-dropzone-icon">${iconSvg('upload', 22)}</span>
-            <span class="wl-dropzone-title" id="demo-dropzone-title">${bi('点击选择或拖拽示例 .wasm 文件', 'Click or drop a sample .wasm file')}</span>
-            <span class="wl-dropzone-hint" id="demo-dropzone-hint">${bi('仅浏览器本地演示，不上传至任何服务器', 'Local browser preview only; never uploaded')}</span>
+            <div class="wl-dropzone-empty" id="demo-dropzone-stage">
+              <span class="wl-dropzone-icon">${iconSvg('upload', 20)}</span>
+              <span class="wl-dropzone-title">${bi('点击选择或拖拽示例 .wasm 文件', 'Click or drop a sample .wasm file')}</span>
+              <span class="wl-dropzone-hint">${bi('仅浏览器本地演示，不上传至任何服务器', 'Local browser preview only; never uploaded')}</span>
+            </div>
           </div>
           <button type="button" class="wl-btn wl-btn-icon wl-btn-sm wl-dropzone-clear" id="demo-dropzone-clear" hidden aria-label="Clear file">${iconSvg('close', 14)}</button>
         </div>
         <div class="wl-dropzone-wrap">
           <div class="wl-dropzone is-error">
-            <span class="wl-dropzone-icon">${iconSvg('warning', 22)}</span>
-            <span class="wl-dropzone-title">${bi('格式校验失败示例', 'Validation error state')}</span>
-            <span class="wl-dropzone-hint">${bi('仅支持 .wasm 文件（最大 1 MB）', 'Only .wasm files up to 1 MB')}</span>
+            <div class="wl-dropzone-empty">
+              <span class="wl-dropzone-icon">${iconSvg('warning', 20)}</span>
+              <span class="wl-dropzone-title">${bi('格式校验失败示例', 'Validation error state')}</span>
+              <span class="wl-dropzone-hint">${bi('仅支持 .wasm 文件（最大 1 MB）', 'Only .wasm files up to 1 MB')}</span>
+            </div>
           </div>
           <span class="wl-field-error" role="alert">${bi('文件扩展名不受支持', 'Unsupported file extension')}</span>
         </div>
@@ -458,9 +484,15 @@ function buildComponentBody(id) {
       <div class="wl-table-shell" id="demo-table-shell">
         <div class="wl-table-toolbar">
           <div class="wl-table-search">
-            <div class="wl-input-wrap is-sm">
-              <span class="wl-input-prefix">${iconSvg('search', 15)}</span>
-              <input id="demo-table-search" class="wl-input-native" type="search" placeholder="Search module or status...">
+            <div class="wl-input-root" data-wl-input>
+              <div class="wl-input-wrap is-sm">
+                <span class="wl-input-prefix">${iconSvg('search', 15)}</span>
+                <div class="wl-input-field">
+                  <input id="demo-table-search" class="wl-input-native" type="search" placeholder="Search module or status...">
+                  <span class="wl-input-fx-layer" aria-hidden="true"></span>
+                </div>
+                <button type="button" class="wl-input-action" data-input-clear hidden aria-label="Clear">${iconSvg('close', 14)}</button>
+              </div>
             </div>
           </div>
           <span class="wl-section-sub wl-mono" id="demo-table-summary"></span>
@@ -538,6 +570,13 @@ function buildComponentBody(id) {
             <button type="button" class="wl-btn wl-btn-tonal wl-btn-sm" id="demo-text-trans-btn">${iconSvg('wand', 14)}<span class="wl-btn-label">${bi('切换文案与数值', 'Swap text & number')}</span></button>
           </div>
         </div>
+      </div>`
+
+    case 'WlCommandPalette':
+      return `
+      <div class="wl-row">
+        <button type="button" class="wl-btn wl-btn-tonal" id="demo-open-cmd">${iconSvg('search', 16)}<span class="wl-btn-label">${bi('打开命令面板 (Ctrl/⌘+K)', 'Open Command Palette (Ctrl/⌘+K)')}</span></button>
+        <span class="wl-section-sub">${bi('支持模糊检索设计系统视图、29 个共享组件及主题/语言快捷操作。', 'Fuzzy-searches design-system views, all 29 shared components, and theme/locale quick actions.')}</span>
       </div>`
 
     case 'WlDialog':

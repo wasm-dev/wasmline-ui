@@ -8,8 +8,8 @@ export interface PalettePreset {
 }
 
 export const PRESETS: PalettePreset[] = [
-  { id: 'monochrome', zh: '单色', en: 'Monochrome', seeds: [0x505050, 0x5e5e5e, 0x666666], achromatic: true },
   { id: 'teal', zh: '青绿', en: 'Teal', seeds: [0x006a6b, 0x4b6462, 0x795a30], curated: true },
+  { id: 'monochrome', zh: '单色', en: 'Monochrome', seeds: [0x505050, 0x5e5e5e, 0x666666], achromatic: true },
   { id: 'green_apple', zh: '青苹果', en: 'Green Apple', seeds: [0x386a20, 0x53643d, 0x166b70] },
   { id: 'lavender', zh: '薰衣草', en: 'Lavender', seeds: [0x6750a4, 0x775582, 0x9a405d] },
   { id: 'midnight_dusk', zh: '午夜', en: 'Midnight', seeds: [0x475d92, 0x5d537b, 0x98516f] },

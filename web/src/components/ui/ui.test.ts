@@ -6,6 +6,7 @@ import {
   WlCheckbox,
   WlCheckGroup,
   WlFileDropzone,
+  WlInput,
   WlNumberInput,
   WlPasswordInput,
   WlSelect,
@@ -93,6 +94,50 @@ describe('UI components', () => {
     const num = mount(WlNumberInput, { props: { modelValue: 2, min: 1, max: 3 } })
     await num.find('button[aria-label="增加数值"]').trigger('click')
     expect(num.emitted('update:modelValue')?.[0]).toEqual([3])
+  })
+
+  it('WlInput animates per-character edits, clear, number step, and password toggle', async () => {
+    const animateCalls: Array<{ el: HTMLElement; keyframes: Keyframe[] | PropertyIndexedKeyframes | null }> = []
+    const origAnimate = HTMLElement.prototype.animate
+    HTMLElement.prototype.animate = function (keyframes) {
+      animateCalls.push({ el: this, keyframes })
+      return {
+        cancel() {},
+        onfinish: null,
+        oncancel: null,
+      } as unknown as Animation
+    }
+    try {
+      const textWrap = mount(WlInput, { props: { modelValue: 'ab', clearable: true } })
+      const inputEl = textWrap.find('input').element as HTMLInputElement
+      Object.defineProperty(inputEl, 'clientWidth', { configurable: true, value: 240 })
+      inputEl.value = 'abc'
+      await textWrap.find('input').trigger('input')
+      expect(textWrap.emitted('update:modelValue')?.[0]).toEqual(['abc'])
+      expect(textWrap.findAll('.wl-input-fx-char').length).toBe(1)
+      expect(textWrap.find('.wl-input-fx-char').text()).toBe('c')
+
+      await textWrap.setProps({ modelValue: 'abc' })
+      await textWrap.find('button[aria-label="清空输入"]').trigger('click')
+      expect(textWrap.emitted('update:modelValue')?.[1]).toEqual([''])
+      expect(textWrap.find('.wl-input-fx-ghost').text()).toBe('abc')
+      textWrap.unmount()
+
+      const numWrap = mount(WlNumberInput, { props: { modelValue: 2, min: 1, max: 5 } })
+      await numWrap.find('button[aria-label="增加数值"]').trigger('click')
+      expect(numWrap.emitted('update:modelValue')?.[0]).toEqual([3])
+      expect(numWrap.findAll('.wl-input-fx-ghost').map((n) => n.text())).toEqual(['2', '3'])
+      numWrap.unmount()
+
+      const beforePwCount = animateCalls.length
+      const pwWrap = mount(WlPasswordInput, { props: { modelValue: 'secret' } })
+      await pwWrap.find('button[aria-label="显示内容"]').trigger('click')
+      expect(pwWrap.find('input').attributes('type')).toBe('text')
+      expect(animateCalls.length).toBeGreaterThan(beforePwCount)
+      pwWrap.unmount()
+    } finally {
+      HTMLElement.prototype.animate = origAnimate
+    }
   })
 
   it('WlFileDropzone rejects mismatched extension and displays selected file', async () => {

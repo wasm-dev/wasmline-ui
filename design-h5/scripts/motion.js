@@ -929,3 +929,316 @@ export function animateLocaleSwitch(commitLocaleDom) {
     localeTimer = 0
   }, maxEnd + 90)
 }
+
+/* ============================================================================
+   Popover Open/Close Motion (matching web .wl-popover-* transitions)
+   ============================================================================ */
+const popoverAnims = new WeakMap()
+
+export function openPopoverAnimated(pop) {
+  if (!pop) return
+  popoverAnims.get(pop)?.cancel()
+  popoverAnims.delete(pop)
+  pop.hidden = false
+  if (prefersReducedMotion() || motionState.uiStyle === 'none' || typeof pop.animate !== 'function') return
+  const dropUp = pop.classList.contains('is-dropup')
+  const yStart = dropUp ? 6 : -6
+  const anim = pop.animate(
+    [
+      { opacity: 0, transform: `translateY(${yStart}px) scale(0.96)` },
+      { opacity: 1, transform: 'translateY(0px) scale(1)' },
+    ],
+    {
+      duration: Math.min(240, Math.max(130, motionState.uiDuration)),
+      easing: getLayoutEasing(),
+    },
+  )
+  popoverAnims.set(pop, anim)
+  anim.onfinish = () => { if (popoverAnims.get(pop) === anim) popoverAnims.delete(pop) }
+}
+
+export function closePopoverAnimated(pop) {
+  if (!pop || pop.hidden) return
+  popoverAnims.get(pop)?.cancel()
+  popoverAnims.delete(pop)
+  if (prefersReducedMotion() || motionState.uiStyle === 'none' || typeof pop.animate !== 'function') {
+    pop.hidden = true
+    return
+  }
+  const dropUp = pop.classList.contains('is-dropup')
+  const yEnd = dropUp ? 6 : -6
+  const anim = pop.animate(
+    [
+      { opacity: 1, transform: 'translateY(0px) scale(1)' },
+      { opacity: 0, transform: `translateY(${yEnd}px) scale(0.96)` },
+    ],
+    {
+      duration: Math.min(180, Math.max(100, Math.round(motionState.uiDuration * 0.72))),
+      easing: 'cubic-bezier(0.4, 0, 0.2, 1)',
+      fill: 'forwards',
+    },
+  )
+  popoverAnims.set(pop, anim)
+  anim.onfinish = () => {
+    if (popoverAnims.get(pop) === anim) {
+      popoverAnims.delete(pop)
+      pop.hidden = true
+    }
+    anim.cancel()
+  }
+}
+
+/* ============================================================================
+   Input Per-Character Typing, Clear, Stepper Roll & Password Toggle Motion
+   (port of web/src/utils/inputMotion.ts)
+   ============================================================================ */
+let inputMeasureCanvas = null
+let inputMeasureCtx = null
+
+function getInputMeasureCtx() {
+  if (!inputMeasureCanvas) {
+    inputMeasureCanvas = document.createElement('canvas')
+    try { inputMeasureCtx = inputMeasureCanvas.getContext('2d') } catch { inputMeasureCtx = null }
+  }
+  return inputMeasureCtx
+}
+
+function canAnimateInput() {
+  return !prefersReducedMotion() && motionState.uiStyle !== 'none' && typeof HTMLElement.prototype.animate === 'function'
+}
+
+function measureInputWidth(text, style) {
+  if (!text) return 0
+  const ctx = getInputMeasureCtx()
+  const ls = parseFloat(style.letterSpacing) || 0
+  const chars = Array.from(text)
+  if (!ctx) return chars.length * ((parseFloat(style.fontSize) || 13) * 0.58 + ls)
+  const fs = style.fontStyle && style.fontStyle !== 'normal' ? `${style.fontStyle} ` : ''
+  ctx.font = `${fs}${style.fontWeight || '400'} ${style.fontSize || '13px'} ${style.fontFamily || 'sans-serif'}`
+  return ctx.measureText(text).width + Math.max(0, chars.length - 1) * ls
+}
+
+function resolveInputWrapBg(inputEl) {
+  const wrap = inputEl.closest('.wl-input-wrap')
+  if (wrap) {
+    const bg = window.getComputedStyle(wrap).backgroundColor
+    if (bg && bg !== 'transparent' && bg !== 'rgba(0, 0, 0, 0)') return bg
+  }
+  return 'var(--wl-control-bg)'
+}
+
+function copyInputTypeStyle(el, style) {
+  el.style.fontFamily = style.fontFamily
+  el.style.fontSize = style.fontSize
+  el.style.fontWeight = style.fontWeight
+  el.style.fontStyle = style.fontStyle
+  el.style.letterSpacing = style.letterSpacing
+  el.style.lineHeight = style.lineHeight
+  el.style.fontVariantNumeric = style.fontVariantNumeric || 'tabular-nums'
+  el.style.color = style.color
+}
+
+export function animateInputEdit(inputEl, fxLayer, prevRaw, nextRaw, options) {
+  if (!inputEl || !fxLayer || prevRaw === nextRaw || !canAnimateInput()) return
+  const masked = Boolean(options?.masked)
+  const prevChars = Array.from(prevRaw)
+  const nextChars = Array.from(nextRaw)
+  let prefixLen = 0
+  const minLen = Math.min(prevChars.length, nextChars.length)
+  while (prefixLen < minLen && prevChars[prefixLen] === nextChars[prefixLen]) prefixLen++
+  let prevEnd = prevChars.length
+  let nextEnd = nextChars.length
+  while (prevEnd > prefixLen && nextEnd > prefixLen && prevChars[prevEnd - 1] === nextChars[nextEnd - 1]) {
+    prevEnd--
+    nextEnd--
+  }
+  const deletedChars = prevChars.slice(prefixLen, prevEnd)
+  const insertedChars = nextChars.slice(prefixLen, nextEnd)
+  if (!deletedChars.length && !insertedChars.length) return
+
+  const style = window.getComputedStyle(inputEl)
+  const padLeft = parseFloat(style.paddingLeft) || 0
+  const scrollLeft = inputEl.scrollLeft || 0
+  const viewWidth = inputEl.clientWidth || 0
+  const bgColor = resolveInputWrapBg(inputEl)
+  const baseDur = Math.min(185, Math.max(110, Math.round(motionState.uiDuration * 0.72)))
+
+  while (fxLayer.childElementCount > 24) fxLayer.firstElementChild?.remove()
+
+  const prefixText = masked ? '•'.repeat(prefixLen) : nextChars.slice(0, prefixLen).join('')
+  const baseX = padLeft + measureInputWidth(prefixText, style) - scrollLeft
+
+  if (deletedChars.length > 0) {
+    if (deletedChars.length <= 8) {
+      let cursorX = baseX
+      const delDur = Math.min(170, Math.max(105, Math.round(baseDur * 0.92)))
+      deletedChars.forEach((ch, idx) => {
+        const displayCh = masked ? '•' : ch
+        const chW = measureInputWidth(displayCh, style)
+        if (cursorX + chW >= -8 && cursorX <= viewWidth + 8) {
+          const span = document.createElement('span')
+          span.className = 'wl-input-fx-char'
+          span.textContent = displayCh
+          copyInputTypeStyle(span, style)
+          span.style.left = `${cursorX}px`
+          fxLayer.appendChild(span)
+          const anim = span.animate(
+            [
+              { opacity: 0.92, transform: 'translateY(-50%) scale(1)', filter: 'blur(0px)' },
+              { opacity: 0, transform: 'translateY(calc(-50% - 7px)) scale(0.76)', filter: 'blur(1.8px)' },
+            ],
+            { duration: delDur, delay: idx * 14, easing: 'cubic-bezier(0.4, 0, 0.2, 1)', fill: 'forwards' },
+          )
+          anim.onfinish = () => span.remove()
+          anim.oncancel = () => span.remove()
+        }
+        cursorX += chW
+      })
+    } else {
+      const span = document.createElement('span')
+      span.className = 'wl-input-fx-ghost'
+      span.textContent = masked ? '•'.repeat(deletedChars.length) : deletedChars.join('')
+      copyInputTypeStyle(span, style)
+      span.style.left = `${Math.max(0, baseX)}px`
+      fxLayer.appendChild(span)
+      const anim = span.animate(
+        [
+          { opacity: 0.85, transform: 'translateY(-50%)', filter: 'blur(0px)' },
+          { opacity: 0, transform: 'translateY(calc(-50% - 6px))', filter: 'blur(2px)' },
+        ],
+        { duration: Math.min(190, Math.max(120, baseDur)), easing: 'cubic-bezier(0.4, 0, 0.2, 1)', fill: 'forwards' },
+      )
+      anim.onfinish = () => span.remove()
+      anim.oncancel = () => span.remove()
+    }
+  }
+
+  if (insertedChars.length > 0 && insertedChars.length <= 12) {
+    let cursorX = baseX
+    insertedChars.forEach((ch, idx) => {
+      const displayCh = masked ? '•' : ch
+      const chW = measureInputWidth(displayCh, style)
+      if (cursorX + chW >= 0 && cursorX <= viewWidth + 4) {
+        const cover = document.createElement('span')
+        cover.className = 'wl-input-fx-cover'
+        cover.style.left = `${Math.max(0, cursorX - 0.5)}px`
+        cover.style.width = `${Math.ceil(chW) + 1.5}px`
+        cover.style.background = bgColor
+
+        const span = document.createElement('span')
+        span.className = 'wl-input-fx-char'
+        span.textContent = displayCh
+        copyInputTypeStyle(span, style)
+        span.style.left = `${cursorX}px`
+
+        fxLayer.appendChild(cover)
+        fxLayer.appendChild(span)
+
+        const anim = span.animate(
+          [
+            { opacity: 0, transform: 'translateY(calc(-50% + 5px)) scale(0.8)', filter: 'blur(1.2px)' },
+            { opacity: 1, transform: 'translateY(calc(-50% - 0.8px)) scale(1.03)', filter: 'blur(0px)', offset: 0.72 },
+            { opacity: 1, transform: 'translateY(-50%) scale(1)', filter: 'blur(0px)' },
+          ],
+          { duration: baseDur, delay: idx * 18, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'backwards' },
+        )
+        const cleanup = () => { cover.remove(); span.remove() }
+        anim.onfinish = cleanup
+        anim.oncancel = cleanup
+      }
+      cursorX += chW
+    })
+  }
+}
+
+export function animateInputClear(inputEl, fxLayer, prevRaw, options) {
+  if (!inputEl || !fxLayer || !prevRaw || !canAnimateInput()) return
+  const style = window.getComputedStyle(inputEl)
+  const padLeft = parseFloat(style.paddingLeft) || 0
+  const scrollLeft = inputEl.scrollLeft || 0
+  const dur = Math.min(240, Math.max(140, Math.round(motionState.uiDuration * 0.92)))
+  fxLayer.innerHTML = ''
+  const ghost = document.createElement('span')
+  ghost.className = 'wl-input-fx-ghost'
+  ghost.textContent = options?.masked ? '•'.repeat(Array.from(prevRaw).length) : prevRaw
+  copyInputTypeStyle(ghost, style)
+  ghost.style.left = `${padLeft - scrollLeft}px`
+  fxLayer.appendChild(ghost)
+  const anim = ghost.animate(
+    [
+      { opacity: 1, transform: 'translateY(-50%) translateX(0px)', filter: 'blur(0px)', clipPath: 'inset(-2px 0% -2px 0%)' },
+      { opacity: 0.45, transform: 'translateY(-50%) translateX(-5px)', filter: 'blur(1.4px)', clipPath: 'inset(-2px 55% -2px 0%)', offset: 0.58 },
+      { opacity: 0, transform: 'translateY(-50%) translateX(-10px)', filter: 'blur(2.6px)', clipPath: 'inset(-2px 100% -2px 0%)' },
+    ],
+    { duration: dur, easing: 'cubic-bezier(0.4, 0, 0.2, 1)', fill: 'forwards' },
+  )
+  anim.onfinish = () => ghost.remove()
+  anim.oncancel = () => ghost.remove()
+}
+
+export function animateInputStep(inputEl, fxLayer, prevRaw, nextRaw, direction) {
+  if (!inputEl || !fxLayer || prevRaw === nextRaw || !canAnimateInput()) return
+  const style = window.getComputedStyle(inputEl)
+  const padLeft = parseFloat(style.paddingLeft) || 0
+  const bgColor = resolveInputWrapBg(inputEl)
+  const dur = Math.min(230, Math.max(135, Math.round(motionState.uiDuration * 0.88)))
+  const shift = 11
+
+  fxLayer.innerHTML = ''
+  const cover = document.createElement('span')
+  cover.className = 'wl-input-fx-cover'
+  cover.style.left = '0px'
+  cover.style.right = '0px'
+  cover.style.background = bgColor
+
+  const oldGhost = document.createElement('span')
+  oldGhost.className = 'wl-input-fx-ghost'
+  oldGhost.textContent = prevRaw
+  copyInputTypeStyle(oldGhost, style)
+  oldGhost.style.left = `${padLeft}px`
+
+  const newGhost = document.createElement('span')
+  newGhost.className = 'wl-input-fx-ghost'
+  newGhost.textContent = nextRaw
+  copyInputTypeStyle(newGhost, style)
+  newGhost.style.left = `${padLeft}px`
+
+  fxLayer.appendChild(cover)
+  fxLayer.appendChild(oldGhost)
+  fxLayer.appendChild(newGhost)
+
+  const outOffset = direction > 0 ? -shift : shift
+  const inOffset = direction > 0 ? shift : -shift
+
+  oldGhost.animate(
+    [
+      { opacity: 1, transform: 'translateY(-50%)', filter: 'blur(0px)' },
+      { opacity: 0, transform: `translateY(calc(-50% + ${outOffset}px))`, filter: 'blur(1.8px)' },
+    ],
+    { duration: Math.round(dur * 0.72), easing: 'cubic-bezier(0.4, 0, 0.2, 1)', fill: 'forwards' },
+  )
+
+  const inAnim = newGhost.animate(
+    [
+      { opacity: 0, transform: `translateY(calc(-50% + ${inOffset}px))`, filter: 'blur(1.8px)' },
+      { opacity: 1, transform: 'translateY(-50%)', filter: 'blur(0px)' },
+    ],
+    { duration: dur, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'forwards' },
+  )
+  const cleanup = () => { cover.remove(); oldGhost.remove(); newGhost.remove() }
+  inAnim.onfinish = cleanup
+  inAnim.oncancel = cleanup
+}
+
+export function animatePasswordToggle(inputEl, toVisible) {
+  if (!inputEl || !inputEl.value || !canAnimateInput()) return
+  const dur = Math.min(240, Math.max(140, Math.round(motionState.iconDuration * 1.05)))
+  const yStart = toVisible ? 3 : -3
+  inputEl.animate(
+    [
+      { opacity: 0.28, filter: 'blur(3.2px)', transform: `translateY(${yStart}px)` },
+      { opacity: 1, filter: 'blur(0px)', transform: 'translateY(0px)' },
+    ],
+    { duration: dur, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' },
+  )
+}

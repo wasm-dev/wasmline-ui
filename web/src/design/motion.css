@@ -503,16 +503,75 @@
   transform: translateY(4px) scale(0.96);
 }
 
-/* Popover transition (Select & Palette menu) */
+/* Popover transition (Select, Locale & Palette menus) */
 .wl-popover-enter-active,
 .wl-popover-leave-active {
-  transition: opacity var(--wl-dur-exit) var(--wl-ease-decelerate), transform var(--wl-dur-component) var(--wl-ease-product);
+  transition:
+    opacity var(--wl-dur-exit) var(--wl-ease-decelerate),
+    transform var(--wl-dur-component) var(--wl-ease-layout, var(--wl-ease-product));
 }
 
 .wl-popover-enter-from,
 .wl-popover-leave-to {
   opacity: 0;
+  transform: translateY(-6px) scale(0.96);
+}
+
+.wl-select-popover.is-dropup.wl-popover-enter-from,
+.wl-select-popover.is-dropup.wl-popover-leave-to {
   transform: translateY(6px) scale(0.96);
+}
+
+:root[data-ui-motion="none"] .wl-popover-enter-active,
+:root[data-ui-motion="none"] .wl-popover-leave-active {
+  transition-duration: 1ms;
+}
+
+/* Input action button pop (clear / copy buttons appearing & disappearing smoothly) */
+.wl-input-action-pop-enter-active,
+.wl-input-action-pop-leave-active {
+  transition:
+    opacity var(--wl-dur-fast) var(--wl-ease-product),
+    transform var(--wl-dur-fast) var(--wl-ease-product),
+    width var(--wl-dur-fast) var(--wl-ease-product),
+    margin-left var(--wl-dur-fast) var(--wl-ease-product);
+  overflow: hidden;
+}
+
+.wl-input-action-pop-enter-from,
+.wl-input-action-pop-leave-to {
+  opacity: 0;
+  transform: scale(0.66);
+  width: 0 !important;
+  margin-left: -8px;
+}
+
+/* Dropzone empty <-> selected file transition */
+.wl-dropzone-swap-enter-active,
+.wl-dropzone-swap-leave-active {
+  transition:
+    opacity var(--wl-dur-ui, 240ms) var(--wl-ease-decelerate),
+    transform var(--wl-dur-ui, 240ms) var(--wl-ease-layout, var(--wl-ease-product)),
+    filter var(--wl-dur-ui, 240ms) var(--wl-ease-product);
+}
+
+.wl-dropzone-swap-enter-from {
+  opacity: 0;
+  transform: translateY(8px) scale(0.985);
+  filter: blur(2px);
+}
+
+.wl-dropzone-swap-leave-to {
+  opacity: 0;
+  transform: translateY(-6px) scale(0.985);
+  filter: blur(2px);
+}
+
+:root[data-ui-motion="none"] .wl-input-action-pop-enter-active,
+:root[data-ui-motion="none"] .wl-input-action-pop-leave-active,
+:root[data-ui-motion="none"] .wl-dropzone-swap-enter-active,
+:root[data-ui-motion="none"] .wl-dropzone-swap-leave-active {
+  transition-duration: 1ms;
 }
 
 /* Dialog transition */
@@ -621,7 +680,8 @@
   }
 
   .wl-theme-disc,
-  .wl-btn-ripples {
+  .wl-btn-ripples,
+  .wl-input-fx-layer {
     display: none;
   }
 
@@ -640,6 +700,10 @@
   .wl-btn-icon-swap-leave-to,
   .wl-popover-enter-from,
   .wl-popover-leave-to,
+  .wl-input-action-pop-enter-from,
+  .wl-input-action-pop-leave-to,
+  .wl-dropzone-swap-enter-from,
+  .wl-dropzone-swap-leave-to,
   .wl-dialog-enter-from .wl-dialog-panel,
   .wl-dialog-leave-to .wl-dialog-panel,
   .wl-vtab-down-enter-from,

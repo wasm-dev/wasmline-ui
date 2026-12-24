@@ -35,8 +35,8 @@ Maintain a single ordered CSS entry (`web/src/design/app.css`, synced into `desi
 
 ## 3. Dynamic 3-Seed Palette Engine (`palettes.ts` / `design-h5/scripts/palettes.js`)
 
-- **13 built-in presets**: `monochrome` (`achromatic: true`), `teal` (`curated: true`, returns hand-tuned `BASE_LIGHT` / `BASE_DARK`), `green_apple`, `lavender`, `midnight_dusk`, `ocean`, `rose`, `sunset`, `forest`, `amber`, `arctic`, `plum`, `sand`, plus `custom` (3 user RGB seeds `[primary, secondary, tertiary]`).
-- **Default palette separation**: main app defaults to `teal`; standalone reference (`design-h5`) defaults to `monochrome` with isolated `localStorage` keys (`wl_ref_*`).
+- **13 built-in presets**: `teal` (`curated: true`, default, returns hand-tuned `BASE_LIGHT` / `BASE_DARK`), `monochrome` (`achromatic: true`), `green_apple`, `lavender`, `midnight_dusk`, `ocean`, `rose`, `sunset`, `forest`, `amber`, `arctic`, `plum`, `sand`, plus `custom` (3 user RGB seeds `[primary, secondary, tertiary]`).
+- **Unified default palette with isolated storage**: both the main app and standalone reference (`design-h5`) default to `teal`, while `design-h5` uses isolated `localStorage` keys (`wl_ref_*`) so preview interactions never overwrite app preferences.
 - **Derivation algorithm (`schemeFor`)**:
   1. Neutral tinting: linearly interpolate grayscale tone `[t, t, t]` toward `seeds[0]` by `3.5%` (`0%` when `achromatic: true`) across all neutral levels (`background`, 5 `surfaceContainer*` steps, `onSurface*`, `outline*`, `inverse*`).
   2. Contrast-safe accent search: starting from each seed RGB, iterate `step = 0..20` (`lerp` toward `#000000` in light mode or `#FFFFFF` in dark mode) and stop at the first color achieving WCAG relative-luminance contrast `>= 4.5` against both its target foreground (`#FFF`/`#000`) AND all 7 neutral surfaces (`background`, `surface`, `surfaceContainerLowest..Highest`).

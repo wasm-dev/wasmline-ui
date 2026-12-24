@@ -90,7 +90,44 @@
   flex-shrink: 0;
 }
 
+.wl-input-field {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+}
+
+.wl-input-fx-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  user-select: none;
+  z-index: 2;
+}
+
+.wl-input-fx-cover {
+  position: absolute;
+  top: 2px;
+  bottom: 2px;
+  pointer-events: none;
+}
+
+.wl-input-fx-char,
+.wl-input-fx-ghost {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  white-space: pre;
+  pointer-events: none;
+  will-change: transform, opacity, filter;
+}
+
 .wl-input-native {
+  position: relative;
+  z-index: 1;
   flex: 1;
   min-width: 0;
   width: 100%;
@@ -807,7 +844,23 @@
   text-align: center;
   gap: 8px;
   cursor: pointer;
-  transition: border-color var(--wl-dur-component) var(--wl-ease-product), background-color var(--wl-dur-component) var(--wl-ease-product), transform var(--wl-dur-fast) var(--wl-ease-product), box-shadow var(--wl-dur-component) var(--wl-ease-product);
+  overflow: hidden;
+  transition:
+    height var(--wl-dur-layout, 260ms) var(--wl-ease-layout, var(--wl-ease-product)),
+    padding var(--wl-dur-layout, 260ms) var(--wl-ease-layout, var(--wl-ease-product)),
+    border-color var(--wl-dur-component) var(--wl-ease-product),
+    background-color var(--wl-dur-component) var(--wl-ease-product),
+    transform var(--wl-dur-fast) var(--wl-ease-product),
+    box-shadow var(--wl-dur-component) var(--wl-ease-product);
+}
+
+.wl-dropzone-empty {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
 }
 
 .wl-dropzone:hover:not(.is-disabled) {

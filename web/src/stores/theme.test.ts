@@ -28,6 +28,13 @@ describe('theme schemes', () => {
     expect(theme.palette).toBe(original)
   })
 
+  it('defaults to teal palette and lists teal first', () => {
+    setActivePinia(createPinia())
+    const theme = useThemeStore()
+    expect(PRESETS[0].id).toBe('teal')
+    expect(theme.palette).toBe('teal')
+  })
+
   it('computes light and dark accent roles for every preset', () => {
     for (const preset of PRESETS) {
       const light = schemeFor(preset.id, false)

@@ -1,8 +1,8 @@
 # Shared Components, States & Accessibility Contracts
 
-## 1. Component Inventory (28 Shared Exports)
+## 1. Component Inventory (29 Shared Exports)
 
-Keep `web/src/components/ui/index.ts`, `design-h5/`, and `design-sync.json` synchronized across all 28 components:
+Keep `web/src/components/ui/index.ts`, `design-h5/`, and `design-sync.json` synchronized across all 29 components:
 
 | Category | Components |
 | --- | --- |
@@ -10,7 +10,7 @@ Keep `web/src/components/ui/index.ts`, `design-h5/`, and `design-sync.json` sync
 | Forms (10) | `WlInput`, `WlNumberInput`, `WlPasswordInput`, `WlSelect`, `WlCheckbox`, `WlCheckCard`, `WlCheckGroup`, `WlSwitch`, `WlSlider`, `WlFileDropzone` |
 | Navigation & Layout (4) | `WlSidebar`, `WlVerticalTabs`, `WlPageHeader`, `WlReveal` |
 | Data Display (6) | `WlBadge`, `WlKpiCard`, `WlTable`, `WlChart`, `WlChartCard`, `WlTextTransition` |
-| Feedback & Icons (7) | `WlDialog`, `WlConfirmDialog`, `WlEmptyState`, `WlErrorState`, `WlSkeleton`, `WlToast`, `WlIcon` |
+| Feedback & Icons (8) | `WlCommandPalette`, `WlDialog`, `WlConfirmDialog`, `WlEmptyState`, `WlErrorState`, `WlSkeleton`, `WlToast`, `WlIcon` |
 
 ## 2. Component Interaction & State Matrix Rules
 

@@ -1,5 +1,5 @@
 /* Interactive controller for standalone design-h5.
-   Implements theme/typography engine, 6-channel motion studio, all 28 components' live interactions,
+   Implements theme/typography engine, 6-channel motion studio, all 29 components' live interactions,
    modal focus stack, global tooltip layer, selection indicator, and viewport scroll edge fades. */
 
 import { PRESETS, CSS_VARS, buildFontStack, intToHex, schemeFor } from './palettes.js'
@@ -7,11 +7,17 @@ import { iconSvg } from './icons.js'
 import {
   DEFAULT_MOTION,
   MOTION_PACE_PRESETS,
+  animateInputClear,
+  animateInputEdit,
+  animateInputStep,
   animateLayoutFlip,
   animateLocaleSwitch,
+  animatePasswordToggle,
   applyMotionCssVars,
   captureLayoutSnapshot,
+  closePopoverAnimated,
   motionState,
+  openPopoverAnimated,
   playTextTransitionOnElement,
   prefersReducedMotion,
   runThemeReveal,
@@ -20,7 +26,7 @@ import {
 import { COMPONENT_CATALOG, TABLE_FIXTURE_ROWS, escapeHtml, renderComponentGroup } from './components.js'
 
 const STORAGE = {
-  palette: 'wl_ref_palette_v2',
+  palette: 'wl_ref_palette_v3',
   tone: 'wl_ref_tone_v2',
   customSeeds: 'wl_ref_custom_seeds_v2',
   fontPreset: 'wl_ref_font_preset_v2',
@@ -33,16 +39,16 @@ const STORAGE = {
 const VIEWS = {
   foundations: { icon: 'palette', groupZh: '设计基础', groupEn: 'Foundations', titleZh: '主题、色彩与排版', titleEn: 'Theme, Tokens & Typography' },
   motion: { icon: 'sparkles', groupZh: '动效与过渡', groupEn: 'Motion', titleZh: '6 通道动效工作室', titleEn: '6-Channel Motion Studio' },
-  'actions-forms': { icon: 'sliders', groupZh: '共享组件 (28)', groupEn: 'Components (28)', titleZh: '操作与表单 (11)', titleEn: 'Actions & Forms (11)' },
-  'nav-layout': { icon: 'layers', groupZh: '共享组件 (28)', groupEn: 'Components (28)', titleZh: '导航与布局 (4)', titleEn: 'Navigation & Layout (4)' },
-  'data-display': { icon: 'chart', groupZh: '共享组件 (28)', groupEn: 'Components (28)', titleZh: '数据展示 (6)', titleEn: 'Data Display (6)' },
-  'feedback-icons': { icon: 'bell', groupZh: '共享组件 (28)', groupEn: 'Components (28)', titleZh: '反馈与图标 (7)', titleEn: 'Feedback & Icons (7)' },
+  'actions-forms': { icon: 'sliders', groupZh: '共享组件 (29)', groupEn: 'Components (29)', titleZh: '操作与表单 (11)', titleEn: 'Actions & Forms (11)' },
+  'nav-layout': { icon: 'layers', groupZh: '共享组件 (29)', groupEn: 'Components (29)', titleZh: '导航与布局 (4)', titleEn: 'Navigation & Layout (4)' },
+  'data-display': { icon: 'chart', groupZh: '共享组件 (29)', groupEn: 'Components (29)', titleZh: '数据展示 (6)', titleEn: 'Data Display (6)' },
+  'feedback-icons': { icon: 'bell', groupZh: '共享组件 (29)', groupEn: 'Components (29)', titleZh: '反馈与图标 (8)', titleEn: 'Feedback & Icons (8)' },
 }
 
 const state = {
   view: 'foundations',
   locale: readStorage(STORAGE.locale, 'zh') === 'en' ? 'en' : 'zh',
-  palette: readStorage(STORAGE.palette, 'monochrome'),
+  palette: readStorage(STORAGE.palette, 'teal'),
   tone: readStorage(STORAGE.tone, 'light') === 'dark' ? 'dark' : 'light',
   customSeeds: readJson(STORAGE.customSeeds, [0x006a6b, 0x4b6462, 0x795a30]),
   fontPreset: readStorage(STORAGE.fontPreset, 'chillround'),
@@ -577,14 +583,11 @@ function syncTopbarThemeUI() {
   const activeScheme = schemeFor(state.palette, state.tone === 'dark', state.customSeeds)
   const dots = document.getElementById('topbar-palette-dots')
   if (dots) {
-    dots.innerHTML = [activeScheme.primary, activeScheme.secondary, activeScheme.tertiary]
+    dots.innerHTML = [activeScheme.primary, activeScheme.tertiary, activeScheme.secondary]
       .map((c) => `<span style="background:${c}"></span>`).join('')
   }
-  const meta = state.palette === 'custom'
-    ? { zh: '自定义', en: 'Custom' }
-    : PRESETS.find((p) => p.id === state.palette) || PRESETS[0]
   const label = document.getElementById('topbar-palette-label')
-  if (label) label.textContent = state.locale === 'en' ? meta.en : meta.zh
+  if (label) label.textContent = t('配色', 'Palette')
 
   const toneBtn = document.getElementById('topbar-tone-toggle')
   toneBtn?.setAttribute('aria-pressed', String(state.tone === 'dark'))
@@ -625,7 +628,7 @@ function closeTopbarPopovers() {
   for (const [btnId, popId] of [['topbar-palette-trigger', 'topbar-palette-popover'], ['topbar-locale-trigger', 'topbar-locale-popover']]) {
     document.getElementById(btnId)?.setAttribute('aria-expanded', 'false')
     const p = document.getElementById(popId)
-    if (p) p.hidden = true
+    if (p) closePopoverAnimated(p)
   }
 }
 
@@ -733,7 +736,7 @@ function bindSelects(scope = document) {
       if (root === except) return
       root.querySelector('.wl-select-trigger')?.setAttribute('aria-expanded', 'false')
       const pop = root.querySelector('.wl-select-popover')
-      if (pop) pop.hidden = true
+      if (pop) closePopoverAnimated(pop)
     })
   }
 
@@ -754,13 +757,13 @@ function bindSelects(scope = document) {
       const dropUp = below < 220 && above > below
       pop.classList.toggle('is-dropup', dropUp)
       pop.style.maxHeight = `${Math.max(120, Math.min(260, Math.floor((dropUp ? above : below) - 10)))}px`
-      pop.hidden = false
+      openPopoverAnimated(pop)
       trigger.setAttribute('aria-expanded', 'true')
       activeIdx = Math.max(0, opts().findIndex((o) => o.classList.contains('is-selected')))
       syncHighlight()
     }
     const closeMenu = (focusTrigger = false) => {
-      pop.hidden = true
+      closePopoverAnimated(pop)
       trigger.setAttribute('aria-expanded', 'false')
       activeIdx = -1
       syncHighlight()
@@ -784,18 +787,19 @@ function bindSelects(scope = document) {
       root.dispatchEvent(new CustomEvent('wl-change', { detail: { value: val }, bubbles: true }))
     }
 
-    trigger.addEventListener('click', () => (pop.hidden ? openMenu() : closeMenu()))
+    const isOpen = () => trigger.getAttribute('aria-expanded') === 'true'
+    trigger.addEventListener('click', () => (isOpen() ? closeMenu() : openMenu()))
     trigger.addEventListener('keydown', (e) => {
       const list = opts()
-      if (e.key === 'Escape' && !pop.hidden) { e.preventDefault(); closeMenu(true) }
+      if (e.key === 'Escape' && isOpen()) { e.preventDefault(); closeMenu(true) }
       else if (e.key === 'Tab') closeMenu(false)
-      else if (e.key === 'ArrowDown') { e.preventDefault(); if (pop.hidden) openMenu(); else if (list.length) { activeIdx = (activeIdx + 1) % list.length; syncHighlight() } }
-      else if (e.key === 'ArrowUp') { e.preventDefault(); if (pop.hidden) openMenu(); else if (list.length) { activeIdx = (activeIdx - 1 + list.length) % list.length; syncHighlight() } }
-      else if (e.key === 'Home' && !pop.hidden && list.length) { e.preventDefault(); activeIdx = 0; syncHighlight() }
-      else if (e.key === 'End' && !pop.hidden && list.length) { e.preventDefault(); activeIdx = list.length - 1; syncHighlight() }
+      else if (e.key === 'ArrowDown') { e.preventDefault(); if (!isOpen()) openMenu(); else if (list.length) { activeIdx = (activeIdx + 1) % list.length; syncHighlight() } }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); if (!isOpen()) openMenu(); else if (list.length) { activeIdx = (activeIdx - 1 + list.length) % list.length; syncHighlight() } }
+      else if (e.key === 'Home' && isOpen() && list.length) { e.preventDefault(); activeIdx = 0; syncHighlight() }
+      else if (e.key === 'End' && isOpen() && list.length) { e.preventDefault(); activeIdx = list.length - 1; syncHighlight() }
       else if (e.key === 'Enter' || e.key === ' ') {
         e.preventDefault()
-        if (pop.hidden) openMenu()
+        if (!isOpen()) openMenu()
         else if (activeIdx >= 0 && list[activeIdx]) choose(list[activeIdx])
         else closeMenu(true)
       }
@@ -843,23 +847,96 @@ function bindComponentDemos() {
     }, hold)
   })
 
-  // WlInput clear & copy
+  // WlInput per-char typing, animated clear & copy
+  const toggleActionButton = (btn, visible) => {
+    if (!btn) return
+    const wasHidden = btn.hidden
+    if (visible && wasHidden) {
+      btn.hidden = false
+      if (!prefersReducedMotion() && motionState.uiStyle !== 'none' && typeof btn.animate === 'function') {
+        btn.animate(
+          [
+            { opacity: 0, transform: 'scale(0.66)' },
+            { opacity: 1, transform: 'scale(1)' },
+          ],
+          { duration: 160, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' },
+        )
+      }
+    } else if (!visible && !wasHidden) {
+      if (prefersReducedMotion() || motionState.uiStyle === 'none' || typeof btn.animate !== 'function') {
+        btn.hidden = true
+        return
+      }
+      const anim = btn.animate(
+        [
+          { opacity: 1, transform: 'scale(1)' },
+          { opacity: 0, transform: 'scale(0.66)' },
+        ],
+        { duration: 150, easing: 'cubic-bezier(0.4, 0, 0.2, 1)', fill: 'forwards' },
+      )
+      anim.onfinish = () => { btn.hidden = true; anim.cancel() }
+    }
+  }
+
   document.querySelectorAll('[data-wl-input]').forEach((root) => {
     const input = root.querySelector('.wl-input-native')
-    root.querySelector('[data-input-clear]')?.addEventListener('click', () => { input.value = ''; input.focus() })
+    const fxLayer = root.querySelector('.wl-input-fx-layer')
+    const clearBtn = root.querySelector('[data-input-clear]')
     const copyBtn = root.querySelector('[data-input-copy]')
+    if (!input) return
+    let prevVal = input.value
+    let composing = false
+
+    const syncActions = () => {
+      const hasVal = input.value.length > 0
+      toggleActionButton(clearBtn, hasVal && !input.disabled && !input.readOnly)
+      toggleActionButton(copyBtn, hasVal)
+    }
+    syncActions()
+
+    input.addEventListener('compositionstart', () => { composing = true })
+    input.addEventListener('compositionend', () => {
+      composing = false
+      if (input.value !== prevVal) {
+        animateInputEdit(input, fxLayer, prevVal, input.value)
+        prevVal = input.value
+        syncActions()
+      }
+    })
+    input.addEventListener('input', () => {
+      if (!composing && input.value !== prevVal) {
+        animateInputEdit(input, fxLayer, prevVal, input.value)
+        prevVal = input.value
+      }
+      syncActions()
+    })
+
+    clearBtn?.addEventListener('click', () => {
+      if (input.disabled || input.readOnly) return
+      const prev = input.value
+      if (prev) animateInputClear(input, fxLayer, prev)
+      input.value = ''
+      prevVal = ''
+      syncActions()
+      input.dispatchEvent(new Event('input', { bubbles: true }))
+      input.focus()
+    })
     copyBtn?.addEventListener('click', async () => {
+      if (!input.value) return
       try { await navigator.clipboard?.writeText(input.value) } catch {}
-      copyBtn.innerHTML = iconSvg('check', 15)
+      swapIconEl(copyBtn, 'check', 15)
       toastCtrl.show(t('已复制到剪贴板', 'Copied to clipboard'))
-      window.setTimeout(() => { copyBtn.innerHTML = iconSvg('copy', 15) }, 1400)
+      window.setTimeout(() => { swapIconEl(copyBtn, 'copy', 15) }, 1400)
     })
   })
 
-  // WlNumberInput stepper
+  // WlNumberInput stepper with directional roll + per-char typing
   document.querySelectorAll('[data-wl-number]').forEach((root) => {
     const input = root.querySelector('.wl-input-native')
+    const fxLayer = root.querySelector('.wl-input-fx-layer')
+    if (!input) return
     const min = Number(root.dataset.min), max = Number(root.dataset.max), step = Number(root.dataset.step || 1)
+    let prevVal = input.value
     const syncBtns = () => {
       const v = Number(input.value)
       root.querySelector('[data-step-delta="-1"]').disabled = v <= min
@@ -867,24 +944,56 @@ function bindComponentDemos() {
     }
     root.querySelectorAll('[data-step-delta]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        const next = Math.max(min, Math.min(max, Number(input.value || 0) + Number(btn.dataset.stepDelta) * step))
+        const delta = Number(btn.dataset.stepDelta)
+        const curr = Number(input.value || 0)
+        const next = Math.max(min, Math.min(max, curr + delta * step))
+        if (next === curr) return
+        animateInputStep(input, fxLayer, String(curr), String(next), delta > 0 ? 1 : -1)
         input.value = String(next)
+        prevVal = input.value
         syncBtns()
       })
     })
-    input.addEventListener('input', syncBtns)
+    input.addEventListener('input', () => {
+      if (input.value !== prevVal) {
+        animateInputEdit(input, fxLayer, prevVal, input.value)
+        prevVal = input.value
+      }
+      syncBtns()
+    })
     syncBtns()
   })
 
-  // WlPasswordInput visibility toggle
+  // WlPasswordInput visibility toggle with eye icon transition + text blur-morph + per-char typing
   document.querySelectorAll('[data-wl-password]').forEach((root) => {
     const input = root.querySelector('.wl-input-native')
+    const fxLayer = root.querySelector('.wl-input-fx-layer')
     const btn = root.querySelector('[data-password-toggle]')
+    if (!input) return
+    let prevVal = input.value
+    let composing = false
+
+    input.addEventListener('compositionstart', () => { composing = true })
+    input.addEventListener('compositionend', () => {
+      composing = false
+      if (input.value !== prevVal) {
+        animateInputEdit(input, fxLayer, prevVal, input.value, { masked: input.type === 'password' })
+        prevVal = input.value
+      }
+    })
+    input.addEventListener('input', () => {
+      if (!composing && input.value !== prevVal) {
+        animateInputEdit(input, fxLayer, prevVal, input.value, { masked: input.type === 'password' })
+        prevVal = input.value
+      }
+    })
+
     btn?.addEventListener('click', () => {
       const nextShow = input.type === 'password'
       input.type = nextShow ? 'text' : 'password'
       btn.setAttribute('aria-pressed', String(nextShow))
-      btn.innerHTML = iconSvg(nextShow ? 'eye-off' : 'eye', 16)
+      swapIconEl(btn, nextShow ? 'eye-off' : 'eye', 16)
+      animatePasswordToggle(input, nextShow)
     })
   })
 
@@ -961,25 +1070,83 @@ function bindComponentDemos() {
     btn.addEventListener('click', (e) => { e.stopPropagation(); toggle() })
   })
 
-  // WlFileDropzone
+  // WlFileDropzone with smooth height lock + swap transition
   const dz = document.getElementById('demo-dropzone')
   const dzInput = document.getElementById('demo-dropzone-input')
   const dzClear = document.getElementById('demo-dropzone-clear')
-  const dzTitle = document.getElementById('demo-dropzone-title')
-  const dzHint = document.getElementById('demo-dropzone-hint')
   if (dz && dzInput) {
-    const setFile = (name, sizeText) => {
-      dz.classList.add('is-has-file')
-      dzTitle.textContent = name
-      dzHint.textContent = sizeText
-      dzClear.hidden = false
+    let heightTimer = 0
+    const swapDropzoneContent = (hasFile, nextHtml) => {
+      const startH = Math.round(dz.getBoundingClientRect().height)
+      const oldStage = dz.querySelector('#demo-dropzone-stage')
+      const animate = !prefersReducedMotion() && motionState.uiStyle !== 'none' && typeof HTMLElement.prototype.animate === 'function'
+      const lockHeight = animate && motionState.layoutEnabled && motionState.layoutStyle !== 'none'
+
+      const commitSwap = () => {
+        if (lockHeight && startH > 0) dz.style.height = `${startH}px`
+        dz.classList.toggle('is-has-file', hasFile)
+        if (oldStage) oldStage.outerHTML = nextHtml
+        else dz.insertAdjacentHTML('beforeend', nextHtml)
+        const nextStage = dz.querySelector('#demo-dropzone-stage')
+
+        if (lockHeight && startH > 0) {
+          dz.style.height = 'auto'
+          const nextH = Math.round(dz.getBoundingClientRect().height)
+          dz.style.height = `${startH}px`
+          void dz.offsetHeight
+          dz.style.height = `${nextH}px`
+          clearTimeout(heightTimer)
+          heightTimer = window.setTimeout(() => { dz.style.height = '' }, motionState.layoutDuration + 60)
+        }
+        if (animate && nextStage) {
+          nextStage.animate(
+            [
+              { opacity: 0, transform: 'translateY(8px) scale(0.985)', filter: 'blur(2px)' },
+              { opacity: 1, transform: 'translateY(0px) scale(1)', filter: 'blur(0px)' },
+            ],
+            { duration: Math.min(260, Math.max(150, motionState.uiDuration)), easing: 'cubic-bezier(0.22, 1, 0.36, 1)' },
+          )
+        }
+        toggleActionButton(dzClear, hasFile)
+      }
+
+      if (animate && oldStage) {
+        const leave = oldStage.animate(
+          [
+            { opacity: 1, transform: 'translateY(0px) scale(1)', filter: 'blur(0px)' },
+            { opacity: 0, transform: 'translateY(-6px) scale(0.985)', filter: 'blur(2px)' },
+          ],
+          { duration: Math.min(160, Math.max(95, Math.round(motionState.uiDuration * 0.56))), easing: 'cubic-bezier(0.4, 0, 0.2, 1)', fill: 'forwards' },
+        )
+        leave.onfinish = commitSwap
+        leave.oncancel = commitSwap
+      } else {
+        commitSwap()
+      }
+    }
+
+    const formatSize = (bytes) => (bytes < 1024 ? `${bytes} B` : bytes < 1048576 ? `${(bytes / 1024).toFixed(1)} KB` : `${(bytes / 1048576).toFixed(2)} MB`)
+    const setFile = (name, sizeBytes) => {
+      const sizeText = `${formatSize(sizeBytes)} · ${t('可更换文件', 'Click to replace')}`
+      swapDropzoneContent(true, `
+        <div class="wl-dropzone-file" id="demo-dropzone-stage">
+          <div class="wl-dropzone-file-meta">
+            <span class="wl-dropzone-icon">${iconSvg('upload', 20)}</span>
+            <div class="wl-dropzone-file-info">
+              <span class="wl-dropzone-file-name" data-wl-tooltip="${escapeHtml(name)}" data-wl-tooltip-truncated="true">${escapeHtml(name)}</span>
+              <span class="wl-dropzone-file-size">${escapeHtml(sizeText)}</span>
+            </div>
+          </div>
+        </div>`)
     }
     const clearFile = () => {
-      dz.classList.remove('is-has-file')
       dzInput.value = ''
-      dzTitle.textContent = t('点击选择或拖拽示例 .wasm 文件', 'Click or drop a sample .wasm file')
-      dzHint.textContent = t('仅浏览器本地演示，不上传至任何服务器', 'Local browser preview only; never uploaded')
-      dzClear.hidden = true
+      swapDropzoneContent(false, `
+        <div class="wl-dropzone-empty" id="demo-dropzone-stage">
+          <span class="wl-dropzone-icon">${iconSvg('upload', 20)}</span>
+          <span class="wl-dropzone-title" data-zh="点击选择或拖拽示例 .wasm 文件" data-en="Click or drop a sample .wasm file">${escapeHtml(t('点击选择或拖拽示例 .wasm 文件', 'Click or drop a sample .wasm file'))}</span>
+          <span class="wl-dropzone-hint" data-zh="仅浏览器本地演示，不上传至任何服务器" data-en="Local browser preview only; never uploaded">${escapeHtml(t('仅浏览器本地演示，不上传至任何服务器', 'Local browser preview only; never uploaded'))}</span>
+        </div>`)
     }
     dz.addEventListener('click', () => dzInput.click())
     dz.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); dzInput.click() } })
@@ -988,11 +1155,12 @@ function bindComponentDemos() {
     dz.addEventListener('drop', (e) => {
       e.preventDefault(); dz.classList.remove('is-dragging')
       const f = e.dataTransfer?.files?.[0]
-      if (f) setFile(f.name, `${f.size.toLocaleString()} B`)
+      if (f) setFile(f.name, f.size)
     })
     dzInput.addEventListener('change', () => {
       const f = dzInput.files?.[0]
-      if (f) setFile(f.name, `${f.size.toLocaleString()} B`)
+      if (f) setFile(f.name, f.size)
+      dzInput.value = ''
     })
     dzClear.addEventListener('click', (e) => { e.stopPropagation(); clearFile() })
   }
@@ -1123,7 +1291,8 @@ function bindComponentDemos() {
     playTextTransitionOnElement(document.getElementById('demo-text-trans-number'), String(num), motionState.numberTextStyle, motionState.textDuration, { container: stage, fixed: false })
   })
 
-  // WlDialog + Horizontal Directional Tab Stage demo
+  // WlCommandPalette, WlDialog & WlConfirmDialog demos
+  document.getElementById('demo-open-cmd')?.addEventListener('click', openCommandPalette)
   document.getElementById('demo-open-dialog')?.addEventListener('click', openDemoDialog)
   document.getElementById('demo-open-confirm')?.addEventListener('click', openConfirmDialog)
   document.getElementById('demo-open-toast')?.addEventListener('click', () => {
@@ -1208,6 +1377,145 @@ function initTableDemo() {
   })
   searchEl?.addEventListener('input', () => { query = searchEl.value.trim().toLowerCase(); page = 1; render() })
   render()
+}
+
+/* ============================================================================
+   Command Palette (port of web/src/components/ui/WlCommandPalette.vue)
+   ============================================================================ */
+function openCommandPalette() {
+  const host = document.getElementById('wl-dialog-host')
+  if (!host) return
+  if (document.getElementById('demo-cmd-backdrop')) {
+    document.getElementById('demo-cmd-backdrop').remove()
+    return
+  }
+
+  const commands = [
+    ...Object.entries(VIEWS).map(([id, meta]) => ({
+      id: `view-${id}`,
+      group: t('视图', 'Views'),
+      label: t(meta.titleZh, meta.titleEn),
+      hint: `#${id}`,
+      keywords: `${id} ${meta.titleZh} ${meta.titleEn} ${meta.groupZh} ${meta.groupEn}`,
+      icon: meta.icon,
+      run: () => switchView(id),
+    })),
+    ...COMPONENT_CATALOG.map((c) => ({
+      id: `comp-${c.id}`,
+      group: t('组件', 'Components'),
+      label: c.id,
+      hint: c.source,
+      keywords: `${c.id} ${c.group} ${c.variants} ${c.states}`,
+      icon: 'code',
+      run: () => {
+        switchView(c.group, false)
+        requestAnimationFrame(() => document.getElementById(`comp-${c.id}`)?.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'start' }))
+      },
+    })),
+    {
+      id: 'act-tone',
+      group: t('快捷操作', 'Actions'),
+      label: state.tone === 'dark' ? t('切换为日间模式', 'Switch to light mode') : t('切换为夜间模式', 'Switch to dark mode'),
+      keywords: 'dark light theme tone',
+      icon: state.tone === 'dark' ? 'sun' : 'moon',
+      run: () => setAppearance(state.palette, state.tone === 'dark' ? 'light' : 'dark'),
+    },
+    {
+      id: 'act-locale',
+      group: t('快捷操作', 'Actions'),
+      label: state.locale === 'zh' ? 'Switch interface to English' : '切换界面为简体中文',
+      keywords: 'language locale zh en i18n',
+      icon: 'globe',
+      run: () => setLocale(state.locale === 'zh' ? 'en' : 'zh', true),
+    },
+    {
+      id: 'act-sidebar',
+      group: t('快捷操作', 'Actions'),
+      label: state.sidebarCollapsed ? t('展开左侧导航栏', 'Expand left sidebar') : t('收起左侧导航栏', 'Collapse left sidebar'),
+      keywords: 'sidebar collapse expand',
+      icon: 'menu',
+      run: () => setSidebarCollapsed(!state.sidebarCollapsed),
+    },
+  ]
+
+  host.innerHTML = `
+    <div class="wl-dialog-backdrop wl-cmd-backdrop" id="demo-cmd-backdrop">
+      <div class="wl-cmd-palette wl-glass-strong" role="dialog" aria-modal="true" aria-label="${escapeHtml(t('命令面板', 'Command palette'))}" tabindex="-1">
+        <div class="wl-cmd-head">
+          <span class="wl-cmd-search-icon">${iconSvg('search', 17)}</span>
+          <input id="demo-cmd-input" type="text" class="wl-cmd-input" placeholder="${escapeHtml(t('搜索组件、视图、主题或动效操作…', 'Search components, views, theme or motion actions…'))}" aria-label="${escapeHtml(t('搜索命令', 'Search commands'))}" />
+          <kbd class="wl-kbd">Esc</kbd>
+        </div>
+        <div id="demo-cmd-list" class="wl-cmd-list" role="listbox" aria-label="${escapeHtml(t('命令列表', 'Command list'))}"></div>
+      </div>
+    </div>`
+
+  const backdrop = document.getElementById('demo-cmd-backdrop')
+  const panel = backdrop.querySelector('.wl-cmd-palette')
+  const input = document.getElementById('demo-cmd-input')
+  const listEl = document.getElementById('demo-cmd-list')
+  let activeIdx = 0
+  let current = commands
+  let releaseFocus = null
+
+  const close = () => {
+    releaseFocus?.()
+    backdrop.remove()
+  }
+  releaseFocus = pushModal(panel, close)
+  backdrop.addEventListener('click', (e) => { if (e.target === backdrop) close() })
+
+  if (!prefersReducedMotion() && typeof panel.animate === 'function') {
+    backdrop.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, easing: 'cubic-bezier(0.4, 0, 0.2, 1)' })
+    panel.animate([{ opacity: 0, transform: 'translateY(8px) scale(0.96)' }, { opacity: 1, transform: 'translateY(0) scale(1)' }], { duration: 220, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' })
+  }
+
+  const renderList = () => {
+    const q = input.value.trim().toLowerCase()
+    const terms = q ? q.split(/\s+/).filter(Boolean) : []
+    current = !terms.length
+      ? commands
+      : commands.filter((c) => {
+          const hay = `${c.label} ${c.group} ${c.hint || ''} ${c.keywords || ''}`.toLowerCase()
+          return terms.every((term) => hay.includes(term))
+        })
+    if (activeIdx >= current.length) activeIdx = 0
+    if (!current.length) {
+      listEl.innerHTML = `<div class="wl-cmd-empty">${escapeHtml(t('没有匹配的命令', 'No matching commands'))}</div>`
+      return
+    }
+    listEl.innerHTML = current.map((item, idx) => `
+      <button type="button" role="option" class="wl-cmd-item ${idx === activeIdx ? 'is-active' : ''}" aria-selected="${idx === activeIdx}" data-cmd-idx="${idx}">
+        <span class="wl-cmd-item-icon">${iconSvg(item.icon, 16)}</span>
+        <span class="wl-cmd-item-main">
+          <span class="wl-cmd-item-label">${escapeHtml(item.label)}</span>
+          ${item.hint ? `<span class="wl-cmd-item-hint">${escapeHtml(item.hint)}</span>` : ''}
+        </span>
+        <span class="wl-cmd-item-meta"><span class="wl-cmd-item-group">${escapeHtml(item.group)}</span></span>
+      </button>`).join('')
+    listEl.querySelectorAll('[data-cmd-idx]').forEach((btn) => {
+      const idx = Number(btn.dataset.cmdIdx)
+      btn.addEventListener('mouseenter', () => {
+        activeIdx = idx
+        listEl.querySelectorAll('[data-cmd-idx]').forEach((b, i) => {
+          b.classList.toggle('is-active', i === activeIdx)
+          b.setAttribute('aria-selected', String(i === activeIdx))
+        })
+      })
+      btn.addEventListener('click', () => { const cmd = current[idx]; close(); cmd?.run() })
+    })
+  }
+
+  input.addEventListener('input', () => { activeIdx = 0; renderList() })
+  input.addEventListener('keydown', (e) => {
+    if (!current.length) return
+    if (e.key === 'ArrowDown') { e.preventDefault(); activeIdx = (activeIdx + 1) % current.length; renderList() }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); activeIdx = (activeIdx - 1 + current.length) % current.length; renderList() }
+    else if (e.key === 'Enter') { e.preventDefault(); const cmd = current[activeIdx]; close(); cmd?.run() }
+  })
+
+  renderList()
+  requestAnimationFrame(() => input.focus())
 }
 
 /* ============================================================================
@@ -1418,7 +1726,7 @@ function initMotionStudio() {
   const textPhrases = [
     'wasmline-ui Design System · 动效文本过渡',
     'Canvas 2D Dot-Matrix & WAAPI Ghost Engine',
-    '13 Palettes · 28 Components · 6 Motion Channels',
+    '13 Palettes · 29 Components · 6 Motion Channels',
   ]
   let textIdx = 0
   const playTextDemo = () => {
@@ -1457,7 +1765,7 @@ function initMotionStudio() {
   const pageCards = [
     ['overview', 'Foundations & Theme', '4-layer surface hierarchy & contrast-safe seeds'],
     ['sparkles', '6-Channel Motion Studio', 'View Transition, WAAPI Ghost, Canvas particles & FLIP'],
-    ['layers', '28 Shared Components', 'Keyboard accessible, focus trapped, reduced-motion safe'],
+    ['layers', '29 Shared Components', 'Keyboard accessible, focus trapped, reduced-motion safe'],
   ]
   let pageCardIdx = 0
   const playPageDemo = () => {
@@ -1564,26 +1872,35 @@ function bootstrap() {
   document.getElementById('shell-sidebar-backdrop')?.addEventListener('click', () => setMobileDrawer(false))
 
   // Topbar controls
+  document.getElementById('topbar-cmd-trigger')?.addEventListener('click', openCommandPalette)
+  window.addEventListener('keydown', (e) => {
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+      e.preventDefault()
+      openCommandPalette()
+    }
+  })
   document.getElementById('topbar-tone-toggle')?.addEventListener('click', (e) => {
     const rect = e.currentTarget.getBoundingClientRect()
     setAppearance(state.palette, state.tone === 'dark' ? 'light' : 'dark', { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 })
   })
-  document.getElementById('topbar-palette-trigger')?.addEventListener('click', () => {
+  document.getElementById('topbar-palette-trigger')?.addEventListener('click', (e) => {
+    const trigger = e.currentTarget
     const pop = document.getElementById('topbar-palette-popover')
-    const willOpen = pop.hidden
+    const willOpen = trigger.getAttribute('aria-expanded') !== 'true'
     closeTopbarPopovers()
     if (willOpen) {
-      pop.hidden = false
-      document.getElementById('topbar-palette-trigger').setAttribute('aria-expanded', 'true')
+      openPopoverAnimated(pop)
+      trigger.setAttribute('aria-expanded', 'true')
     }
   })
-  document.getElementById('topbar-locale-trigger')?.addEventListener('click', () => {
+  document.getElementById('topbar-locale-trigger')?.addEventListener('click', (e) => {
+    const trigger = e.currentTarget
     const pop = document.getElementById('topbar-locale-popover')
-    const willOpen = pop.hidden
+    const willOpen = trigger.getAttribute('aria-expanded') !== 'true'
     closeTopbarPopovers()
     if (willOpen) {
-      pop.hidden = false
-      document.getElementById('topbar-locale-trigger').setAttribute('aria-expanded', 'true')
+      openPopoverAnimated(pop)
+      trigger.setAttribute('aria-expanded', 'true')
     }
   })
   document.querySelectorAll('#topbar-locale-popover [data-locale]').forEach((btn) => {

@@ -33,7 +33,7 @@ Read only the reference file needed for the active task:
 | --- | --- | --- |
 | CSS module order, M3 tokens, dynamic `schemeFor` contrast engine, typography scaling | `references/tokens-and-theme.md` | `web/src/design/app.css`, `tokens.css`, `palettes.ts`, `web/src/stores/theme.ts` |
 | 4-layer surfaces, radius/shadow scales, glassmorphism, shell chrome, scroll fades, breakpoints | `references/visual-style.md` | `web/src/design/base.css`, `shell.css`, `layout.css`, `responsive.css` |
-| All 28 shared components, states matrix, modal focus stack, tooltip delegation, chart rules | `references/components-and-states.md` | `web/src/components/ui/`, `useModalFocus.ts`, `useSelectionIndicator.ts`, `WlTooltipLayer.vue`, `design/charts.ts` |
+| All 29 shared components, states matrix, modal focus stack, tooltip delegation, chart rules | `references/components-and-states.md` | `web/src/components/ui/`, `useModalFocus.ts`, `useSelectionIndicator.ts`, `WlTooltipLayer.vue`, `design/charts.ts` |
 | 6-channel motion store, View Transition reveals, 11 text styles, FLIP, anti-jank, reduced motion | `references/motion-and-transitions.md` | `web/src/stores/motion.ts`, `web/src/utils/motionEffects.ts`, `web/src/design/motion.css`, `web/src/i18n.ts` |
 
 ## Workflow
@@ -52,7 +52,7 @@ Read only the reference file needed for the active task:
    - Overlays/dialogs/drawers must use a stacked modal focus manager (scroll lock counter, Escape closes top layer only, Tab loop, focus restore).
    - Every CSS transition/animation and JS WAAPI/Canvas/View-Transition effect must respect `prefers-reduced-motion: reduce`.
 4. **Keep reference & sync records aligned**:
-   - Every shared component export in `web/src/components/ui/index.ts` (currently 28 exports) must exist in `design-sync.json` and `design-h5/`.
+   - Every shared component export in `web/src/components/ui/index.ts` (currently 29 exports) must exist in `design-sync.json` and `design-h5/`.
    - Separate storage keys between the main app and standalone reference (`wl_ref_*`) so preview interactions never overwrite app preferences.
 
 ## Rules That Override Generic Design Defaults
