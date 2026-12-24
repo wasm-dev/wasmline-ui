@@ -40,36 +40,37 @@ onMounted(() => {
 onBeforeUpdate(() => {
   prevLabelText = readLabelText()
   const btn = labelRef.value?.closest('.wl-btn') as HTMLElement | null
-  prevBtnWidth = btn ? btn.getBoundingClientRect().width : 0
+  prevBtnWidth = btn ? (btn.offsetWidth || btn.getBoundingClientRect().width) : 0
 })
 
 onUpdated(() => {
   const el = labelRef.value
   if (!el) return
   const nextText = readLabelText()
-  if (!nextText || nextText === prevLabelText) return
+  const textChanged = Boolean(nextText && nextText !== prevLabelText)
   const localeBusy = typeof document !== 'undefined' && document.documentElement.dataset.localeTransitioning === 'true'
   if (localeBusy || prefersReducedMotion() || typeof el.animate !== 'function') {
-    prevLabelText = nextText
+    if (textChanged) prevLabelText = nextText
     return
   }
 
-  prevLabelText = nextText
-
-  try { activeLabelAnim?.cancel() } catch { /* ignore */ }
-  activeLabelAnim = el.animate(
-    [
-      { opacity: 0.32, transform: 'translateY(3px)' },
-      { opacity: 1, transform: 'translateY(0px)' },
-    ],
-    { duration: 210, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' },
-  )
+  if (textChanged) {
+    prevLabelText = nextText
+    try { activeLabelAnim?.cancel() } catch { /* ignore */ }
+    activeLabelAnim = el.animate(
+      [
+        { opacity: 0.32, transform: 'translateY(3px)' },
+        { opacity: 1, transform: 'translateY(0px)' },
+      ],
+      { duration: 210, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' },
+    )
+  }
 
   const btn = el.closest('.wl-btn') as HTMLElement | null
   if (btn && prevBtnWidth > 0 && typeof btn.animate === 'function') {
     const fromW = Math.round(prevBtnWidth)
-    const toW = Math.round(btn.getBoundingClientRect().width)
-    if (Math.abs(toW - fromW) > 2 && Math.abs(toW - fromW) < 280) {
+    const toW = Math.round(btn.offsetWidth || btn.getBoundingClientRect().width)
+    if (Math.abs(toW - fromW) > 1 && Math.abs(toW - fromW) < 280) {
       try { activeWidthAnim?.cancel() } catch { /* ignore */ }
       activeWidthAnim = btn.animate(
         [

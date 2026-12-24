@@ -64,8 +64,8 @@ watch(() => props.loading, (nextLoading) => {
   if (nextLoading) {
     const root = resolveRootEl()
     if (root) {
-      const measured = root.getBoundingClientRect().width
-      if (measured > 0) minWidth.value = Math.ceil(measured)
+      const measured = root.offsetWidth || Math.ceil(root.getBoundingClientRect().width)
+      if (measured > 0) minWidth.value = measured
     }
     loadingStartedAt = performance.now()
     displayLoading.value = true

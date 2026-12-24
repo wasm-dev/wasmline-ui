@@ -825,24 +825,57 @@ function bindComponentDemos() {
 
   // Button minWidth + minLoadingMs demo
   const loadBtn = document.getElementById('demo-btn-loading-trigger')
+  let loadBtnWidthAnim = null
+  const animateLoadBtnChange = (fromW, labelEl, iconSlotEl) => {
+    if (prefersReducedMotion() || motionState.uiStyle === 'none') return
+    if (typeof labelEl?.animate === 'function') {
+      labelEl.animate(
+        [
+          { opacity: 0.32, transform: 'translateY(3px)' },
+          { opacity: 1, transform: 'translateY(0px)' },
+        ],
+        { duration: 210, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' },
+      )
+    }
+    if (typeof iconSlotEl?.firstElementChild?.animate === 'function') {
+      iconSlotEl.firstElementChild.animate(
+        [
+          { opacity: 0, transform: 'scale(0.56) rotate(-26deg)' },
+          { opacity: 1, transform: 'scale(1) rotate(0deg)' },
+        ],
+        { duration: Math.max(120, motionState.iconDuration), easing: 'cubic-bezier(0.4, 0, 0.2, 1)' },
+      )
+    }
+    const toW = loadBtn.offsetWidth || Math.ceil(loadBtn.getBoundingClientRect().width)
+    if (fromW > 0 && Math.abs(toW - fromW) > 1 && Math.abs(toW - fromW) < 280 && typeof loadBtn.animate === 'function') {
+      try { loadBtnWidthAnim?.cancel() } catch {}
+      loadBtnWidthAnim = loadBtn.animate(
+        [{ width: `${fromW}px` }, { width: `${toW}px` }],
+        { duration: 240, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' },
+      )
+    }
+  }
   loadBtn?.addEventListener('click', () => {
     if (loadBtn.disabled) return
-    const width = Math.ceil(loadBtn.getBoundingClientRect().width)
+    const width = loadBtn.offsetWidth || Math.ceil(loadBtn.getBoundingClientRect().width)
     const iconSlot = loadBtn.querySelector('.wl-btn-icon-slot')
     const label = loadBtn.querySelector('.wl-btn-label')
-    const prevLabel = label.textContent
+    const prevLabelHtml = label.innerHTML
     loadBtn.style.minWidth = `${width}px`
     loadBtn.disabled = true
     loadBtn.classList.add('is-disabled', 'is-loading')
     iconSlot.innerHTML = '<span class="wl-btn-spinner-wrap"><span class="wl-spinner" style="width:16px;height:16px"></span></span>'
     label.textContent = t('处理中…', 'Processing…')
+    animateLoadBtnChange(width, label, iconSlot)
     const hold = prefersReducedMotion() ? 180 : 720
     window.setTimeout(() => {
+      const fromW = loadBtn.offsetWidth || Math.ceil(loadBtn.getBoundingClientRect().width)
       loadBtn.disabled = false
       loadBtn.classList.remove('is-disabled', 'is-loading')
       loadBtn.style.minWidth = ''
       iconSlot.innerHTML = iconSvg('build', 16)
-      label.textContent = prevLabel
+      label.innerHTML = prevLabelHtml
+      animateLoadBtnChange(fromW, label, iconSlot)
       toastCtrl.show(t('按钮加载态已平滑恢复（宽度未跳动）', 'Button loading state restored without width shift'))
     }, hold)
   })
@@ -921,12 +954,22 @@ function bindComponentDemos() {
       input.dispatchEvent(new Event('input', { bubbles: true }))
       input.focus()
     })
+    let copyTimer = 0
+    let isCopied = false
     copyBtn?.addEventListener('click', async () => {
       if (!input.value) return
       try { await navigator.clipboard?.writeText(input.value) } catch {}
-      swapIconEl(copyBtn, 'check', 15)
+      clearTimeout(copyTimer)
+      if (!isCopied) {
+        isCopied = true
+        swapIconEl(copyBtn, 'check', 15)
+      }
       toastCtrl.show(t('已复制到剪贴板', 'Copied to clipboard'))
-      window.setTimeout(() => { swapIconEl(copyBtn, 'copy', 15) }, 1400)
+      copyTimer = window.setTimeout(() => {
+        copyTimer = 0
+        isCopied = false
+        swapIconEl(copyBtn, 'copy', 15)
+      }, 1400)
     })
   })
 
@@ -1642,7 +1685,7 @@ function openConfirmDialog() {
   okBtn.addEventListener('click', () => {
     if (busy) return
     busy = true
-    const w = Math.ceil(okBtn.getBoundingClientRect().width)
+    const w = okBtn.offsetWidth || Math.ceil(okBtn.getBoundingClientRect().width)
     okBtn.style.minWidth = `${w}px`
     okBtn.disabled = true; cancelBtn.disabled = true; xBtn.disabled = true
     okBtn.innerHTML = `<span class="wl-spinner" style="width:15px;height:15px"></span><span class="wl-btn-label">${escapeHtml(t('处理中…', 'Working…'))}</span>`
