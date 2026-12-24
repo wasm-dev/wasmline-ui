@@ -201,8 +201,8 @@ function resetFontDefaults() {
 
 const updateIntervalOptions = computed(() => [
   { label: t('30 秒（高频测试）', '30 seconds (Fast testing)'), value: '30' },
-  { label: t('1 分钟（推荐默认 · 实时）', '1 minute (Default · Live)'), value: '60' },
-  { label: t('5 分钟（平衡）', '5 minutes (Balanced)'), value: '300' },
+  { label: t('1 分钟（高频）', '1 minute (Frequent)'), value: '60' },
+  { label: t('5 分钟（推荐默认）', '5 minutes (Default)'), value: '300' },
   { label: t('15 分钟', '15 minutes'), value: '900' },
   { label: t('30 分钟', '30 minutes'), value: '1800' },
   { label: t('1 小时', '1 hour'), value: '3600' },
@@ -418,7 +418,7 @@ onBeforeUnmount(() => {
         <div class="wl-section-head">
           <div class="wl-section-head-main">
             <h2 class="wl-section-title">{{ t('软件更新（在线自更新）', 'Software update (self-update)') }}</h2>
-            <span class="wl-section-sub">{{ t('默认开启实时检测（基于服务端 ETag 304 缓存，不消耗额外 GitHub API 配额）。支持查看下载进度、取消下载或转入后台更新。', 'Live check is ON by default (backed by server-side ETag 304 caching). Supports live download speed/progress, cancellation, and background downloading.') }}</span>
+            <span class="wl-section-sub">{{ t('默认开启自动检测（优先读取静态 latest.json 更新清单与服务端缓存，不走 GitHub REST API、无 60 次/小时限流）。支持查看下载进度、取消下载或转入后台更新。', 'Automatic checks are ON by default (reads static latest.json feeds with server-side caching instead of GitHub REST API, avoiding 60 req/hr limits). Supports live download speed/progress, cancellation, and background downloading.') }}</span>
           </div>
           <WlBadge v-if="update.info" :variant="update.info.updateAvailable ? 'primary' : 'success'" dot>
             {{ update.info.updateAvailable ? t(`可更新至 v${update.info.latestVersion}`, `Update to v${update.info.latestVersion}`) : t('已是最新', 'Up to date') }}
@@ -443,12 +443,12 @@ onBeforeUnmount(() => {
                 :aria-label="t('更新检测频率', 'Update check interval')"
                 @update:model-value="changeUpdateInterval"
               />
-              <span class="wl-field-hint">{{ t('服务端使用 GitHub If-None-Match (ETag 304) 条件缓存，默认 1 分钟既可近实时感知发版又不会触发 60 次/小时 API 限流。', 'Server uses GitHub If-None-Match (ETag 304) caching, so 1-minute checks stay fast without exhausting the 60 req/hr rate limit.') }}</span>
+              <span class="wl-field-hint">{{ t('服务端优先读取静态 latest.json 与短期缓存（默认 5 分钟），不消耗 GitHub REST API 限流配额。', 'Server reads static latest.json feeds with short-TTL caching (default 5 minutes), avoiding GitHub REST API rate limits.') }}</span>
             </div>
             <div class="wl-field">
               <label class="wl-field-label">{{ t('GitHub 下载镜像前缀（可选）', 'GitHub download mirror prefix (optional)') }}</label>
               <WlInput :model-value="update.mirror" :aria-label="t('GitHub 下载镜像前缀', 'GitHub download mirror prefix')" placeholder="https://ghfast.top/" clearable :disabled="update.checking || update.isDownloading || update.restarting" @update:model-value="update.setMirror(String($event))" />
-              <span class="wl-field-hint">{{ t('留空直连 GitHub；填写后会拼接在下载链接前，下载后仍按 Release 提供的 SHA-256 校验。', 'Leave blank for direct GitHub downloads; prepended to download URLs while still verifying SHA-256 checksums.') }}</span>
+              <span class="wl-field-hint">{{ t('留空直连 GitHub；填写后会同时加速 GitHub 更新检查与安装包下载，下载后仍按清单/Release 的 SHA-256 强校验。', 'Leave blank for direct GitHub access; prepended to GitHub check and download URLs while enforcing SHA-256 verification.') }}</span>
             </div>
           </div>
         </div>

@@ -197,7 +197,8 @@ export const api = {
   health: (signal?: AbortSignal) => getJson<HealthInfo>('/api/health', { signal }),
   changelog: (signal?: AbortSignal) => getJson<ChangelogHistoryResponse>('/api/changelog', { signal }),
   update: {
-    check: (mirror?: string, signal?: AbortSignal) => getJson<UpdateCheckResult>(query('/api/update/check', { mirror }), { signal }),
+    check: (mirror?: string, force?: boolean, signal?: AbortSignal) =>
+      getJson<UpdateCheckResult>(query('/api/update/check', { mirror, force: force ? 'true' : undefined }), { signal }),
     apply: (payload: { mirror?: string; force?: boolean; installToUser?: boolean }, signal?: AbortSignal) => postJson<ApplyUpdateResult>('/api/update/apply', payload, { signal }),
     start: (payload: { mirror?: string; force?: boolean; installToUser?: boolean }, signal?: AbortSignal) =>
       postJson<{ ok: boolean; task: UpdateTaskProgress }>('/api/update/start', payload, { signal }),

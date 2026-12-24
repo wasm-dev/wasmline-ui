@@ -8,7 +8,7 @@ import { readStored, STORAGE_KEYS, writeStored } from '../utils/storage'
 import { t } from '../i18n'
 
 export const UPDATE_CHECK_INTERVAL_OPTIONS = [30, 60, 300, 900, 1800, 3600] as const
-export const DEFAULT_UPDATE_CHECK_INTERVAL_SECONDS = 60
+export const DEFAULT_UPDATE_CHECK_INTERVAL_SECONDS = 300
 
 function loadIntervalSeconds(): number {
   const raw = Number(readStored(STORAGE_KEYS.updateCheckInterval, String(DEFAULT_UPDATE_CHECK_INTERVAL_SECONDS)))
@@ -20,7 +20,7 @@ export const useUpdateStore = defineStore('update', () => {
   const autoCheckEnabled = ref(readStored(STORAGE_KEYS.autoCheckUpdates, '1') !== '0')
   const checkIntervalSeconds = ref(loadIntervalSeconds())
   const mirror = ref(readStored(STORAGE_KEYS.updateMirror, ''))
-  const appVersion = ref(typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '1.1.4')
+  const appVersion = ref(typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '1.1.5')
   const info = ref<UpdateCheckResult | null>(null)
   const task = ref<UpdateTaskProgress | null>(null)
   const history = ref<ChangelogEntry[]>([])
@@ -173,7 +173,7 @@ export const useUpdateStore = defineStore('update', () => {
     writeStored(STORAGE_KEYS.updateMirror, trimmedMirror || null)
 
     try {
-      const result = await api.update.check(trimmedMirror || undefined)
+      const result = await api.update.check(trimmedMirror || undefined, !silent)
       info.value = result
       lastCheckedAt.value = Date.now()
       if (result.currentVersion) appVersion.value = result.currentVersion

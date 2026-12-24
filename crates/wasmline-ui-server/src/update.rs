@@ -1,7 +1,9 @@
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::process::Command as ProcessCommand;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, OnceLock};
+use std::time::{Duration, Instant};
 
 use anyhow::{anyhow, bail, Context, Result};
 use futures_util::StreamExt;
@@ -13,6 +15,8 @@ use crate::state::UpdateTaskProgress;
 
 pub const DEFAULT_UPDATE_REPO: &str = "wasm-dev/wasmline-ui";
 pub const CURRENT_VERSION: &str = env!("CARGO_PKG_VERSION");
+const CHECK_CACHE_TTL: Duration = Duration::from_secs(60);
+const MAX_TAG_META_CACHE_ENTRIES: usize = 32;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -28,6 +32,8 @@ pub struct UpdateCheckResult {
     pub asset_name: String,
     pub download_url: String,
     pub checksum_url: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub expected_sha256: Option<String>,
     pub asset_size: Option<u64>,
     pub install_path: String,
     pub can_self_replace: bool,
@@ -51,6 +57,30 @@ pub struct ApplyUpdateResult {
 }
 
 #[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct ReleaseFeedPayload {
+    schema_version: u32,
+    #[serde(default)]
+    repository: Option<String>,
+    tag: String,
+    #[serde(default)]
+    published_at: Option<String>,
+    #[serde(default)]
+    release_notes: String,
+    #[serde(default)]
+    assets: HashMap<String, ReleaseFeedAsset>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct ReleaseFeedAsset {
+    asset_name: String,
+    #[serde(default)]
+    size: Option<u64>,
+    sha256: String,
+}
+
+#[derive(Debug, Clone, Deserialize)]
 struct GitHubReleasePayload {
     tag_name: String,
     html_url: String,
@@ -70,17 +100,60 @@ struct GitHubAssetPayload {
     size: Option<u64>,
 }
 
-#[derive(Debug, Clone)]
-struct CachedReleaseEntry {
-    repo: String,
-    etag: String,
-    release: GitHubReleasePayload,
+#[derive(Debug, Clone, Deserialize)]
+struct GitHubWebLatestPayload {
+    #[serde(default)]
+    tag_name: Option<String>,
 }
 
-static RELEASE_ETAG_CACHE: OnceLock<Mutex<Option<CachedReleaseEntry>>> = OnceLock::new();
+#[derive(Debug, Clone)]
+struct ResolvedRelease {
+    tag_name: String,
+    published_at: Option<String>,
+    release_url: String,
+    release_notes: String,
+    asset_name: String,
+    raw_download_url: String,
+    raw_checksum_url: Option<String>,
+    expected_sha256: Option<String>,
+    asset_size: Option<u64>,
+}
 
-fn release_cache() -> &'static Mutex<Option<CachedReleaseEntry>> {
-    RELEASE_ETAG_CACHE.get_or_init(|| Mutex::new(None))
+#[derive(Debug, Clone)]
+struct CachedCheckEntry {
+    cache_key: String,
+    fetched_at: Instant,
+    etag: Option<String>,
+    etag_url: Option<String>,
+    release: ResolvedRelease,
+}
+
+#[derive(Debug, Clone)]
+struct CachedTagMeta {
+    asset_size: Option<u64>,
+    release_notes: String,
+}
+
+enum FeedFetchOutcome {
+    NotModified,
+    NotFound,
+    Resolved {
+        release: ResolvedRelease,
+        etag: Option<String>,
+        url: String,
+    },
+}
+
+static RELEASE_CHECK_CACHE: OnceLock<Mutex<Option<CachedCheckEntry>>> = OnceLock::new();
+static TAG_META_CACHE: OnceLock<Mutex<HashMap<(String, String, String), CachedTagMeta>>> =
+    OnceLock::new();
+
+fn check_cache() -> &'static Mutex<Option<CachedCheckEntry>> {
+    RELEASE_CHECK_CACHE.get_or_init(|| Mutex::new(None))
+}
+
+fn tag_meta_cache() -> &'static Mutex<HashMap<(String, String, String), CachedTagMeta>> {
+    TAG_META_CACHE.get_or_init(|| Mutex::new(HashMap::new()))
 }
 
 pub fn current_target() -> Result<(&'static str, &'static str)> {
@@ -119,6 +192,133 @@ pub fn update_repo() -> String {
         .map(|value| value.trim().trim_matches('/').to_string())
         .filter(|value| value.contains('/'))
         .unwrap_or_else(|| DEFAULT_UPDATE_REPO.to_string())
+}
+
+pub fn update_feed_url() -> Option<String> {
+    std::env::var("WASMLINE_UI_UPDATE_FEED_URL")
+        .ok()
+        .map(|value| value.trim().to_string())
+        .filter(|value| !value.is_empty())
+}
+
+fn validate_feed_url(raw: &str) -> Result<String> {
+    let trimmed = raw.trim();
+    if !trimmed.starts_with("http://") && !trimmed.starts_with("https://") {
+        bail!("update feed URL must start with http:// or https://");
+    }
+    Ok(trimmed.to_string())
+}
+
+fn is_valid_release_tag(tag: &str) -> bool {
+    let trimmed = tag.trim();
+    !trimmed.is_empty()
+        && trimmed.len() <= 128
+        && !trimmed.contains("..")
+        && trimmed.bytes().all(|b| {
+            b.is_ascii_alphanumeric() || matches!(b, b'.' | b'-' | b'_' | b'+')
+        })
+}
+
+fn is_valid_sha256_hex(raw: &str) -> bool {
+    raw.len() == 64 && raw.bytes().all(|b| b.is_ascii_hexdigit())
+}
+
+fn strip_leading_markdown_title(markdown: &str) -> String {
+    let mut lines = markdown.lines().peekable();
+    if let Some(first) = lines.peek() {
+        if first.trim_start().starts_with("# ") {
+            lines.next();
+        }
+    }
+    lines.collect::<Vec<_>>().join("\n").trim().to_string()
+}
+
+fn extract_tag_from_release_url(url: &reqwest::Url) -> Option<String> {
+    let segments: Vec<&str> = url.path_segments()?.filter(|seg| !seg.is_empty()).collect();
+    let tag_pos = segments.iter().rposition(|seg| *seg == "tag")?;
+    let tag = segments.get(tag_pos + 1)?.trim();
+    if is_valid_release_tag(tag) {
+        Some(tag.to_string())
+    } else {
+        None
+    }
+}
+
+fn extract_tag_from_web_json(body: &str) -> Option<String> {
+    let payload: GitHubWebLatestPayload = serde_json::from_str(body).ok()?;
+    let tag = payload.tag_name?.trim().to_string();
+    if is_valid_release_tag(&tag) {
+        Some(tag)
+    } else {
+        None
+    }
+}
+
+fn parse_feed_payload(
+    payload: ReleaseFeedPayload,
+    expected_repo: &str,
+    target: &str,
+    ext: &str,
+) -> Result<ResolvedRelease> {
+    if payload.schema_version != 1 {
+        bail!(
+            "unsupported update feed schemaVersion {}",
+            payload.schema_version
+        );
+    }
+    let tag = payload.tag.trim().to_string();
+    if !is_valid_release_tag(&tag) {
+        bail!("update feed contains invalid release tag '{}'", payload.tag);
+    }
+    if let Some(feed_repo) = payload
+        .repository
+        .as_deref()
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+    {
+        if !feed_repo.eq_ignore_ascii_case(expected_repo) {
+            bail!(
+                "update feed repository '{}' does not match expected '{}'",
+                feed_repo,
+                expected_repo
+            );
+        }
+    }
+    let expected_asset = format!("wasmline-ui-{tag}-{target}.{ext}");
+    let asset = payload.assets.get(target).ok_or_else(|| {
+        anyhow!(
+            "update feed for {tag} does not contain target '{target}'"
+        )
+    })?;
+    if asset.asset_name.trim() != expected_asset {
+        bail!(
+            "update feed asset '{}' does not match expected '{}'",
+            asset.asset_name,
+            expected_asset
+        );
+    }
+    let sha256 = asset.sha256.trim().to_ascii_lowercase();
+    if !is_valid_sha256_hex(&sha256) {
+        bail!(
+            "update feed contains invalid SHA-256 digest for '{}'",
+            expected_asset
+        );
+    }
+
+    let raw_download_url =
+        format!("https://github.com/{expected_repo}/releases/download/{tag}/{expected_asset}");
+    let raw_checksum_url = Some(format!("{raw_download_url}.sha256"));
+    Ok(ResolvedRelease {
+        tag_name: tag.clone(),
+        published_at: payload.published_at.filter(|value| !value.trim().is_empty()),
+        release_url: format!("https://github.com/{expected_repo}/releases/tag/{tag}"),
+        release_notes: payload.release_notes.trim().to_string(),
+        asset_name: expected_asset,
+        raw_download_url,
+        raw_checksum_url,
+        expected_sha256: Some(sha256),
+        asset_size: asset.size,
+    })
 }
 
 pub fn parse_semver(raw: &str) -> Option<(u64, u64, u64, Option<String>)> {
@@ -251,86 +451,236 @@ pub fn build_http_client(proxy: Option<&str>) -> Result<reqwest::Client> {
     builder.build().context("failed to initialize HTTP client")
 }
 
-pub async fn check_latest(
+async fn fetch_feed_json(
     http: &reqwest::Client,
-    github_token: Option<&str>,
+    url: &str,
+    expected_repo: &str,
+    target: &str,
+    ext: &str,
+    cached_etag: Option<&str>,
+) -> Result<FeedFetchOutcome> {
+    let mut request = http.get(url).header(reqwest::header::ACCEPT, "application/json");
+    if let Some(etag) = cached_etag {
+        request = request.header(reqwest::header::IF_NONE_MATCH, etag);
+    }
+    let response = request
+        .send()
+        .await
+        .with_context(|| format!("failed to fetch update feed ({url})"))?;
+    let status = response.status();
+    if status == reqwest::StatusCode::NOT_MODIFIED {
+        return Ok(FeedFetchOutcome::NotModified);
+    }
+    if status == reqwest::StatusCode::NOT_FOUND {
+        return Ok(FeedFetchOutcome::NotFound);
+    }
+    if !status.is_success() {
+        bail!("update feed ({url}) returned HTTP {status}");
+    }
+    let etag = response
+        .headers()
+        .get(reqwest::header::ETAG)
+        .and_then(|value| value.to_str().ok())
+        .map(ToString::to_string);
+    let payload: ReleaseFeedPayload = response
+        .json()
+        .await
+        .with_context(|| format!("failed to decode update feed JSON ({url})"))?;
+    let release = parse_feed_payload(payload, expected_repo, target, ext)?;
+    Ok(FeedFetchOutcome::Resolved {
+        release,
+        etag,
+        url: url.to_string(),
+    })
+}
+
+async fn fetch_via_github_web_fallback(
+    http: &reqwest::Client,
+    repo: &str,
+    target: &str,
+    ext: &str,
     mirror: Option<&str>,
-) -> Result<UpdateCheckResult> {
-    let (target, ext) = current_target()?;
-    let repo = update_repo();
-    let api_url = format!("https://api.github.com/repos/{repo}/releases/latest");
-    let cached = release_cache()
+) -> Result<ResolvedRelease> {
+    let latest_url = apply_mirror(&format!("https://github.com/{repo}/releases/latest"), mirror)?;
+    let response = http
+        .get(&latest_url)
+        .header(reqwest::header::ACCEPT, "application/json")
+        .send()
+        .await
+        .with_context(|| format!("failed to resolve latest GitHub release ({latest_url})"))?;
+    let status = response.status();
+    if !status.is_success() {
+        bail!("GitHub releases page ({latest_url}) returned HTTP {status}");
+    }
+    let final_url = response.url().clone();
+    let body = response.text().await.unwrap_or_default();
+    let tag = extract_tag_from_web_json(&body)
+        .or_else(|| extract_tag_from_release_url(&final_url))
+        .ok_or_else(|| {
+            anyhow!("could not determine latest release tag from GitHub releases page ({final_url})")
+        })?;
+
+    let expected_asset = format!("wasmline-ui-{tag}-{target}.{ext}");
+    let raw_download_url =
+        format!("https://github.com/{repo}/releases/download/{tag}/{expected_asset}");
+    let raw_checksum_url = Some(format!("{raw_download_url}.sha256"));
+
+    let tag_key = (repo.to_string(), tag.clone(), target.to_string());
+    let cached_meta = tag_meta_cache()
         .lock()
         .ok()
-        .and_then(|guard| guard.clone())
-        .filter(|entry| entry.repo == repo);
+        .and_then(|guard| guard.get(&tag_key).cloned());
 
+    let (asset_size, release_notes) = if let Some(meta) = cached_meta {
+        (meta.asset_size, meta.release_notes)
+    } else {
+        let probe_url = apply_mirror(&raw_download_url, mirror)?;
+        let asset_size = match http.head(&probe_url).send().await {
+            Ok(head) if head.status() == reqwest::StatusCode::NOT_FOUND => {
+                bail!("release {tag} does not contain asset '{expected_asset}'");
+            }
+            Ok(head) if head.status().is_success() => head
+                .headers()
+                .get(reqwest::header::CONTENT_LENGTH)
+                .and_then(|value| value.to_str().ok())
+                .and_then(|value| value.parse::<u64>().ok()),
+            Ok(_) | Err(_) => None,
+        };
+
+        let release_notes = if let Some((major, minor, _, _)) = parse_semver(&tag) {
+            let version = tag.trim_start_matches(['v', 'V']);
+            let raw_notes_url = format!(
+                "https://raw.githubusercontent.com/{repo}/{tag}/changelog/{major}/{minor}/{version}.md"
+            );
+            match apply_mirror(&raw_notes_url, mirror) {
+                Ok(notes_url) => match http.get(&notes_url).send().await {
+                    Ok(resp) if resp.status().is_success() => resp
+                        .text()
+                        .await
+                        .map(|text| strip_leading_markdown_title(&text))
+                        .unwrap_or_default(),
+                    _ => String::new(),
+                },
+                Err(_) => String::new(),
+            }
+        } else {
+            String::new()
+        };
+
+        if let Ok(mut guard) = tag_meta_cache().lock() {
+            if guard.len() >= MAX_TAG_META_CACHE_ENTRIES {
+                guard.clear();
+            }
+            guard.insert(
+                tag_key,
+                CachedTagMeta {
+                    asset_size,
+                    release_notes: release_notes.clone(),
+                },
+            );
+        }
+        (asset_size, release_notes)
+    };
+
+    Ok(ResolvedRelease {
+        tag_name: tag.clone(),
+        published_at: None,
+        release_url: format!("https://github.com/{repo}/releases/tag/{tag}"),
+        release_notes,
+        asset_name: expected_asset,
+        raw_download_url,
+        raw_checksum_url,
+        expected_sha256: None,
+        asset_size,
+    })
+}
+
+async fn fetch_via_github_api_with_token(
+    http: &reqwest::Client,
+    repo: &str,
+    target: &str,
+    ext: &str,
+    token: &str,
+    cached_etag: Option<&str>,
+) -> Result<FeedFetchOutcome> {
+    let api_url = format!("https://api.github.com/repos/{repo}/releases/latest");
     let mut request = http
         .get(&api_url)
-        .header(reqwest::header::ACCEPT, "application/vnd.github+json");
-    if let Some(entry) = &cached {
-        request = request.header(reqwest::header::IF_NONE_MATCH, &entry.etag);
-    }
-    if let Some(token) = github_token.map(str::trim).filter(|value| !value.is_empty()) {
-        request = request.bearer_auth(token);
+        .header(reqwest::header::ACCEPT, "application/vnd.github+json")
+        .bearer_auth(token);
+    if let Some(etag) = cached_etag {
+        request = request.header(reqwest::header::IF_NONE_MATCH, etag);
     }
     let response = request
         .send()
         .await
         .with_context(|| format!("failed to query GitHub Releases ({api_url})"))?;
     let status = response.status();
-    let release = if status == reqwest::StatusCode::NOT_MODIFIED {
-        cached
-            .map(|entry| entry.release)
-            .ok_or_else(|| anyhow!("GitHub Releases API returned 304 without cached release"))?
-    } else if status.is_success() {
-        let etag = response
-            .headers()
-            .get(reqwest::header::ETAG)
-            .and_then(|value| value.to_str().ok())
-            .map(ToString::to_string);
-        let payload: GitHubReleasePayload = response
-            .json()
-            .await
-            .context("failed to decode GitHub release metadata")?;
-        if let Some(etag) = etag {
-            if let Ok(mut guard) = release_cache().lock() {
-                *guard = Some(CachedReleaseEntry {
-                    repo: repo.clone(),
-                    etag,
-                    release: payload.clone(),
-                });
-            }
-        }
-        payload
-    } else {
+    if status == reqwest::StatusCode::NOT_MODIFIED {
+        return Ok(FeedFetchOutcome::NotModified);
+    }
+    if !status.is_success() {
         let body = response.text().await.unwrap_or_default();
         bail!("GitHub Releases API returned {status}: {}", body.trim());
-    };
+    }
+    let etag = response
+        .headers()
+        .get(reqwest::header::ETAG)
+        .and_then(|value| value.to_str().ok())
+        .map(ToString::to_string);
+    let payload: GitHubReleasePayload = response
+        .json()
+        .await
+        .context("failed to decode GitHub release metadata")?;
 
-    let latest_version = release.tag_name.trim().trim_start_matches(['v', 'V']).to_string();
-    let expected_asset = format!("wasmline-ui-{}-{target}.{ext}", release.tag_name.trim());
+    let expected_asset = format!("wasmline-ui-{}-{target}.{ext}", payload.tag_name.trim());
     let expected_checksum = format!("{expected_asset}.sha256");
-
-    let asset = release
+    let asset = payload
         .assets
         .iter()
         .find(|item| item.name == expected_asset)
         .ok_or_else(|| {
             anyhow!(
                 "release {} does not contain asset '{}'",
-                release.tag_name,
+                payload.tag_name,
                 expected_asset
             )
         })?;
-    let checksum_asset = release
+    let checksum_asset = payload
         .assets
         .iter()
         .find(|item| item.name == expected_checksum || item.name == "SHA256SUMS");
 
-    let download_url = apply_mirror(&asset.browser_download_url, mirror)?;
-    let checksum_url = match checksum_asset {
-        Some(item) => Some(apply_mirror(&item.browser_download_url, mirror)?),
+    Ok(FeedFetchOutcome::Resolved {
+        release: ResolvedRelease {
+            tag_name: payload.tag_name,
+            published_at: payload.published_at,
+            release_url: payload.html_url,
+            release_notes: payload.body.unwrap_or_default(),
+            asset_name: asset.name.clone(),
+            raw_download_url: asset.browser_download_url.clone(),
+            raw_checksum_url: checksum_asset.map(|item| item.browser_download_url.clone()),
+            expected_sha256: None,
+            asset_size: asset.size,
+        },
+        etag,
+        url: api_url,
+    })
+}
+
+fn build_check_result(
+    release: ResolvedRelease,
+    target: &str,
+    mirror: Option<&str>,
+) -> Result<UpdateCheckResult> {
+    let latest_version = release
+        .tag_name
+        .trim()
+        .trim_start_matches(['v', 'V'])
+        .to_string();
+    let download_url = apply_mirror(&release.raw_download_url, mirror)?;
+    let checksum_url = match release.raw_checksum_url {
+        Some(url) => Some(apply_mirror(&url, mirror)?),
         None => None,
     };
 
@@ -355,19 +705,190 @@ pub async fn check_latest(
         latest_version,
         tag_name: release.tag_name,
         published_at: release.published_at,
-        release_url: release.html_url,
-        release_notes: release.body.unwrap_or_default(),
+        release_url: release.release_url,
+        release_notes: release.release_notes,
         target: target.to_string(),
-        asset_name: asset.name.clone(),
+        asset_name: release.asset_name,
         download_url,
         checksum_url,
-        asset_size: asset.size,
+        expected_sha256: release.expected_sha256,
+        asset_size: release.asset_size,
         install_path: install_path.to_string_lossy().to_string(),
         can_self_replace,
         managed_by_package_manager,
         package_manager_command,
         suggested_user_path,
     })
+}
+
+pub async fn check_latest(
+    http: &reqwest::Client,
+    github_token: Option<&str>,
+    mirror: Option<&str>,
+    feed_url_override: Option<&str>,
+    force_refresh: bool,
+) -> Result<UpdateCheckResult> {
+    let (target, ext) = current_target()?;
+    let repo = update_repo();
+    let custom_feed = match feed_url_override
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+        .map(ToString::to_string)
+        .or_else(update_feed_url)
+    {
+        Some(raw) => Some(validate_feed_url(&raw)?),
+        None => None,
+    };
+
+    // Validate mirror early even when serving from cache.
+    let _ = apply_mirror("https://github.com/probe", mirror)?;
+
+    let cache_key = format!(
+        "{repo}|{}|{target}",
+        custom_feed.as_deref().unwrap_or("")
+    );
+    let cached = check_cache()
+        .lock()
+        .ok()
+        .and_then(|guard| guard.clone())
+        .filter(|entry| entry.cache_key == cache_key);
+
+    if !force_refresh {
+        if let Some(entry) = &cached {
+            if entry.fetched_at.elapsed() < CHECK_CACHE_TTL {
+                return build_check_result(entry.release.clone(), target, mirror);
+            }
+        }
+    }
+
+    let cached_etag_for = |url: &str| -> Option<&str> {
+        cached
+            .as_ref()
+            .filter(|entry| entry.etag_url.as_deref() == Some(url))
+            .and_then(|entry| entry.etag.as_deref())
+    };
+
+    let mut errors: Vec<String> = Vec::new();
+    let mut resolved: Option<(ResolvedRelease, Option<String>, Option<String>)> = None;
+
+    // 1. Optional custom static feed (e.g. Cloudflare Pages latest.json), bypassing GitHub mirror prefix.
+    if let Some(feed_url) = &custom_feed {
+        match fetch_feed_json(http, feed_url, &repo, target, ext, cached_etag_for(feed_url)).await {
+            Ok(FeedFetchOutcome::NotModified) => {
+                if let Some(entry) = &cached {
+                    resolved = Some((entry.release.clone(), entry.etag.clone(), entry.etag_url.clone()));
+                }
+            }
+            Ok(FeedFetchOutcome::Resolved { release, etag, url }) => {
+                resolved = Some((release, etag, Some(url)));
+            }
+            Ok(FeedFetchOutcome::NotFound) => {
+                let msg = format!("custom update feed ({feed_url}) returned HTTP 404");
+                tracing::warn!("{msg}; falling back to GitHub release feed");
+                errors.push(msg);
+            }
+            Err(err) => {
+                tracing::warn!(error = %format!("{err:#}"), "custom update feed check failed; falling back to GitHub release feed");
+                errors.push(format!("{err:#}"));
+            }
+        }
+    }
+
+    // 2. Default zero-config GitHub Release static latest.json (no api.github.com, supports mirror).
+    if resolved.is_none() {
+        let github_feed_url = apply_mirror(
+            &format!("https://github.com/{repo}/releases/latest/download/latest.json"),
+            mirror,
+        )?;
+        match fetch_feed_json(
+            http,
+            &github_feed_url,
+            &repo,
+            target,
+            ext,
+            cached_etag_for(&github_feed_url),
+        )
+        .await
+        {
+            Ok(FeedFetchOutcome::NotModified) => {
+                if let Some(entry) = &cached {
+                    resolved = Some((entry.release.clone(), entry.etag.clone(), entry.etag_url.clone()));
+                }
+            }
+            Ok(FeedFetchOutcome::Resolved { release, etag, url }) => {
+                resolved = Some((release, etag, Some(url)));
+            }
+            Ok(FeedFetchOutcome::NotFound) => {
+                errors.push(format!("release latest.json not found ({github_feed_url})"));
+            }
+            Err(err) => {
+                errors.push(format!("{err:#}"));
+            }
+        }
+    }
+
+    // 3. Non-API GitHub web fallback (releases/latest + HEAD size + raw changelog).
+    if resolved.is_none() {
+        match fetch_via_github_web_fallback(http, &repo, target, ext, mirror).await {
+            Ok(release) => {
+                resolved = Some((release, None, None));
+            }
+            Err(err) => {
+                errors.push(format!("{err:#}"));
+            }
+        }
+    }
+
+    // 4. Last-resort fallback: GitHub REST API ONLY when a github_token is explicitly provided (e.g. private repo).
+    if resolved.is_none() {
+        if let Some(token) = github_token.map(str::trim).filter(|value| !value.is_empty()) {
+            let api_url = format!("https://api.github.com/repos/{repo}/releases/latest");
+            match fetch_via_github_api_with_token(
+                http,
+                &repo,
+                target,
+                ext,
+                token,
+                cached_etag_for(&api_url),
+            )
+            .await
+            {
+                Ok(FeedFetchOutcome::NotModified) => {
+                    if let Some(entry) = &cached {
+                        resolved = Some((entry.release.clone(), entry.etag.clone(), entry.etag_url.clone()));
+                    }
+                }
+                Ok(FeedFetchOutcome::Resolved { release, etag, url }) => {
+                    resolved = Some((release, etag, Some(url)));
+                }
+                Ok(FeedFetchOutcome::NotFound) => {
+                    errors.push(format!("GitHub Releases API returned 404 ({api_url})"));
+                }
+                Err(err) => {
+                    errors.push(format!("{err:#}"));
+                }
+            }
+        }
+    }
+
+    let (release, etag, etag_url) = resolved.ok_or_else(|| {
+        anyhow!(
+            "failed to check latest release for {repo}: {}",
+            errors.join("; ")
+        )
+    })?;
+
+    if let Ok(mut guard) = check_cache().lock() {
+        *guard = Some(CachedCheckEntry {
+            cache_key,
+            fetched_at: Instant::now(),
+            etag,
+            etag_url,
+            release: release.clone(),
+        });
+    }
+
+    build_check_result(release, target, mirror)
 }
 
 fn detect_package_manager_upgrade_command(install_path: &Path) -> Option<String> {
@@ -490,10 +1011,11 @@ pub async fn download_and_install(
     target_path_override: Option<PathBuf>,
     install_to_user: bool,
 ) -> Result<ApplyUpdateResult> {
-    download_and_install_with_progress(
+    download_and_install_internal(
         http,
         github_token,
         mirror,
+        None,
         force,
         target_path_override,
         install_to_user,
@@ -514,7 +1036,33 @@ pub async fn download_and_install_with_progress(
     progress_slot: Option<Arc<tokio::sync::Mutex<UpdateTaskProgress>>>,
     cancel_flag: Option<Arc<AtomicBool>>,
 ) -> Result<ApplyUpdateResult> {
-    let info = check_latest(http, github_token, mirror).await?;
+    download_and_install_internal(
+        http,
+        github_token,
+        mirror,
+        None,
+        force,
+        target_path_override,
+        install_to_user,
+        progress_slot,
+        cancel_flag,
+    )
+    .await
+}
+
+#[allow(clippy::too_many_arguments)]
+async fn download_and_install_internal(
+    http: &reqwest::Client,
+    github_token: Option<&str>,
+    mirror: Option<&str>,
+    feed_url_override: Option<&str>,
+    force: bool,
+    target_path_override: Option<PathBuf>,
+    install_to_user: bool,
+    progress_slot: Option<Arc<tokio::sync::Mutex<UpdateTaskProgress>>>,
+    cancel_flag: Option<Arc<AtomicBool>>,
+) -> Result<ApplyUpdateResult> {
+    let info = check_latest(http, github_token, mirror, feed_url_override, false).await?;
     let target_path = if let Some(explicit) = target_path_override {
         explicit
     } else if install_to_user {
@@ -673,7 +1221,17 @@ pub async fn download_and_install_with_progress(
 
     let actual_sha256 = hex::encode(hasher.finalize());
     let mut checksum_verified = false;
-    if let Some(checksum_url) = &info.checksum_url {
+    if let Some(expected) = &info.expected_sha256 {
+        let expected_lower = expected.trim().to_ascii_lowercase();
+        if actual_sha256 != expected_lower {
+            let _ = std::fs::remove_file(&temp_archive);
+            bail!(
+                "SHA-256 mismatch for {}: expected {expected_lower}, got {actual_sha256}",
+                info.asset_name
+            );
+        }
+        checksum_verified = true;
+    } else if let Some(checksum_url) = &info.checksum_url {
         let checksum_resp = http
             .get(checksum_url)
             .send()
@@ -752,9 +1310,10 @@ pub async fn run_cli_update(args: UpdateArgs) -> Result<()> {
     let http = build_http_client(args.proxy.as_deref())?;
     let token = args.github_token.as_deref();
     let mirror = args.mirror.as_deref();
+    let feed_url = args.feed_url.as_deref();
 
     if matches!(args.action, Some(UpdateAction::Check)) {
-        let info = check_latest(&http, token, mirror).await?;
+        let info = check_latest(&http, token, mirror, feed_url, true).await?;
         if args.json {
             println!("{}", serde_json::to_string_pretty(&info)?);
         } else if info.update_available {
@@ -781,13 +1340,16 @@ pub async fn run_cli_update(args: UpdateArgs) -> Result<()> {
         return Ok(());
     }
 
-    let mut result = download_and_install(
+    let mut result = download_and_install_internal(
         &http,
         token,
         mirror,
+        feed_url,
         args.force,
         args.to.clone(),
         args.user,
+        None,
+        None,
     )
     .await?;
 
@@ -1043,5 +1605,177 @@ mod tests {
         std::fs::File::open(&target).unwrap().read_to_end(&mut updated).unwrap();
         assert!(updated.starts_with(b"#!/bin/sh"));
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn parses_and_validates_static_release_feed_payload() {
+        let digest = "a".repeat(64);
+        let target = "x86_64-unknown-linux-gnu";
+        let ext = "tar.gz";
+        let raw = serde_json::json!({
+            "schemaVersion": 1,
+            "repository": "wasm-dev/wasmline-ui",
+            "tag": "v1.1.5",
+            "version": "1.1.5",
+            "publishedAt": "2026-12-24T00:00:00Z",
+            "releaseNotes": "### Notes\n- Static feed",
+            "assets": {
+                "x86_64-unknown-linux-gnu": {
+                    "assetName": "wasmline-ui-v1.1.5-x86_64-unknown-linux-gnu.tar.gz",
+                    "size": 123456,
+                    "sha256": digest
+                }
+            }
+        });
+        let payload: ReleaseFeedPayload = serde_json::from_value(raw.clone()).unwrap();
+        let resolved = parse_feed_payload(payload, "wasm-dev/wasmline-ui", target, ext).unwrap();
+        assert_eq!(resolved.tag_name, "v1.1.5");
+        assert_eq!(resolved.asset_size, Some(123456));
+        assert_eq!(resolved.expected_sha256.as_deref(), Some(digest.as_str()));
+        assert_eq!(
+            resolved.raw_download_url,
+            "https://github.com/wasm-dev/wasmline-ui/releases/download/v1.1.5/wasmline-ui-v1.1.5-x86_64-unknown-linux-gnu.tar.gz"
+        );
+
+        // Wrong repository is rejected
+        let wrong_repo: ReleaseFeedPayload = serde_json::from_value(raw.clone()).unwrap();
+        assert!(parse_feed_payload(wrong_repo, "other/repo", target, ext).is_err());
+
+        // Unsupported schemaVersion is rejected
+        let mut bad_schema = raw.clone();
+        bad_schema["schemaVersion"] = serde_json::json!(2);
+        let parsed_bad_schema: ReleaseFeedPayload = serde_json::from_value(bad_schema).unwrap();
+        assert!(parse_feed_payload(parsed_bad_schema, "wasm-dev/wasmline-ui", target, ext).is_err());
+
+        // Invalid SHA-256 is rejected
+        let mut bad_sha = raw.clone();
+        bad_sha["assets"][target]["sha256"] = serde_json::json!("not-hex");
+        let parsed_bad_sha: ReleaseFeedPayload = serde_json::from_value(bad_sha).unwrap();
+        assert!(parse_feed_payload(parsed_bad_sha, "wasm-dev/wasmline-ui", target, ext).is_err());
+
+        // Mismatched asset name is rejected
+        let mut bad_name = raw;
+        bad_name["assets"][target]["assetName"] = serde_json::json!("../evil.tar.gz");
+        let parsed_bad_name: ReleaseFeedPayload = serde_json::from_value(bad_name).unwrap();
+        assert!(parse_feed_payload(parsed_bad_name, "wasm-dev/wasmline-ui", target, ext).is_err());
+    }
+
+    #[test]
+    fn extracts_release_tag_from_web_json_or_redirect_url_and_strips_title() {
+        let json = r#"{"id":1,"tag_name":"v1.1.5","update_url":"/wasm-dev/wasmline-ui/releases/tag/v1.1.5"}"#;
+        assert_eq!(extract_tag_from_web_json(json).as_deref(), Some("v1.1.5"));
+        assert_eq!(extract_tag_from_web_json("<html></html>"), None);
+
+        let url = reqwest::Url::parse("https://github.com/wasm-dev/wasmline-ui/releases/tag/v1.1.5").unwrap();
+        assert_eq!(extract_tag_from_release_url(&url).as_deref(), Some("v1.1.5"));
+
+        let bad_url = reqwest::Url::parse("https://github.com/wasm-dev/wasmline-ui/releases").unwrap();
+        assert_eq!(extract_tag_from_release_url(&bad_url), None);
+
+        let md = "# v1.1.5\n\n### Changes\n- One\n";
+        assert_eq!(strip_leading_markdown_title(md), "### Changes\n- One");
+    }
+
+    #[tokio::test]
+    async fn checks_static_feed_with_ttl_cache_etag_304_and_mirror_rewrite() {
+        use axum::extract::State;
+        use axum::http::{header, HeaderMap, StatusCode};
+        use axum::response::IntoResponse;
+        use axum::routing::get;
+        use axum::Router;
+        use std::sync::atomic::AtomicUsize;
+
+        let (target, ext) = current_target().unwrap();
+        let asset_name = format!("wasmline-ui-v9.9.9-{target}.{ext}");
+        let digest = "b".repeat(64);
+        let hits = Arc::new(AtomicUsize::new(0));
+        let feed_body = serde_json::json!({
+            "schemaVersion": 1,
+            "repository": DEFAULT_UPDATE_REPO,
+            "tag": "v9.9.9",
+            "version": "9.9.9",
+            "publishedAt": "2026-12-24T01:00:00Z",
+            "releaseNotes": "<!-- lang:en -->\n### Static feed test",
+            "assets": {
+                target: {
+                    "assetName": asset_name,
+                    "size": 4096,
+                    "sha256": digest
+                }
+            }
+        })
+        .to_string();
+
+        #[derive(Clone)]
+        struct MockState {
+            hits: Arc<AtomicUsize>,
+            body: String,
+        }
+
+        async fn serve_feed(State(state): State<MockState>, headers: HeaderMap) -> impl IntoResponse {
+            state.hits.fetch_add(1, Ordering::SeqCst);
+            if headers
+                .get(header::IF_NONE_MATCH)
+                .and_then(|v| v.to_str().ok())
+                == Some("\"v9.9.9-etag\"")
+            {
+                return (StatusCode::NOT_MODIFIED, HeaderMap::new(), String::new());
+            }
+            let mut resp_headers = HeaderMap::new();
+            resp_headers.insert(header::ETAG, "\"v9.9.9-etag\"".parse().unwrap());
+            resp_headers.insert(header::CONTENT_TYPE, "application/json".parse().unwrap());
+            (StatusCode::OK, resp_headers, state.body.clone())
+        }
+
+        let app = Router::new()
+            .route("/latest.json", get(serve_feed))
+            .with_state(MockState {
+                hits: hits.clone(),
+                body: feed_body,
+            });
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        let server = tokio::spawn(async move {
+            let _ = axum::serve(listener, app).await;
+        });
+
+        let feed_url = format!("http://{addr}/latest.json");
+        let http = build_http_client(None).unwrap();
+
+        // First call fetches from custom feed (mirror does NOT break custom feed URL, only rewrites GitHub download URL).
+        let first = check_latest(
+            &http,
+            None,
+            Some("https://ghfast.top/"),
+            Some(&feed_url),
+            true,
+        )
+        .await
+        .unwrap();
+        assert_eq!(first.tag_name, "v9.9.9");
+        assert!(first.update_available);
+        assert_eq!(first.expected_sha256.as_deref(), Some(digest.as_str()));
+        assert_eq!(first.asset_size, Some(4096));
+        assert!(first.download_url.starts_with("https://ghfast.top/https://github.com/"));
+        assert_eq!(hits.load(Ordering::SeqCst), 1);
+
+        // Second non-forced call within TTL serves from in-memory cache with 0 HTTP requests,
+        // and reflects updated mirror setting dynamically.
+        let second = check_latest(&http, None, None, Some(&feed_url), false)
+            .await
+            .unwrap();
+        assert_eq!(second.tag_name, "v9.9.9");
+        assert!(second.download_url.starts_with("https://github.com/"));
+        assert_eq!(hits.load(Ordering::SeqCst), 1);
+
+        // Forced refresh sends If-None-Match and reuses cached release on 304 Not Modified.
+        let third = check_latest(&http, None, None, Some(&feed_url), true)
+            .await
+            .unwrap();
+        assert_eq!(third.tag_name, "v9.9.9");
+        assert_eq!(third.expected_sha256.as_deref(), Some(digest.as_str()));
+        assert_eq!(hits.load(Ordering::SeqCst), 2);
+
+        server.abort();
     }
 }

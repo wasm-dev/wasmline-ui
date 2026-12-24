@@ -162,6 +162,9 @@ pub struct StatusArgs {
 pub struct UpdateArgs {
     #[command(subcommand)]
     pub action: Option<UpdateAction>,
+    /// Static release feed URL (latest.json), e.g. a Cloudflare Pages endpoint
+    #[arg(long, env = "WASMLINE_UI_UPDATE_FEED_URL")]
+    pub feed_url: Option<String>,
     /// GitHub download mirror prefix, e.g. https://ghfast.top/
     #[arg(long, env = "WASMLINE_UI_UPDATE_MIRROR")]
     pub mirror: Option<String>,

@@ -11,7 +11,7 @@ on:
         type: string
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   build:
@@ -86,44 +86,64 @@ jobs:
           $hash = (Get-FileHash -Algorithm SHA256 "dist/$archive").Hash.ToLowerInvariant()
           Set-Content -NoNewline -Path "dist/$archive.sha256" -Value "$hash  $archive`n"
 
-      - name: Extract release notes from changelog
-        id: changelog
-        shell: bash
+      - name: Stage archive and checksum
+        uses: actions/upload-artifact@v4
+        with:
+          name: binary-${{ matrix.target }}
+          path: dist/wasmline-ui-*
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+          overwrite: true
+
+  publish:
+    name: Publish binaries and update feed
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: binary-*
+          merge-multiple: true
+          path: dist
+      - name: Generate one feed after every platform is ready
         run: |
           set -euo pipefail
-          mkdir -p dist
-          if bash scripts/extract-changelog.sh "$GITHUB_REF_NAME" > dist/release-notes.md 2>/dev/null && [ -s dist/release-notes.md ]; then
-            echo "has_notes=true" >> "$GITHUB_OUTPUT"
+          bash scripts/extract-changelog.sh "$GITHUB_REF_NAME" > release-notes.md
+          test -s release-notes.md
+          python3 -I scripts/release-feed.py "$GITHUB_REPOSITORY" "$GITHUB_REF_NAME" dist release-notes.md > dist/latest.json
+      - name: Upload all assets before publishing the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" dist/wasmline-ui-* dist/latest.json --clobber
+            gh release edit "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --notes-file release-notes.md
           else
-            rm -f dist/release-notes.md
-            echo "has_notes=false" >> "$GITHUB_OUTPUT"
+            gh release create "$GITHUB_REF_NAME" --verify-tag --title "$GITHUB_REF_NAME" \
+              --notes-file release-notes.md dist/wasmline-ui-* dist/latest.json
           fi
 
-      - name: Publish GitHub Release asset (from changelog)
-        if: steps.changelog.outputs.has_notes == 'true'
-        uses: softprops/action-gh-release@v2
-        with:
-          files: dist/wasmline-ui-*
-          body_path: dist/release-notes.md
-          fail_on_unmatched_files: true
-
-      - name: Publish GitHub Release asset (auto notes fallback)
-        if: steps.changelog.outputs.has_notes != 'true'
-        uses: softprops/action-gh-release@v2
-        with:
-          files: dist/wasmline-ui-*
-          generate_release_notes: true
-          fail_on_unmatched_files: true
+  pages:
+    needs: publish
+    uses: ./.github/workflows/update-pages.yml
+    secrets:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
 
   # 不能拆成独立 workflow：release 事件由 GITHUB_TOKEN 创建，GitHub 不会用它触发新 workflow。
   aur:
-    needs: [build]
+    needs: [publish]
     # 两种入口：tag push 且构建成功；或手动触发并显式填了 tag。
     # needs 会连带跳过，所以必须用 always() 才能单独重发 AUR。
     # 手动入口只填了 tag 时 build 会因 ref 不是 tag 而跳过，故这里不看它的结果。
     if: |
       always() && (
-        (startsWith(github.ref, 'refs/tags/v') && needs.build.result == 'success')
+        (startsWith(github.ref, 'refs/tags/v') && needs.publish.result == 'success')
         || (github.event_name == 'workflow_dispatch' && inputs.tag != '')
       )
     runs-on: ubuntu-latest

@@ -42,13 +42,13 @@ describe('New UI features (motion, update pill/dialog, custom palette studio)', 
     vi.restoreAllMocks()
   })
 
-  it('defaults theme palette to softer teal and real-time self-update check to on (60s)', () => {
+  it('defaults theme palette to softer teal and self-update check to on (300s)', () => {
     const theme = useThemeStore()
     const update = useUpdateStore()
     expect(theme.palette).toBe('teal')
     expect(theme.scheme.primary).toBe('#0E7471')
     expect(update.autoCheckEnabled).toBe(true)
-    expect(update.checkIntervalSeconds).toBe(60)
+    expect(update.checkIntervalSeconds).toBe(300)
     expect(update.hasUpdate).toBe(false)
   })
 

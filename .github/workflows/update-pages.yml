@@ -1,0 +1,59 @@
+name: Sync update feed to Pages
+
+on:
+  workflow_dispatch:
+  workflow_call:
+    secrets:
+      CLOUDFLARE_API_TOKEN:
+        required: false
+      CLOUDFLARE_ACCOUNT_ID:
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: update-feed-pages
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    # Require an explicit, dedicated Pages project. Deployments replace its files.
+    if: vars.CLOUDFLARE_PAGES_PROJECT != ''
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check Pages configuration
+        id: config
+        env:
+          PROJECT: ${{ vars.CLOUDFLARE_PAGES_PROJECT }}
+          ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          if [[ -z "$API_TOKEN" || -z "$ACCOUNT_ID" ]]; then
+            printf '::warning::Skipping Pages sync: set CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID.\n'
+            exit 0
+          fi
+          [[ "$PROJECT" =~ ^[a-z0-9][a-z0-9-]*$ ]] || exit 1
+          printf 'project=%s\n' "$PROJECT" >> "$GITHUB_OUTPUT"
+
+      # Always copy the latest public release, including on a manual re-run of an older tag.
+      - name: Retrieve the published feed
+        if: steps.config.outputs.project != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag=$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName --jq .tagName)
+          gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern latest.json --dir public
+          jq -e --arg tag "$tag" --arg repo "$GITHUB_REPOSITORY" \
+            '.schemaVersion == 1 and .tag == $tag and .repository == $repo and (.assets | length) == 5' public/latest.json
+          printf '/latest.json\n  Cache-Control: public, max-age=300\n  X-Content-Type-Options: nosniff\n' > public/_headers
+
+      - name: Upload static metadata only
+        if: steps.config.outputs.project != ''
+        uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0 # v4.1.3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          packageManager: npm
+          command: pages deploy public --project-name=${{ steps.config.outputs.project }} --branch=main

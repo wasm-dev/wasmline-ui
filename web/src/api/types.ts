@@ -723,6 +723,7 @@ export interface UpdateCheckResult {
   assetName: string
   downloadUrl: string
   checksumUrl?: string | null
+  expectedSha256?: string | null
   assetSize?: number | null
   installPath: string
   canSelfReplace: boolean

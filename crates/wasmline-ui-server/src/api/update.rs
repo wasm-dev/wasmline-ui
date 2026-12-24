@@ -16,6 +16,8 @@ use super::error::{ApiError, ApiResult};
 #[serde(rename_all = "camelCase")]
 pub struct UpdateCheckQuery {
     pub mirror: Option<String>,
+    #[serde(default)]
+    pub force: bool,
 }
 
 #[derive(Debug, Default, Deserialize)]
@@ -144,6 +146,8 @@ pub async fn update_check(
         &state.http,
         state.config.github_token.as_deref(),
         query.mirror.as_deref(),
+        None,
+        query.force,
     )
     .await
     .map_err(|error| ApiError::bad_request(format!("{error:#}")))?;
