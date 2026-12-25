@@ -29,7 +29,9 @@ svg.wl-icon {
 
 .wl-kpi-card {
   background: var(--wl-card-bg);
-  border: 1px solid color-mix(in srgb, var(--wl-outline-variant) 72%, transparent);
+  backdrop-filter: blur(20px) saturate(130%);
+  -webkit-backdrop-filter: blur(20px) saturate(130%);
+  border: 1px solid var(--wl-card-border);
   border-radius: var(--wl-r-md);
   padding: 18px;
   display: flex;
@@ -39,8 +41,8 @@ svg.wl-icon {
   min-height: 112px;
   height: 100%;
   min-width: 0;
-  box-shadow: var(--wl-shadow-card);
-  transition: transform var(--wl-dur-component) var(--wl-ease-product), border-color var(--wl-dur-exit) var(--wl-ease-product), box-shadow var(--wl-dur-component) var(--wl-ease-product);
+  box-shadow: var(--wl-card-inset), var(--wl-shadow-card);
+  transition: transform var(--wl-dur-component) var(--wl-ease-product), border-color var(--wl-dur-exit) var(--wl-ease-product), box-shadow var(--wl-dur-component) var(--wl-ease-product), background var(--wl-dur-component) var(--wl-ease-product);
 }
 
 .wl-kpi-card:hover {

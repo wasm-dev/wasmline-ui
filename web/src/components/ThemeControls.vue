@@ -16,6 +16,11 @@ const paletteRoot = ref<HTMLElement | null>(null)
 const paletteTrigger = ref<HTMLButtonElement | null>(null)
 const paletteActive = ref(0)
 
+const cardStyleOpen = ref(false)
+const cardStyleRoot = ref<HTMLElement | null>(null)
+const cardStyleTrigger = ref<HTMLButtonElement | null>(null)
+const cardStyleActive = ref(0)
+
 const localeOpen = ref(false)
 const localeRoot = ref<HTMLElement | null>(null)
 const localeTrigger = ref<HTMLButtonElement | null>(null)
@@ -40,6 +45,7 @@ function closePalette(returnFocus = false) {
 }
 function showPalette() {
   localeOpen.value = false
+  cardStyleOpen.value = false
   downloadsRef.value?.close()
   paletteOpen.value = true
   focusPaletteItem(Math.max(0, items.value.findIndex((item) => item.id === theme.palette)))
@@ -70,6 +76,7 @@ function closeLocale(returnFocus = false) {
 }
 function showLocale() {
   paletteOpen.value = false
+  cardStyleOpen.value = false
   downloadsRef.value?.close()
   localeOpen.value = true
   focusLocaleItem(Math.max(0, localeItems.findIndex((item) => item.id === locale.value)))
@@ -89,10 +96,45 @@ function localeKeydown(event: KeyboardEvent) {
   }
 }
 
+function cardStyleLabel(item: { zh: string; en: string }) {
+  return locale.value === 'en' ? item.en : `${item.zh} · ${item.en}`
+}
+function focusCardStyleItem(index: number) {
+  cardStyleActive.value = index
+  nextTick(() => document.getElementById(`${uid}-card-style-${index}`)?.focus())
+}
+function closeCardStyle(returnFocus = false) {
+  cardStyleOpen.value = false
+  if (returnFocus) nextTick(() => cardStyleTrigger.value?.focus())
+}
+function showCardStyle() {
+  paletteOpen.value = false
+  localeOpen.value = false
+  downloadsRef.value?.close()
+  cardStyleOpen.value = true
+  focusCardStyleItem(Math.max(0, theme.CARD_STYLES.findIndex((item) => item.id === theme.cardStyle)))
+}
+function pickCardStyle(id: (typeof theme.CARD_STYLES)[number]['id'], event: MouseEvent) {
+  const rect = (event.currentTarget as HTMLElement).getBoundingClientRect()
+  closeCardStyle(true)
+  theme.setCardStyle(id, { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 })
+}
+function cardStyleKeydown(event: KeyboardEvent) {
+  const count = theme.CARD_STYLES.length
+  if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); closeCardStyle(true) }
+  else if (event.key === 'Tab') closeCardStyle()
+  else if (['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) {
+    event.preventDefault()
+    if (!cardStyleOpen.value) { showCardStyle(); return }
+    focusCardStyleItem(event.key === 'Home' ? 0 : event.key === 'End' ? count - 1 : (cardStyleActive.value + (event.key === 'ArrowDown' ? 1 : -1) + count) % count)
+  }
+}
+
 function outside(event: PointerEvent) {
   const target = event.target as Node
   if (paletteOpen.value && !paletteRoot.value?.contains(target)) closePalette()
   if (localeOpen.value && !localeRoot.value?.contains(target)) closeLocale()
+  if (cardStyleOpen.value && !cardStyleRoot.value?.contains(target)) closeCardStyle()
 }
 function toggleTone(event: MouseEvent) {
   const rect = (event.currentTarget as HTMLElement).getBoundingClientRect()
@@ -187,7 +229,7 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', outside))
         </button>
       </span>
     </Transition>
-    <DownloadsPopover ref="downloadsRef" @opened="closePalette(); closeLocale()" />
+    <DownloadsPopover ref="downloadsRef" @opened="closePalette(); closeLocale(); closeCardStyle()" />
     <div ref="localeRoot" class="wl-locale-menu">
       <button ref="localeTrigger" class="wl-locale-trigger" type="button" aria-haspopup="menu" :aria-expanded="localeOpen"
         :aria-controls="`${uid}-locale`" :aria-label="t('切换语言', 'Switch language')" :data-wl-tooltip="t('切换语言', 'Switch language')"
@@ -212,6 +254,24 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', outside))
       <span class="icon-sun" aria-hidden="true"><WlIcon name="sun" :size="18" /></span>
       <span class="icon-moon" aria-hidden="true"><WlIcon name="moon" :size="18" /></span>
     </button>
+    <div ref="cardStyleRoot" class="wl-palette-menu">
+      <button ref="cardStyleTrigger" class="wl-locale-trigger" type="button" aria-haspopup="menu" :aria-expanded="cardStyleOpen"
+        :aria-controls="`${uid}-card-style`" :aria-label="t('切换卡片材质', 'Choose card style')" :data-wl-tooltip="t('卡片材质', 'Card style')"
+        @click="cardStyleOpen ? closeCardStyle() : showCardStyle()" @keydown="cardStyleKeydown">
+        <WlIcon name="layers" :size="17" />
+      </button>
+      <Transition name="wl-popover">
+        <div v-if="cardStyleOpen" :id="`${uid}-card-style`" class="wl-palette-popover wl-glass-strong" role="menu" :aria-label="t('卡片材质', 'Card style')" @keydown="cardStyleKeydown">
+          <div class="wl-palette-menu-header">{{ t('卡片材质', 'Card style') }}</div>
+          <button v-for="(item, index) in theme.CARD_STYLES" :id="`${uid}-card-style-${index}`" :key="item.id" type="button"
+            class="wl-palette-menu-item" :class="{ active: theme.cardStyle === item.id }" role="menuitemradio"
+            :aria-checked="theme.cardStyle === item.id" :tabindex="index === cardStyleActive ? 0 : -1" @focus="cardStyleActive = index" @click="pickCardStyle(item.id, $event)">
+            <span class="wl-palette-item-name">{{ cardStyleLabel(item) }}</span>
+            <WlIcon v-if="theme.cardStyle === item.id" name="check" :size="15" />
+          </button>
+        </div>
+      </Transition>
+    </div>
     <div ref="paletteRoot" class="wl-palette-menu">
       <button ref="paletteTrigger" class="wl-palette-trigger" type="button" aria-haspopup="menu" :aria-expanded="paletteOpen"
         :aria-controls="`${uid}-palette`" :aria-label="t('选择主题配色', 'Choose color theme')" @click="paletteOpen ? closePalette() : showPalette()" @keydown="paletteKeydown">

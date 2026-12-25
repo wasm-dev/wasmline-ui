@@ -269,4 +269,18 @@
   .wl-kpi-grid-3 {
     grid-template-columns: 1fr;
   }
+
+  .wl-card-style-stage {
+    padding: 14px;
+  }
+
+  .wl-card-style-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 1120px) and (min-width: 641px) {
+  .wl-card-style-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }

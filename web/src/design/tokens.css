@@ -8,70 +8,74 @@
 
 :root {
   /* Stable categorical chart slots, distinct from status roles. */
-  --wl-chart-series-1: #257de0;
-  --wl-chart-series-2: #f47230;
-  --wl-chart-series-3: #00b894;
-  --wl-chart-series-4: #f2a600;
-  --wl-chart-series-5: #ee7fac;
-  --wl-chart-series-6: #008a17;
-  --wl-chart-series-7: #6a4ce2;
-  --wl-chart-series-8: #ec4647;
+  --wl-chart-series-1: #2b5ce6;
+  --wl-chart-series-2: #f07b3f;
+  --wl-chart-series-3: #10a881;
+  --wl-chart-series-4: #d99b26;
+  --wl-chart-series-5: #df6b9b;
+  --wl-chart-series-6: #168c3b;
+  --wl-chart-series-7: #6e56cf;
+  --wl-chart-series-8: #d9484b;
   --wl-log-bg: #101614;
   --wl-log-fg: #cbe7db;
   --wl-log-border: #1d2b26;
   --wl-log-muted: #88a69a;
 
-  /* Color tokens (populated dynamically by theme store) */
-  --wl-primary: #0E7471;
+  /* Color tokens (populated dynamically by theme store; defaults to Cobalt Slate Light) */
+  --wl-primary: #2b5ce6;
   --wl-on-primary: #ffffff;
-  --wl-primary-container: #DCF2EF;
-  --wl-on-primary-container: #155452;
-  --wl-secondary: #4B6462;
+  --wl-primary-container: #dce6ff;
+  --wl-on-primary-container: #123280;
+  --wl-secondary: #52607a;
   --wl-on-secondary: #ffffff;
-  --wl-secondary-container: #DFECE9;
-  --wl-on-secondary-container: #2A433F;
-  --wl-tertiary: #795A30;
+  --wl-secondary-container: #e1e7f3;
+  --wl-on-secondary-container: #23304a;
+  --wl-tertiary: #a87b32;
   --wl-on-tertiary: #ffffff;
-  --wl-tertiary-container: #F7DEB2;
-  --wl-on-tertiary-container: #48330F;
-  --wl-background: #F7FAF9;
-  --wl-on-background: #192522;
+  --wl-tertiary-container: #f5e7cc;
+  --wl-on-tertiary-container: #4b3308;
+  --wl-background: #e8edf5;
+  --wl-on-background: #182030;
   --wl-surface: #ffffff;
-  --wl-on-surface: #192522;
-  --wl-surface-variant: #E2EAE7;
-  --wl-on-surface-variant: #51625C;
+  --wl-on-surface: #182030;
+  --wl-surface-variant: #dce3f0;
+  --wl-on-surface-variant: #56627a;
   --wl-surface-container-lowest: #ffffff;
-  --wl-surface-container-low: #F0F5F3;
-  --wl-surface-container: #E9F0EE;
-  --wl-surface-container-high: #E2EAE7;
-  --wl-surface-container-highest: #DCE4E1;
-  --wl-outline: #74847D;
-  --wl-outline-variant: #D6DFD9;
-  --wl-inverse-surface: #293632;
-  --wl-inverse-on-surface: #F0F5F3;
-  --wl-inverse-primary: #78D6CF;
-  --wl-error: #ba1a1a;
+  --wl-surface-container-low: #f4f7fc;
+  --wl-surface-container: #ecf0f8;
+  --wl-surface-container-high: #e2e8f3;
+  --wl-surface-container-highest: #d7dfee;
+  --wl-outline: #7b879e;
+  --wl-outline-variant: #a9b4c7;
+  --wl-inverse-surface: #242d40;
+  --wl-inverse-on-surface: #edf1f9;
+  --wl-inverse-primary: #6d9bff;
+  --wl-error: #d13438;
   --wl-on-error: #ffffff;
-  --wl-error-container: #ffdad6;
-  --wl-on-error-container: #410002;
-  --wl-success-bg: #d8f3de;
-  --wl-success-fg: #164b29;
-  --wl-warning-bg: #f9e9c8;
-  --wl-warning-fg: #5b3d00;
-  --wl-info-bg: #dbe8fb;
-  --wl-info-fg: #123a63;
+  --wl-error-container: #fde4e4;
+  --wl-on-error-container: #5c1013;
+  --wl-success-bg: #d7f2e2;
+  --wl-success-fg: #13532e;
+  --wl-warning-bg: #faeccd;
+  --wl-warning-fg: #664200;
+  --wl-info-bg: #dce6ff;
+  --wl-info-fg: #123280;
 
-  /* 4-layer surface elevation tokens */
-  --wl-card-bg: var(--wl-surface);
-  --wl-panel-bg: var(--wl-surface-container-low);
+  /* 4-layer frosted surface elevation tokens */
+  --wl-card-bg: color-mix(in srgb, var(--wl-surface) 74%, transparent);
+  --wl-card-border: color-mix(in srgb, var(--wl-outline) 54%, var(--wl-outline-variant));
+  --wl-card-inset: inset 0 1px 0 rgba(255, 255, 255, 0.88);
+  --wl-panel-bg: color-mix(in srgb, var(--wl-surface-container-high) 56%, transparent);
   --wl-control-bg: var(--wl-surface);
-  --wl-sidebar-bg: color-mix(in srgb, var(--wl-surface) 94%, var(--wl-surface-container-low));
-  --wl-shadow-card: 0 1px 2px rgba(16, 24, 22, 0.04), 0 10px 28px -14px rgba(16, 24, 22, 0.16);
-  --wl-shadow-card-hover: 0 2px 6px rgba(16, 24, 22, 0.06), 0 18px 38px -16px rgba(16, 24, 22, 0.22);
+  --wl-sidebar-bg: color-mix(in srgb, var(--wl-surface-container-low) 74%, transparent);
+  --wl-sidebar-active-bg: color-mix(in srgb, var(--wl-surface) 94%, transparent);
+  --wl-shadow-card: 0 1px 2px rgba(20, 35, 68, 0.04), 0 10px 28px -12px rgba(24, 42, 82, 0.11);
+  --wl-shadow-card-hover: 0 2px 6px rgba(20, 35, 68, 0.06), 0 16px 36px -14px rgba(24, 42, 82, 0.16);
+  --wl-shadow-row: 0 1px 2px rgba(20, 35, 68, 0.03), 0 4px 12px -6px rgba(24, 42, 82, 0.08);
   --wl-shadow-appbar: 0 1px 0 var(--wl-outline-variant);
-  --wl-shadow-float: 0 14px 34px rgba(0, 0, 0, 0.14), 0 3px 10px rgba(0, 0, 0, 0.08);
-  --wl-shadow-dialog: 0 24px 56px rgba(0, 0, 0, 0.22), 0 6px 16px rgba(0, 0, 0, 0.10);
-  --wl-scrim: rgba(15, 22, 20, 0.42);
+  --wl-shadow-float: 0 12px 32px -6px rgba(18, 32, 66, 0.15), 0 3px 10px rgba(18, 32, 66, 0.06);
+  --wl-shadow-dialog: 0 24px 56px -8px rgba(14, 25, 52, 0.22), 0 6px 16px rgba(14, 25, 52, 0.09);
+  --wl-scrim: rgba(16, 24, 44, 0.36);
 
   /* Spacing scale */
   --wl-sp-xs: 4px;
@@ -138,11 +142,17 @@
   --wl-dur-spin: 720ms;
 
   /* Glass & surface accents */
-  --wl-glass-shine: rgba(255, 255, 255, 0.65);
-  --wl-glass-edge: rgba(255, 255, 255, 0.55);
-  --wl-glass-top: color-mix(in srgb, var(--wl-surface-container-lowest) 97%, transparent);
-  --wl-glass-bottom: color-mix(in srgb, var(--wl-surface-container-low) 95%, transparent);
-  --wl-appbar: color-mix(in srgb, var(--wl-surface) 92%, var(--wl-background));
+  --wl-glass-shine: rgba(255, 255, 255, 0.78);
+  --wl-glass-edge: rgba(255, 255, 255, 0.70);
+  --wl-glass-top: color-mix(in srgb, var(--wl-surface) 92%, transparent);
+  --wl-glass-bottom: color-mix(in srgb, var(--wl-surface-container-low) 88%, transparent);
+  --wl-appbar: color-mix(in srgb, var(--wl-surface-container-low) 78%, transparent);
+
+  /* Page backdrop glows (shared by body and scroll edge fade veils) */
+  --wl-backdrop-glow:
+    radial-gradient(960px 620px at 8% -6%, color-mix(in srgb, var(--wl-primary) 20%, transparent), transparent 64%),
+    radial-gradient(880px 580px at 96% 102%, color-mix(in srgb, var(--wl-tertiary) 18%, transparent), transparent 62%),
+    radial-gradient(720px 440px at 88% 8%, color-mix(in srgb, var(--wl-secondary) 14%, transparent), transparent 58%);
 }
 
 :root[data-tone="light"] {
@@ -151,33 +161,41 @@
 
 :root[data-tone="dark"] {
   color-scheme: dark;
-  --wl-chart-series-1: #338ced;
-  --wl-chart-series-2: #e76624;
-  --wl-chart-series-3: #00a888;
-  --wl-chart-series-4: #d28e05;
-  --wl-chart-series-5: #e24d8b;
-  --wl-chart-series-6: #0aac23;
-  --wl-chart-series-7: #9887ef;
-  --wl-chart-series-8: #eb6263;
-  --wl-success-bg: #163d24;
-  --wl-success-fg: #b9ebc4;
-  --wl-warning-bg: #4a3500;
-  --wl-warning-fg: #ffdf9b;
-  --wl-info-bg: #1a3a5c;
-  --wl-info-fg: #c5ddfb;
-  --wl-card-bg: var(--wl-surface-container-low);
-  --wl-panel-bg: var(--wl-surface-container);
-  --wl-control-bg: var(--wl-surface);
-  --wl-sidebar-bg: var(--wl-surface);
-  --wl-shadow-card: 0 1px 2px rgba(0, 0, 0, 0.28), 0 6px 18px rgba(0, 0, 0, 0.16);
-  --wl-shadow-card-hover: 0 4px 12px rgba(0, 0, 0, 0.36), 0 12px 28px rgba(0, 0, 0, 0.22);
+  --wl-chart-series-1: #6d9bff;
+  --wl-chart-series-2: #f0864b;
+  --wl-chart-series-3: #28c49b;
+  --wl-chart-series-4: #e5b24c;
+  --wl-chart-series-5: #ec7ba9;
+  --wl-chart-series-6: #3ac266;
+  --wl-chart-series-7: #9f8df5;
+  --wl-chart-series-8: #f06d70;
+  --wl-success-bg: #143925;
+  --wl-success-fg: #9de8ba;
+  --wl-warning-bg: #46330a;
+  --wl-warning-fg: #fcd98b;
+  --wl-info-bg: #1a3362;
+  --wl-info-fg: #c6daff;
+  --wl-card-bg: color-mix(in srgb, var(--wl-surface-container-low) 78%, transparent);
+  --wl-card-border: rgba(255, 255, 255, 0.13);
+  --wl-card-inset: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  --wl-panel-bg: color-mix(in srgb, var(--wl-surface-container-lowest) 64%, transparent);
+  --wl-control-bg: var(--wl-surface-container-low);
+  --wl-sidebar-bg: color-mix(in srgb, var(--wl-surface) 80%, transparent);
+  --wl-sidebar-active-bg: color-mix(in srgb, var(--wl-surface-container-high) 96%, transparent);
+  --wl-shadow-card: 0 1px 2px rgba(0, 0, 0, 0.30), 0 10px 28px -10px rgba(0, 0, 0, 0.34);
+  --wl-shadow-card-hover: 0 4px 12px rgba(0, 0, 0, 0.38), 0 16px 36px -12px rgba(0, 0, 0, 0.44);
+  --wl-shadow-row: 0 1px 2px rgba(0, 0, 0, 0.24), 0 4px 12px -6px rgba(0, 0, 0, 0.28);
   --wl-shadow-appbar: 0 1px 0 var(--wl-outline-variant);
-  --wl-shadow-float: 0 16px 38px rgba(0, 0, 0, 0.52), 0 4px 12px rgba(0, 0, 0, 0.30);
-  --wl-shadow-dialog: 0 28px 64px rgba(0, 0, 0, 0.64), 0 8px 20px rgba(0, 0, 0, 0.40);
-  --wl-scrim: rgba(0, 0, 0, 0.58);
+  --wl-shadow-float: 0 16px 40px rgba(0, 0, 0, 0.54), 0 4px 12px rgba(0, 0, 0, 0.30);
+  --wl-shadow-dialog: 0 28px 64px rgba(0, 0, 0, 0.66), 0 8px 20px rgba(0, 0, 0, 0.42);
+  --wl-scrim: rgba(4, 7, 14, 0.62);
   --wl-glass-shine: rgba(255, 255, 255, 0.10);
-  --wl-glass-edge: rgba(255, 255, 255, 0.08);
-  --wl-glass-top: color-mix(in srgb, var(--wl-surface-container-high) 96%, transparent);
-  --wl-glass-bottom: color-mix(in srgb, var(--wl-surface-container) 94%, transparent);
-  --wl-appbar: color-mix(in srgb, var(--wl-surface) 90%, var(--wl-background));
+  --wl-glass-edge: rgba(255, 255, 255, 0.09);
+  --wl-glass-top: color-mix(in srgb, var(--wl-surface-container-high) 94%, transparent);
+  --wl-glass-bottom: color-mix(in srgb, var(--wl-surface-container-low) 92%, transparent);
+  --wl-appbar: color-mix(in srgb, var(--wl-surface) 78%, transparent);
+  --wl-backdrop-glow:
+    radial-gradient(960px 620px at 8% -6%, color-mix(in srgb, var(--wl-primary) 18%, transparent), transparent 64%),
+    radial-gradient(880px 580px at 96% 102%, color-mix(in srgb, var(--wl-tertiary) 15%, transparent), transparent 62%),
+    radial-gradient(720px 440px at 88% 8%, color-mix(in srgb, var(--wl-secondary) 12%, transparent), transparent 58%);
 }

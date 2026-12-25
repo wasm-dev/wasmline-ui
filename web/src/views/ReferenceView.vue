@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import * as UI from '../components/ui'
+import CardStylePanel from '../components/CardStylePanel.vue'
 import { createComponentIndex } from '../design/componentIndex'
 import { useMediaQuery } from '../composables/useMediaQuery'
 import { PRESETS, schemeFor } from '../design/palettes'
@@ -51,6 +52,7 @@ function ask() { void confirm({ title: t('固定确认示例', 'Fixed confirm ex
   <div class="wl-reference-layout" :class="{ 'is-collapsed': compactIndex }">
   <nav class="wl-reference-index" :aria-label="t('左侧组件索引', 'Component index')"><UI.WlButton variant="icon" size="sm" :icon="compactIndex ? 'chevron-right' : 'chevron-left'" :aria-label="compactIndex ? t('展开组件索引', 'Expand component index') : t('收起组件索引', 'Collapse component index')" :disabled="narrow" @click="indexCollapsed = !indexCollapsed" /><a v-for="(entry, index) in entries" :key="entry.name" :href="`#${entry.name}`" :aria-label="entry.name" :data-wl-tooltip="entry.name" data-wl-tooltip-placement="right" @click.prevent="scrollComponent(entry.name)"><span class="wl-reference-link-number">{{ index + 1 }}</span><span class="wl-reference-link-name">{{ entry.name }}</span></a></nav>
   <div class="wl-reference-content">
+  <CardStylePanel />
   <section v-for="entry in entries" :id="entry.name" :key="entry.name" class="wl-card wl-card-spaced wl-reference-component" :data-component="entry.name">
     <div class="wl-section-head"><div class="wl-section-head-main"><h2 class="wl-section-title">{{ entry.name }}</h2><span class="wl-section-sub">{{ entry.category }} · {{ t('固定示例，非业务数据', 'fixed example, not business data') }}</span></div><UI.WlBadge variant="neutral">{{ t('真实组件', 'Real component') }}</UI.WlBadge></div>
     <p class="wl-section-sub">{{ entry.source }}</p><p class="wl-section-sub">{{ t('变体：', 'Variants: ') }}{{ entry.variants }}<br />{{ t('状态：', 'States: ') }}{{ entry.states }}</p>

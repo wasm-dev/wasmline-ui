@@ -8,6 +8,7 @@ export interface PalettePreset {
 }
 
 export const PRESETS: PalettePreset[] = [
+  { id: 'cobalt', zh: '钴蓝雾灰', en: 'Cobalt Slate', seeds: [0x2b5ce6, 0x52607a, 0xa87b32], curated: true },
   { id: 'teal', zh: '青绿', en: 'Teal', seeds: [0x006a6b, 0x4b6462, 0x795a30], curated: true },
   { id: 'monochrome', zh: '单色', en: 'Monochrome', seeds: [0x505050, 0x5e5e5e, 0x666666], achromatic: true },
   { id: 'green_apple', zh: '青苹果', en: 'Green Apple', seeds: [0x386a20, 0x53643d, 0x166b70] },
@@ -24,35 +25,73 @@ export const PRESETS: PalettePreset[] = [
 ]
 
 const BASE_LIGHT: Record<string, string> = {
+  primary: '#2B5CE6', onPrimary: '#FFFFFF',
+  primaryContainer: '#DCE6FF', onPrimaryContainer: '#123280',
+  secondary: '#52607A', onSecondary: '#FFFFFF',
+  secondaryContainer: '#E1E7F3', onSecondaryContainer: '#23304A',
+  tertiary: '#A87B32', onTertiary: '#FFFFFF',
+  tertiaryContainer: '#F5E7CC', onTertiaryContainer: '#4B3308',
+  background: '#E8EDF5', onBackground: '#182030',
+  surface: '#FFFFFF', onSurface: '#182030',
+  surfaceVariant: '#DCE3F0', onSurfaceVariant: '#56627A',
+  surfaceContainerLowest: '#FFFFFF', surfaceContainerLow: '#F4F7FC',
+  surfaceContainer: '#ECF0F8', surfaceContainerHigh: '#E2E8F3',
+  surfaceContainerHighest: '#D7DFEE',
+  outline: '#7B879E', outlineVariant: '#A9B4C7',
+  inverseSurface: '#242D40', inverseOnSurface: '#EDF1F9', inversePrimary: '#6D9BFF',
+  error: '#D13438', onError: '#FFFFFF',
+  errorContainer: '#FDE4E4', onErrorContainer: '#5C1013',
+}
+
+const BASE_DARK: Record<string, string> = {
+  primary: '#6D9BFF', onPrimary: '#081D4D',
+  primaryContainer: '#1B356B', onPrimaryContainer: '#DAE6FF',
+  secondary: '#9FB1CE', onSecondary: '#1B273D',
+  secondaryContainer: '#242F45', onSecondaryContainer: '#DCE5F5',
+  tertiary: '#E5BE78', onTertiary: '#412D08',
+  tertiaryContainer: '#4B3814', onTertiaryContainer: '#FAEBCD',
+  background: '#0E131E', onBackground: '#E8EEF8',
+  surface: '#171E2E', onSurface: '#E8EEF8',
+  surfaceVariant: '#273248', onSurfaceVariant: '#9AA7BF',
+  surfaceContainerLowest: '#0B0F18', surfaceContainerLow: '#1B2335',
+  surfaceContainer: '#212B40', surfaceContainerHigh: '#29354E',
+  surfaceContainerHighest: '#32405C',
+  outline: '#6B7A96', outlineVariant: '#364561',
+  inverseSurface: '#E8EEF8', inverseOnSurface: '#182030', inversePrimary: '#2B5CE6',
+  error: '#FF8A8E', onError: '#540B10',
+  errorContainer: '#69151B', onErrorContainer: '#FFDAD9',
+}
+
+const TEAL_LIGHT: Record<string, string> = {
   primary: '#0E7471', onPrimary: '#FFFFFF',
   primaryContainer: '#DCF2EF', onPrimaryContainer: '#155452',
   secondary: '#4B6462', onSecondary: '#FFFFFF',
   secondaryContainer: '#DFECE9', onSecondaryContainer: '#2A433F',
   tertiary: '#795A30', onTertiary: '#FFFFFF',
   tertiaryContainer: '#F7DEB2', onTertiaryContainer: '#48330F',
-  background: '#F7FAF9', onBackground: '#192522',
+  background: '#E7F0EE', onBackground: '#192522',
   surface: '#FFFFFF', onSurface: '#192522',
-  surfaceVariant: '#E2EAE7', onSurfaceVariant: '#51625C',
-  surfaceContainerLowest: '#FFFFFF', surfaceContainerLow: '#F0F5F3',
-  surfaceContainer: '#E9F0EE', surfaceContainerHigh: '#E2EAE7',
-  surfaceContainerHighest: '#DCE4E1',
-  outline: '#74847D', outlineVariant: '#D6DFD9',
+  surfaceVariant: '#DCE7E4', onSurfaceVariant: '#51625C',
+  surfaceContainerLowest: '#FFFFFF', surfaceContainerLow: '#F1F6F5',
+  surfaceContainer: '#E9F0EE', surfaceContainerHigh: '#E0E9E6',
+  surfaceContainerHighest: '#D5E1DD',
+  outline: '#74847D', outlineVariant: '#AABCB5',
   inverseSurface: '#293632', inverseOnSurface: '#F0F5F3', inversePrimary: '#7FD1CA',
   error: '#BA1A1A', onError: '#FFFFFF',
   errorContainer: '#FFDAD6', onErrorContainer: '#410002',
 }
 
-const BASE_DARK: Record<string, string> = {
+const TEAL_DARK: Record<string, string> = {
   primary: '#7FD1CA', onPrimary: '#0B3A38',
   primaryContainer: '#1B4341', onPrimaryContainer: '#C5EFEA',
   secondary: '#B4CDC4', onSecondary: '#20352E',
   secondaryContainer: '#374B43', onSecondaryContainer: '#D6E7E3',
   tertiary: '#E8C188', onTertiary: '#432C0B',
   tertiaryContainer: '#5D431F', onTertiaryContainer: '#F7DEB2',
-  background: '#101716', onBackground: '#E1ECE7',
-  surface: '#131B19', onSurface: '#E1ECE7',
-  surfaceVariant: '#344A40', onSurfaceVariant: '#B6C8BF',
-  surfaceContainerLowest: '#0C1210', surfaceContainerLow: '#19231F',
+  background: '#0F1615', onBackground: '#E1ECE7',
+  surface: '#151E1C', onSurface: '#E1ECE7',
+  surfaceVariant: '#2A3C36', onSurfaceVariant: '#B6C8BF',
+  surfaceContainerLowest: '#0B110F', surfaceContainerLow: '#19231F',
   surfaceContainer: '#1E2924', surfaceContainerHigh: '#28342E',
   surfaceContainerHighest: '#334039',
   outline: '#7F9288', outlineVariant: '#344A40',
@@ -85,7 +124,8 @@ export const CSS_VARS: Record<string, string> = {
 
 export function schemeFor(paletteId: string, dark: boolean, customSeeds?: number[]): Record<string, string> {
   const defaultScheme = dark ? BASE_DARK : BASE_LIGHT
-  if (paletteId === 'teal') return { ...defaultScheme }
+  if (paletteId === 'cobalt') return { ...defaultScheme }
+  if (paletteId === 'teal') return { ...(dark ? TEAL_DARK : TEAL_LIGHT) }
   const preset: PalettePreset = paletteId === 'custom' && customSeeds?.length === 3
     ? { id: 'custom', zh: '自定义', en: 'Custom', seeds: customSeeds }
     : PRESETS.find((item) => item.id === paletteId) || PRESETS[0]
@@ -119,18 +159,18 @@ export function schemeFor(paletteId: string, dark: boolean, customSeeds?: number
   }
   const base = {
     ...defaultScheme,
-    background: neutral(dark ? 0.06 : 0.98),
-    surface: neutral(dark ? 0.08 : 1.0),
-    surfaceContainerLowest: neutral(dark ? 0.04 : 1.0),
-    surfaceContainerLow: neutral(dark ? 0.10 : 0.96),
-    surfaceContainer: neutral(dark ? 0.13 : 0.93),
+    background: neutral(dark ? 0.06 : 0.925),
+    surface: neutral(dark ? 0.09 : 1.0),
+    surfaceContainerLowest: neutral(dark ? 0.05 : 1.0),
+    surfaceContainerLow: neutral(dark ? 0.11 : 0.96),
+    surfaceContainer: neutral(dark ? 0.14 : 0.935),
     surfaceContainerHigh: neutral(dark ? 0.17 : 0.90),
-    surfaceContainerHighest: neutral(dark ? 0.21 : 0.87),
+    surfaceContainerHighest: neutral(dark ? 0.21 : 0.865),
     onSurface: neutral(dark ? 0.92 : 0.12),
     onBackground: neutral(dark ? 0.92 : 0.12),
-    onSurfaceVariant: neutral(dark ? 0.77 : 0.34),
-    outline: neutral(dark ? 0.58 : 0.46),
-    outlineVariant: neutral(dark ? 0.28 : 0.83),
+    onSurfaceVariant: neutral(dark ? 0.77 : 0.35),
+    outline: neutral(dark ? 0.54 : 0.50),
+    outlineVariant: neutral(dark ? 0.26 : 0.73),
     inverseSurface: neutral(dark ? 0.92 : 0.18),
     inverseOnSurface: neutral(dark ? 0.18 : 0.96),
   }

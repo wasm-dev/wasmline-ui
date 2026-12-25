@@ -2,6 +2,7 @@ export const STORAGE_KEYS = {
   token: 'wasmline_ui_token',
   palette: 'wasmline_ui_palette',
   tone: 'wasmline_ui_tone',
+  cardStyle: 'wasmline_ui_card_style',
   customSeeds: 'wasmline_ui_custom_seeds',
   fontPreset: 'wasmline_ui_font_preset',
   customFont: 'wasmline_ui_custom_font',

@@ -1,11 +1,22 @@
 import { defineStore } from 'pinia'
 import { computed, ref, watch } from 'vue'
 import { CSS_VARS, PRESETS, schemeFor } from '../design/palettes'
+import {
+  CARD_STYLES,
+  DEFAULT_CARD_STYLE,
+  OPTICAL_CARD_STYLES,
+  cardStyleMeta,
+  isCardStyleId,
+  type CardStyleId,
+  type CardStyleMeta,
+} from '../design/cardStyles'
 import { getMotionSettings } from './motion'
 import { readStored, STORAGE_KEYS, writeStored } from '../utils/storage'
 
 export { PRESETS, schemeFor } from '../design/palettes'
 export type { PalettePreset } from '../design/palettes'
+export { CARD_STYLES, DEFAULT_CARD_STYLE, OPTICAL_CARD_STYLES, cardStyleMeta, isCardStyleId }
+export type { CardStyleId, CardStyleMeta }
 
 export type FontPresetId = 'chillround' | 'system' | 'rounded' | 'mono' | 'custom'
 
@@ -50,10 +61,10 @@ interface TransitionDocument {
 }
 
 export const useThemeStore = defineStore('theme', () => {
-  const savedPalette = readStored(STORAGE_KEYS.palette, 'teal')
-  const palette = ref(savedPalette === 'custom' || PRESETS.some((item) => item.id === savedPalette) ? savedPalette : 'teal')
+  const savedPalette = readStored(STORAGE_KEYS.palette, 'cobalt')
+  const palette = ref(savedPalette === 'custom' || PRESETS.some((item) => item.id === savedPalette) ? savedPalette : 'cobalt')
   const tone = ref<'light' | 'dark'>(readStored(STORAGE_KEYS.tone) === 'dark' ? 'dark' : 'light')
-  const customSeeds = ref([0x006a6b, 0x4b6462, 0x795a30])
+  const customSeeds = ref([0x2b5ce6, 0x52607a, 0xa87b32])
   try {
     const value: unknown = JSON.parse(readStored(STORAGE_KEYS.customSeeds, 'null'))
     if (Array.isArray(value) && value.length === 3 && value.every((item) => Number.isInteger(item) && item >= 0 && item <= 0xffffff)) customSeeds.value = value
@@ -63,6 +74,8 @@ export const useThemeStore = defineStore('theme', () => {
   const fontPreset = ref<FontPresetId>(VALID_FONT_PRESETS.includes(storedFontPreset) ? storedFontPreset : 'chillround')
   const customFont = ref(readStored(STORAGE_KEYS.customFont, ''))
   const fontSize = ref(clampFontSize(readStored(STORAGE_KEYS.fontSize, String(DEFAULT_FONT_SIZE))))
+  const savedCardStyle = readStored(STORAGE_KEYS.cardStyle, 'default')
+  const cardStyle = ref<CardStyleId>(isCardStyleId(savedCardStyle) ? savedCardStyle : 'default')
 
   const scheme = computed(() => schemeFor(palette.value, tone.value === 'dark', customSeeds.value))
   let transitionRevision = 0
@@ -91,6 +104,12 @@ export const useThemeStore = defineStore('theme', () => {
     writeStored(STORAGE_KEYS.customFont, customFont.value.trim() || null)
     writeStored(STORAGE_KEYS.fontSize, String(bodyPx))
   }, { immediate: true })
+
+  watch(cardStyle, (value) => {
+    const root = document.documentElement
+    root.dataset.cardStyle = value
+    writeStored(STORAGE_KEYS.cardStyle, value)
+  }, { immediate: true, flush: 'sync' })
 
   function clearActiveButtonRipples() {
     if (typeof document === 'undefined') return
@@ -165,12 +184,27 @@ export const useThemeStore = defineStore('theme', () => {
     customFont.value = ''
     fontSize.value = DEFAULT_FONT_SIZE
   }
+  function setCardStyle(next: CardStyleId, origin?: Origin) {
+    if (!isCardStyleId(next)) return
+    if (next === cardStyle.value) return
+    const direction = next === 'default' ? 'contract' : 'expand'
+    if (origin) {
+      revealTransition(() => { cardStyle.value = next }, origin, direction)
+    } else {
+      cardStyle.value = next
+    }
+  }
+  function resetCardStyle(origin?: Origin) {
+    setCardStyle('default', origin)
+  }
 
   return {
     palette, tone, scheme, customSeeds,
     fontPreset, customFont, fontSize,
+    cardStyle,
     setCustomSeeds, setAppearance, toggleTone, paletteMeta,
     setFontPreset, setCustomFont, setFontSize, resetTypography,
-    PRESETS,
+    setCardStyle, resetCardStyle, cardStyleMeta,
+    PRESETS, CARD_STYLES, OPTICAL_CARD_STYLES,
   }
 })

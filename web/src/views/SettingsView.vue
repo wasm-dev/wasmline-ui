@@ -6,6 +6,7 @@ import {
 } from '../components/ui'
 import AotGenerationSelector from '../components/AotGenerationSelector.vue'
 import AuditLogPanel from '../components/AuditLogPanel.vue'
+import CardStylePanel from '../components/CardStylePanel.vue'
 import CustomPaletteDialog from '../components/CustomPaletteDialog.vue'
 import MemoryCachePanel from '../components/MemoryCachePanel.vue'
 import MotionSettingsPanel from '../components/MotionSettingsPanel.vue'
@@ -89,7 +90,9 @@ const fontPresetOptions = computed(() => [
 
 const appearanceSummary = computed(() => {
   const meta = theme.paletteMeta(theme.palette)
-  return `${locale.value === 'en' ? meta.en : meta.zh} · ${theme.tone === 'dark' ? t('夜间', 'Dark') : t('日间', 'Light')} · ${theme.fontSize}px`
+  const card = theme.cardStyleMeta(theme.cardStyle)
+  const cardLabel = locale.value === 'en' ? card.en : card.zh
+  return `${locale.value === 'en' ? meta.en : meta.zh} · ${theme.tone === 'dark' ? t('夜间', 'Dark') : t('日间', 'Light')} · ${cardLabel} · ${theme.fontSize}px`
 })
 
 const customSeedHexes = computed(() =>
@@ -264,6 +267,8 @@ onBeforeUnmount(() => {
           <WlButton variant="tonal" icon="palette" @click="customDialogOpen = true">{{ t('调配自定义配色', 'Open color studio') }}</WlButton>
         </div>
       </section>
+
+      <CardStylePanel />
 
       <section class="wl-card wl-card-spaced">
         <div class="wl-section-head">

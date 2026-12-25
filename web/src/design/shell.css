@@ -31,13 +31,13 @@
   width: var(--wl-sidebar-w);
   display: flex;
   flex-direction: column;
-  background: color-mix(in srgb, var(--wl-sidebar-bg) 88%, transparent);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  border: 1px solid color-mix(in srgb, var(--wl-outline-variant) 78%, transparent);
+  background: var(--wl-sidebar-bg);
+  backdrop-filter: blur(24px) saturate(135%);
+  -webkit-backdrop-filter: blur(24px) saturate(135%);
+  border: 1px solid var(--wl-card-border);
   border-radius: var(--wl-r-xl);
-  box-shadow: var(--wl-shadow-card);
-  transition: width var(--wl-dur-sidebar) var(--wl-ease-product), transform var(--wl-dur-sidebar) var(--wl-ease-product), background-color var(--wl-dur-exit) var(--wl-ease-product), border-color var(--wl-dur-exit) var(--wl-ease-product);
+  box-shadow: var(--wl-card-inset), var(--wl-shadow-card);
+  transition: width var(--wl-dur-sidebar) var(--wl-ease-product), transform var(--wl-dur-sidebar) var(--wl-ease-product), background-color var(--wl-dur-exit) var(--wl-ease-product), border-color var(--wl-dur-exit) var(--wl-ease-product), box-shadow var(--wl-dur-component) var(--wl-ease-product);
   overflow: visible;
 }
 
@@ -183,7 +183,9 @@
   right: 12px;
   top: 0;
   border-radius: var(--wl-r-sm);
-  background: var(--wl-primary-container);
+  background: var(--wl-sidebar-active-bg);
+  border: 1px solid var(--wl-card-border);
+  box-shadow: var(--wl-shadow-row);
   pointer-events: none;
   z-index: 0;
   opacity: 0;
@@ -462,12 +464,13 @@
   z-index: 100;
   height: var(--wl-topbar-h);
   margin: var(--wl-sidebar-gap) var(--wl-sidebar-gap) 0;
-  background: color-mix(in srgb, var(--wl-appbar) 82%, transparent);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
-  border: 1px solid color-mix(in srgb, var(--wl-outline-variant) 62%, transparent);
+  background: var(--wl-appbar);
+  backdrop-filter: blur(22px) saturate(135%);
+  -webkit-backdrop-filter: blur(22px) saturate(135%);
+  border: 1px solid var(--wl-card-border);
   border-radius: var(--wl-r-pill);
-  box-shadow: var(--wl-shadow-card);
+  box-shadow: var(--wl-card-inset), var(--wl-shadow-card);
+  transition: background-color var(--wl-dur-exit) var(--wl-ease-product), border-color var(--wl-dur-exit) var(--wl-ease-product), box-shadow var(--wl-dur-component) var(--wl-ease-product);
 }
 
 .wl-topbar-inner {
@@ -1037,10 +1040,10 @@
 
 .wl-glass-strong {
   background: linear-gradient(155deg, var(--wl-glass-top), var(--wl-glass-bottom) 65%);
-  border: 1px solid color-mix(in srgb, var(--wl-outline-variant) 68%, var(--wl-glass-edge));
+  border: 1px solid color-mix(in srgb, var(--wl-outline-variant) 62%, var(--wl-glass-edge));
   box-shadow: inset 0 1px 0 var(--wl-glass-shine), var(--wl-shadow-float);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(22px) saturate(140%);
+  -webkit-backdrop-filter: blur(22px) saturate(140%);
 }
 
 /* Top-right Magpie-style update pill (only shown when update available) */
@@ -1087,15 +1090,26 @@
   top: 0;
   left: var(--wl-shell-offset);
   right: 0;
-  height: calc(var(--wl-sidebar-gap) + var(--wl-topbar-h) + 34px);
+  height: calc(var(--wl-sidebar-gap) + var(--wl-topbar-h) + 28px);
   z-index: 92;
   pointer-events: none;
-  background: linear-gradient(
+  background-color: var(--wl-background);
+  background-image: var(--wl-backdrop-glow);
+  background-attachment: fixed;
+  -webkit-mask-image: linear-gradient(
     to bottom,
-    var(--wl-background) 0%,
-    var(--wl-background) 58%,
-    color-mix(in srgb, var(--wl-background) 84%, transparent) 74%,
-    color-mix(in srgb, var(--wl-background) 38%, transparent) 88%,
+    #000 0%,
+    #000 58%,
+    rgba(0, 0, 0, 0.84) 74%,
+    rgba(0, 0, 0, 0.38) 88%,
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    #000 0%,
+    #000 58%,
+    rgba(0, 0, 0, 0.84) 74%,
+    rgba(0, 0, 0, 0.38) 88%,
     transparent 100%
   );
   transition: left var(--wl-dur-sidebar) var(--wl-ease-product);
@@ -1110,11 +1124,21 @@
   z-index: 92;
   pointer-events: none;
   opacity: 0;
-  background: linear-gradient(
+  background-color: var(--wl-background);
+  background-image: var(--wl-backdrop-glow);
+  background-attachment: fixed;
+  -webkit-mask-image: linear-gradient(
     to top,
-    var(--wl-background) 0%,
-    color-mix(in srgb, var(--wl-background) 86%, transparent) 30%,
-    color-mix(in srgb, var(--wl-background) 42%, transparent) 66%,
+    #000 0%,
+    rgba(0, 0, 0, 0.86) 30%,
+    rgba(0, 0, 0, 0.42) 66%,
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to top,
+    #000 0%,
+    rgba(0, 0, 0, 0.86) 30%,
+    rgba(0, 0, 0, 0.42) 66%,
     transparent 100%
   );
   transition: left var(--wl-dur-sidebar) var(--wl-ease-product), opacity 220ms var(--wl-ease-product);

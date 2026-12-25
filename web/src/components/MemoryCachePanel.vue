@@ -128,6 +128,7 @@ async function clearBrowserUiPrefs() {
           STORAGE_KEYS.token,
           STORAGE_KEYS.palette,
           STORAGE_KEYS.tone,
+          STORAGE_KEYS.cardStyle,
           STORAGE_KEYS.customSeeds,
           STORAGE_KEYS.fontPreset,
           STORAGE_KEYS.customFont,

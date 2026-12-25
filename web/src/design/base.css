@@ -21,13 +21,28 @@ body {
   letter-spacing: 0;
   color: var(--wl-on-background);
   background-color: var(--wl-background);
-  background-image:
-    radial-gradient(1100px 520px at 100% -8%, color-mix(in srgb, var(--wl-primary) 9%, transparent), transparent 62%),
-    radial-gradient(900px 520px at -5% 105%, color-mix(in srgb, var(--wl-tertiary) 7%, transparent), transparent 60%);
+  background-image: var(--wl-backdrop-glow);
   background-attachment: fixed;
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
   overflow-x: hidden;
+}
+
+/* Enrich ambient backdrop glows when an optical glass card style is active so backdrop-filter visibly refracts color & depth. */
+:root[data-card-style]:not([data-card-style="default"]) {
+  --wl-backdrop-glow:
+    radial-gradient(920px 580px at 8% -4%, color-mix(in srgb, var(--wl-primary) 30%, transparent), transparent 60%),
+    radial-gradient(880px 560px at 94% 98%, color-mix(in srgb, var(--wl-tertiary) 26%, transparent), transparent 58%),
+    radial-gradient(760px 480px at 86% 12%, color-mix(in srgb, var(--wl-secondary) 22%, transparent), transparent 56%),
+    radial-gradient(640px 420px at 46% 52%, color-mix(in srgb, var(--wl-primary) 14%, transparent), transparent 62%);
+}
+
+:root[data-tone="dark"][data-card-style]:not([data-card-style="default"]) {
+  --wl-backdrop-glow:
+    radial-gradient(960px 600px at 10% -4%, color-mix(in srgb, var(--wl-primary) 28%, transparent), transparent 60%),
+    radial-gradient(900px 580px at 94% 98%, color-mix(in srgb, var(--wl-tertiary) 22%, transparent), transparent 58%),
+    radial-gradient(760px 480px at 86% 14%, color-mix(in srgb, var(--wl-secondary) 20%, transparent), transparent 56%),
+    radial-gradient(680px 440px at 48% 52%, color-mix(in srgb, var(--wl-primary) 13%, transparent), transparent 62%);
 }
 
 ::-webkit-scrollbar {

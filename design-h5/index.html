@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN" data-tone="light" data-palette="teal">
+<html lang="zh-CN" data-tone="light" data-palette="cobalt">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -131,6 +131,13 @@
             </button>
 
             <div class="wl-palette-menu">
+              <button id="topbar-card-style-trigger" class="wl-locale-trigger" type="button" aria-haspopup="menu" aria-expanded="false" aria-label="Select card style" data-wl-tooltip="卡片材质">
+                <span data-icon="layers" data-icon-size="17"></span>
+              </button>
+              <div id="topbar-card-style-popover" class="wl-palette-popover wl-glass-strong" role="menu" hidden></div>
+            </div>
+
+            <div class="wl-palette-menu">
               <button id="topbar-palette-trigger" class="wl-palette-trigger" type="button" aria-haspopup="menu" aria-expanded="false" aria-label="Select palette">
                 <span id="topbar-palette-dots" class="wl-palette-dots"></span>
                 <span id="topbar-palette-label" class="wl-palette-trigger-label" data-zh="配色" data-en="Palette">配色</span>
@@ -151,11 +158,11 @@
               <div class="wl-page-title-row">
                 <h1 class="wl-page-title" data-zh="主题、样式体系与排版" data-en="Theme, Surface System & Typography">主题、样式体系与排版</h1>
               </div>
-              <p class="wl-page-desc" data-zh="直接复用 web/src/design/ 全部 12 份样式模块、WCAG 4.5:1 动态种子色算法与 6 通道动效引擎；默认与主应用一致采用青绿（Teal）配色，并使用独立存储键不修改业务应用配置。" data-en="Powered directly by all 12 CSS modules in web/src/design/, the WCAG 4.5:1 seed-color engine, and the 6-channel motion engine. Defaults to Teal aligned with the web app using isolated storage keys.">直接复用 web/src/design/ 全部 12 份样式模块、WCAG 4.5:1 动态种子色算法与 6 通道动效引擎；默认与主应用一致采用青绿（Teal）配色，并使用独立存储键不修改业务应用配置。</p>
+              <p class="wl-page-desc" data-zh="直接复用 web/src/design/ 全部 12 份样式模块、WCAG 4.5:1 动态种子色算法与 6 通道动效引擎；默认与主应用一致采用钴蓝雾灰（Cobalt Slate）配色与统一磨砂玻璃壳层，并使用独立存储键不修改业务应用配置。" data-en="Powered directly by all 12 CSS modules in web/src/design/, the WCAG 4.5:1 seed-color engine, and the 6-channel motion engine. Defaults to Cobalt Slate with unified frosted glass surfaces aligned with the web app using isolated storage keys.">直接复用 web/src/design/ 全部 12 份样式模块、WCAG 4.5:1 动态种子色算法与 6 通道动效引擎；默认与主应用一致采用钴蓝雾灰（Cobalt Slate）配色与统一磨砂玻璃壳层，并使用独立存储键不修改业务应用配置。</p>
             </div>
             <div class="wl-page-actions">
               <span class="wl-badge wl-badge-primary">12 CSS Modules</span>
-              <span class="wl-badge wl-badge-neutral">13 Palettes + RGB</span>
+              <span class="wl-badge wl-badge-neutral">14 Palettes + RGB</span>
               <span class="wl-badge wl-badge-success"><span class="wl-badge-dot"></span>29 Components</span>
             </div>
           </div>
@@ -163,8 +170,8 @@
           <section class="wl-card wl-card-spaced">
             <div class="wl-section-head">
               <div class="wl-section-head-main">
-                <h2 class="wl-section-title" data-zh="13 套动态配色预设与自定义 3 种子色" data-en="13 Dynamic Palette Presets & Custom 3-Seed RGB">13 套动态配色预设与自定义 3 种子色</h2>
-                <div class="wl-section-sub" data-zh="点击任意色卡触发 View Transition 切换；中性阶微染 3.5% 主色（单色为 0%），强调色经 20 步对比度迭代确保 >= 4.5:1。" data-en="Click any card to trigger View Transition reveal. Neutrals tint 3.5% primary (0% for Monochrome); accents iterate up to 20 steps for WCAG >= 4.5:1 contrast.">点击任意色卡触发 View Transition 切换；中性阶微染 3.5% 主色（单色为 0%），强调色经 20 步对比度迭代确保 &gt;= 4.5:1。</div>
+                <h2 class="wl-section-title" data-zh="14 套动态配色预设与自定义 3 种子色" data-en="14 Dynamic Palette Presets & Custom 3-Seed RGB">14 套动态配色预设与自定义 3 种子色</h2>
+                <div class="wl-section-sub" data-zh="点击任意色卡触发 View Transition 切换；默认采用钴蓝雾灰日夜主题，强调色经 20 步对比度迭代确保 >= 4.5:1。" data-en="Click any card to trigger View Transition reveal. Defaults to Cobalt Slate Day/Night; accents iterate up to 20 steps for WCAG >= 4.5:1 contrast.">点击任意色卡触发 View Transition 切换；默认采用钴蓝雾灰日夜主题，强调色经 20 步对比度迭代确保 &gt;= 4.5:1。</div>
               </div>
             </div>
             <div id="foundations-palette-grid" class="wl-palette-grid"></div>
@@ -173,22 +180,49 @@
                 <div class="wl-section-title" data-zh="自定义 3 种子色（实时派生全部角色）" data-en="Custom 3-Seed RGB (Live Role Derivation)">自定义 3 种子色（实时派生全部角色）</div>
                 <div class="wl-custom-palette-chips">
                   <label class="wl-custom-color-chip">
-                    <input type="color" class="wl-dh-color-input" data-custom-seed-idx="0" value="#006A6B" aria-label="Primary seed">
+                    <input type="color" class="wl-dh-color-input" data-custom-seed-idx="0" value="#2B5CE6" aria-label="Primary seed">
                     <span data-zh="主色" data-en="Primary">主色</span>
-                    <code data-custom-seed-hex="0">#006A6B</code>
+                    <code data-custom-seed-hex="0">#2B5CE6</code>
                   </label>
                   <label class="wl-custom-color-chip">
-                    <input type="color" class="wl-dh-color-input" data-custom-seed-idx="1" value="#4B6462" aria-label="Secondary seed">
+                    <input type="color" class="wl-dh-color-input" data-custom-seed-idx="1" value="#52607A" aria-label="Secondary seed">
                     <span data-zh="辅助色" data-en="Secondary">辅助色</span>
-                    <code data-custom-seed-hex="1">#4B6462</code>
+                    <code data-custom-seed-hex="1">#52607A</code>
                   </label>
                   <label class="wl-custom-color-chip">
-                    <input type="color" class="wl-dh-color-input" data-custom-seed-idx="2" value="#795A30" aria-label="Tertiary seed">
+                    <input type="color" class="wl-dh-color-input" data-custom-seed-idx="2" value="#A87B32" aria-label="Tertiary seed">
                     <span data-zh="第三色" data-en="Tertiary">第三色</span>
-                    <code data-custom-seed-hex="2">#795A30</code>
+                    <code data-custom-seed-hex="2">#A87B32</code>
                   </label>
                 </div>
               </div>
+            </div>
+          </section>
+
+          <section class="wl-card wl-card-spaced">
+            <div class="wl-section-head">
+              <div class="wl-section-head-main">
+                <div class="wl-row">
+                  <h2 class="wl-section-title" data-zh="卡片材质与光学样式（默认磨砂 + 9 种玻璃质感）" data-en="Card Surface & Optical Glass (Default Frosted + 9 Glass Materials)">卡片材质与光学样式（默认磨砂 + 9 种玻璃质感）</h2>
+                  <span id="foundations-card-style-badge" class="wl-badge wl-badge-primary">默认磨砂玻璃 · Default Frosted</span>
+                </div>
+                <div class="wl-section-sub" data-zh="导航栏、顶部栏与内容卡片默认采用统一磨砂玻璃；点击任意材质卡片实时切换全站光学质感，并可切换背景舞台对比折射层次。" data-en="Sidebar, topbar, and content cards use unified frosted glass by default; click any material card to switch globally and compare backdrops.">导航栏、顶部栏与内容卡片默认采用统一磨砂玻璃；点击任意材质卡片实时切换全站光学质感，并可切换背景舞台对比折射层次。</div>
+              </div>
+              <div class="wl-row">
+                <div class="wl-seg-control" role="group" aria-label="Preview backdrop">
+                  <button type="button" class="wl-seg-btn is-active" data-card-stage-bg="aurora" data-zh="极光夜幕" data-en="Aurora">极光夜幕</button>
+                  <button type="button" class="wl-seg-btn" data-card-stage-bg="sunset" data-zh="暖阳晚霞" data-en="Sunset">暖阳晚霞</button>
+                  <button type="button" class="wl-seg-btn" data-card-stage-bg="grid" data-zh="高对比网格" data-en="Grid">高对比网格</button>
+                </div>
+                <button id="foundations-card-style-reset" type="button" class="wl-btn wl-btn-text wl-btn-sm" hidden>
+                  <span data-icon="reset" data-icon-size="14"></span>
+                  <span class="wl-btn-label" data-zh="恢复默认" data-en="Reset">恢复默认</span>
+                </button>
+              </div>
+            </div>
+            <div id="foundations-card-style-default"></div>
+            <div id="foundations-card-style-stage" class="wl-card-style-stage" data-stage-bg="aurora">
+              <div id="foundations-card-style-grid" class="wl-card-style-grid" role="group" aria-label="Optical glass card styles"></div>
             </div>
           </section>
 

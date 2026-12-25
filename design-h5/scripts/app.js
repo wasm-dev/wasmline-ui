@@ -3,6 +3,7 @@
    modal focus stack, global tooltip layer, selection indicator, and viewport scroll edge fades. */
 
 import { PRESETS, CSS_VARS, buildFontStack, intToHex, schemeFor } from './palettes.js'
+import { CARD_STYLES, DEFAULT_CARD_STYLE, OPTICAL_CARD_STYLES, cardStyleMeta, isCardStyleId } from './card-styles.js'
 import { iconSvg } from './icons.js'
 import {
   DEFAULT_MOTION,
@@ -26,9 +27,10 @@ import {
 import { COMPONENT_CATALOG, TABLE_FIXTURE_ROWS, escapeHtml, renderComponentGroup } from './components.js'
 
 const STORAGE = {
-  palette: 'wl_ref_palette_v3',
+  palette: 'wl_ref_palette_v4',
   tone: 'wl_ref_tone_v2',
-  customSeeds: 'wl_ref_custom_seeds_v2',
+  cardStyle: 'wl_ref_card_style_v1',
+  customSeeds: 'wl_ref_custom_seeds_v3',
   fontPreset: 'wl_ref_font_preset_v2',
   customFont: 'wl_ref_custom_font_v2',
   fontSize: 'wl_ref_font_size_v2',
@@ -45,12 +47,15 @@ const VIEWS = {
   'feedback-icons': { icon: 'bell', groupZh: '共享组件 (29)', groupEn: 'Components (29)', titleZh: '反馈与图标 (8)', titleEn: 'Feedback & Icons (8)' },
 }
 
+const savedCardStyle = readStorage(STORAGE.cardStyle, 'default')
+
 const state = {
   view: 'foundations',
   locale: readStorage(STORAGE.locale, 'zh') === 'en' ? 'en' : 'zh',
-  palette: readStorage(STORAGE.palette, 'teal'),
+  palette: readStorage(STORAGE.palette, 'cobalt'),
   tone: readStorage(STORAGE.tone, 'light') === 'dark' ? 'dark' : 'light',
-  customSeeds: readJson(STORAGE.customSeeds, [0x006a6b, 0x4b6462, 0x795a30]),
+  cardStyle: isCardStyleId(savedCardStyle) ? savedCardStyle : 'default',
+  customSeeds: readJson(STORAGE.customSeeds, [0x2b5ce6, 0x52607a, 0xa87b32]),
   fontPreset: readStorage(STORAGE.fontPreset, 'chillround'),
   customFont: readStorage(STORAGE.customFont, ''),
   fontSize: clampNum(readStorage(STORAGE.fontSize, '14'), 13, 18, 14),
@@ -104,7 +109,30 @@ function applyThemeTokens() {
   }
   syncTopbarThemeUI()
   syncPaletteGridUI()
+  applyCardStyle()
   refreshTokenTable()
+}
+
+function applyCardStyle() {
+  const next = isCardStyleId(state.cardStyle) ? state.cardStyle : 'default'
+  state.cardStyle = next
+  document.documentElement.dataset.cardStyle = next
+  writeStorage(STORAGE.cardStyle, next)
+  syncCardStyleUI()
+}
+
+function setCardStyle(nextStyle, origin) {
+  if (!isCardStyleId(nextStyle) || nextStyle === state.cardStyle) return
+  const direction = nextStyle === 'default' ? 'contract' : 'expand'
+  if (origin) {
+    runThemeReveal(() => {
+      state.cardStyle = nextStyle
+      applyCardStyle()
+    }, origin, direction)
+  } else {
+    state.cardStyle = nextStyle
+    applyCardStyle()
+  }
 }
 
 function applyTypography() {
@@ -563,6 +591,7 @@ function applyLocaleText() {
   }
   syncTopbarThemeUI()
   syncPaletteGridUI()
+  syncCardStyleUI()
 }
 
 function setLocale(nextLocale, animate = true) {
@@ -625,11 +654,111 @@ function renderTopbarPaletteMenu() {
 }
 
 function closeTopbarPopovers() {
-  for (const [btnId, popId] of [['topbar-palette-trigger', 'topbar-palette-popover'], ['topbar-locale-trigger', 'topbar-locale-popover']]) {
+  for (const [btnId, popId] of [
+    ['topbar-palette-trigger', 'topbar-palette-popover'],
+    ['topbar-card-style-trigger', 'topbar-card-style-popover'],
+    ['topbar-locale-trigger', 'topbar-locale-popover'],
+  ]) {
     document.getElementById(btnId)?.setAttribute('aria-expanded', 'false')
     const p = document.getElementById(popId)
     if (p) closePopoverAnimated(p)
   }
+}
+
+function renderTopbarCardStyleMenu() {
+  const pop = document.getElementById('topbar-card-style-popover')
+  if (!pop) return
+  pop.innerHTML = `<div class="wl-palette-menu-header">${t('卡片材质', 'Card style')}</div>` + CARD_STYLES.map((item) => {
+    const active = item.id === state.cardStyle
+    const label = state.locale === 'en' ? item.en : `${item.zh} · ${item.en}`
+    return `<button type="button" class="wl-palette-menu-item ${active ? 'active' : ''}" role="menuitemradio" aria-checked="${active}" data-card-style-id="${item.id}">
+      <span class="wl-palette-item-name">${label}</span>
+      ${active ? iconSvg('check', 15) : ''}
+    </button>`
+  }).join('')
+  pop.querySelectorAll('[data-card-style-id]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const rect = btn.getBoundingClientRect()
+      closeTopbarPopovers()
+      setCardStyle(btn.dataset.cardStyleId, { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 })
+    })
+  })
+}
+
+function syncCardStyleUI() {
+  const active = cardStyleMeta(state.cardStyle)
+  const badge = document.getElementById('foundations-card-style-badge')
+  if (badge) {
+    badge.textContent = state.locale === 'en' ? active.en : `${active.zh} · ${active.en}`
+  }
+  const resetBtn = document.getElementById('foundations-card-style-reset')
+  if (resetBtn) {
+    resetBtn.hidden = state.cardStyle === 'default'
+  }
+  const trigger = document.getElementById('topbar-card-style-trigger')
+  if (trigger) {
+    trigger.setAttribute('data-wl-tooltip', t('卡片材质', 'Card style'))
+  }
+
+  const defaultWrap = document.getElementById('foundations-card-style-default')
+  if (defaultWrap) {
+    const isDef = state.cardStyle === 'default'
+    defaultWrap.innerHTML = `
+      <button type="button" class="wl-card-style-default-bar ${isDef ? 'is-selected' : ''}" aria-pressed="${isDef}" data-pick-card-style="default">
+        <div class="wl-card-style-default-main">
+          <div class="wl-card-style-default-head">
+            <span class="wl-badge wl-badge-neutral">${DEFAULT_CARD_STYLE.code}</span>
+            <span class="wl-card-style-default-title">${state.locale === 'en' ? DEFAULT_CARD_STYLE.en : `${DEFAULT_CARD_STYLE.zh} · ${DEFAULT_CARD_STYLE.en}`}</span>
+            <span class="wl-section-sub">${state.locale === 'en' ? DEFAULT_CARD_STYLE.tagEn : DEFAULT_CARD_STYLE.tagZh}</span>
+          </div>
+          <span class="wl-section-sub">${state.locale === 'en' ? DEFAULT_CARD_STYLE.descEn : DEFAULT_CARD_STYLE.descZh}</span>
+        </div>
+        <span class="wl-palette-card-check" style="opacity:${isDef ? 1 : 0};transform:scale(${isDef ? 1 : 0.5})" aria-hidden="true">${iconSvg('check', 12, 3)}</span>
+      </button>`
+    defaultWrap.querySelector('[data-pick-card-style]')?.addEventListener('click', (e) => {
+      const rect = e.currentTarget.getBoundingClientRect()
+      setCardStyle('default', { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 })
+    })
+  }
+
+  const grid = document.getElementById('foundations-card-style-grid')
+  if (grid) {
+    grid.innerHTML = OPTICAL_CARD_STYLES.map((item) => {
+      const selected = state.cardStyle === item.id
+      return `
+        <button type="button" class="wl-glass-card is-glass-${item.id} ${selected ? 'is-selected' : ''}" aria-pressed="${selected}" data-pick-card-style="${item.id}">
+          <div class="wl-glass-card-top">
+            <span class="wl-glass-badge">${item.code}</span>
+            <div class="wl-glass-card-top-right">
+              <span class="wl-glass-tag">${state.locale === 'en' ? item.tagEn : item.tagZh}</span>
+              <span class="wl-glass-check" aria-hidden="true">${iconSvg('check', 12, 3)}</span>
+            </div>
+          </div>
+          <div class="wl-glass-title">${state.locale === 'en' ? item.en : item.zh}</div>
+          <div class="wl-glass-desc">${state.locale === 'en' ? item.descEn : item.descZh}</div>
+          <div class="wl-glass-sample-row">
+            <span class="wl-glass-sample-dot" aria-hidden="true"></span>
+            <div class="wl-glass-sample-text">
+              <div class="wl-glass-sample-title">${state.locale === 'en' ? item.sampleTitleEn : item.sampleTitleZh}</div>
+              <div class="wl-glass-sample-sub">${state.locale === 'en' ? item.sampleSubEn : item.sampleSubZh}</div>
+            </div>
+            <span class="wl-glass-sample-val">${state.locale === 'en' ? item.sampleValEn : item.sampleValZh}</span>
+          </div>
+          <div class="wl-glass-meta">
+            <span>${item.spec}</span>
+            <span>${selected ? t('已启用', 'Active') : t('点击切换', 'Apply')}</span>
+          </div>
+        </button>`
+    }).join('')
+    grid.querySelectorAll('[data-pick-card-style]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const rect = btn.getBoundingClientRect()
+        setCardStyle(btn.dataset.pickCardStyle, { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 })
+      })
+    })
+  }
+
+  renderTopbarCardStyleMenu()
 }
 
 function syncPaletteGridUI() {
@@ -1935,6 +2064,31 @@ function bootstrap() {
       openPopoverAnimated(pop)
       trigger.setAttribute('aria-expanded', 'true')
     }
+  })
+  document.getElementById('topbar-card-style-trigger')?.addEventListener('click', (e) => {
+    const trigger = e.currentTarget
+    const pop = document.getElementById('topbar-card-style-popover')
+    const willOpen = trigger.getAttribute('aria-expanded') !== 'true'
+    closeTopbarPopovers()
+    if (willOpen) {
+      openPopoverAnimated(pop)
+      trigger.setAttribute('aria-expanded', 'true')
+    }
+  })
+  const cardStage = document.getElementById('foundations-card-style-stage')
+  document.querySelectorAll('[data-card-stage-bg]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      if (cardStage) cardStage.dataset.stageBg = btn.dataset.cardStageBg
+      document.querySelectorAll('[data-card-stage-bg]').forEach((b) => {
+        const active = b === btn
+        b.classList.toggle('is-active', active)
+        b.setAttribute('aria-pressed', String(active))
+      })
+    })
+  })
+  document.getElementById('foundations-card-style-reset')?.addEventListener('click', (e) => {
+    const rect = e.currentTarget.getBoundingClientRect()
+    setCardStyle('default', { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 })
   })
   document.getElementById('topbar-locale-trigger')?.addEventListener('click', (e) => {
     const trigger = e.currentTarget

@@ -28,11 +28,11 @@ describe('theme schemes', () => {
     expect(theme.palette).toBe(original)
   })
 
-  it('defaults to teal palette and lists teal first', () => {
+  it('defaults to cobalt slate palette and lists cobalt first', () => {
     setActivePinia(createPinia())
     const theme = useThemeStore()
-    expect(PRESETS[0].id).toBe('teal')
-    expect(theme.palette).toBe('teal')
+    expect(PRESETS[0].id).toBe('cobalt')
+    expect(theme.palette).toBe('cobalt')
   })
 
   it('computes light and dark accent roles for every preset', () => {
@@ -43,5 +43,25 @@ describe('theme schemes', () => {
       expect(dark.primary).toMatch(/^#[0-9A-F]{6}$/)
       expect(light.surface).not.toBe(dark.surface)
     }
+  })
+
+  it('defaults to solid card style, validates transitions, and resets cleanly', () => {
+    setActivePinia(createPinia())
+    const theme = useThemeStore()
+    expect(theme.cardStyle).toBe('default')
+    expect(document.documentElement.dataset.cardStyle).toBe('default')
+    expect(theme.CARD_STYLES).toHaveLength(10)
+
+    theme.setCardStyle('liquid')
+    expect(theme.cardStyle).toBe('liquid')
+    expect(document.documentElement.dataset.cardStyle).toBe('liquid')
+
+    // Unknown styles are ignored
+    theme.setCardStyle('unknown' as never)
+    expect(theme.cardStyle).toBe('liquid')
+
+    theme.resetCardStyle()
+    expect(theme.cardStyle).toBe('default')
+    expect(document.documentElement.dataset.cardStyle).toBe('default')
   })
 })

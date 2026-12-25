@@ -144,8 +144,8 @@ function harmonizeFromPrimary() {
   loadRoleIntoPicker(activeRole.value)
 }
 
-function resetToTeal() {
-  draftHexes.value = ['#0E7471', '#4B6462', '#795A30']
+function resetToDefaultPalette() {
+  draftHexes.value = ['#2B5CE6', '#52607A', '#A87B32']
   loadRoleIntoPicker(0)
 }
 
@@ -369,7 +369,7 @@ function applyColors() {
 
     <template #footer>
       <div class="wl-spread" style="width: 100%;">
-        <WlButton variant="text" size="sm" icon="reset" @click="resetToTeal">{{ t('恢复青绿基底', 'Reset to Teal') }}</WlButton>
+        <WlButton variant="text" size="sm" icon="reset" @click="resetToDefaultPalette">{{ t('恢复钴蓝基底', 'Reset to Cobalt Slate') }}</WlButton>
         <div class="wl-btn-row">
           <WlButton variant="outlined" @click="emit('close')">{{ t('取消', 'Cancel') }}</WlButton>
           <WlButton variant="primary" icon="check" :disabled="!!hexError" @click="applyColors">{{ t('应用配色', 'Apply palette') }}</WlButton>
