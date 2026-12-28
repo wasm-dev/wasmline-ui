@@ -237,8 +237,11 @@
 
 .wl-skeleton-kpi-card {
   background: var(--wl-card-bg);
-  border: 1px solid var(--wl-outline-variant);
+  backdrop-filter: blur(24px) saturate(155%);
+  -webkit-backdrop-filter: blur(24px) saturate(155%);
+  border: 1px solid var(--wl-card-border);
   border-radius: var(--wl-r-md);
+  box-shadow: var(--wl-card-inset), var(--wl-shadow-card);
   padding: 16px;
   min-height: 106px;
   display: flex;

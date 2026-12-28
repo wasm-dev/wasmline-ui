@@ -30,12 +30,12 @@ Every radius value must map to a semantic role:
   - `--wl-shadow-float`: popovers, menus, tooltips, toasts
   - `--wl-shadow-dialog`: modal dialogs and mobile drawer
 - **Default frosted glass (`data-card-style="default"`)**:
-  - Applied uniformly to `.wl-card`, `.wl-kpi-card`, `.wl-vtabs-rail` (`blur(24px) saturate(155%)`) and `.wl-sidebar`, `.wl-topbar` (`blur(26px) saturate(160%)`).
+  - Applied uniformly to `.wl-card`, `.wl-kpi-card`, `.wl-vtabs-rail`, `.wl-workflow-summary`, `.wl-skeleton-kpi-card`, `.wl-reference-index` (`blur(24px) saturate(155%)`) and `.wl-sidebar`, `.wl-topbar` (`blur(26px) saturate(160%)`).
   - Surface tokens (`tokens.css`): top-lit translucent gradient (`--wl-card-bg` / `--wl-sidebar-bg` / `--wl-appbar`, 56%–74% opacity in light, 50%–68% in dark), translucent glass rim (`--wl-card-border`: `color-mix(in srgb, var(--wl-outline) 22%, rgba(255, 255, 255, 0.82))` in light, `rgba(255, 255, 255, 0.16)` in dark), and 4-edge specular bevel + inner glow (`--wl-card-inset`).
   - Reduced transparency fallback: `@media (prefers-reduced-transparency: reduce)` collapses `--wl-card-bg`, `--wl-sidebar-bg`, `--wl-appbar`, and `--wl-panel-bg` to opaque surface tokens.
 - **10-material optical glass system (`cardStyles.ts` / `design-h5/scripts/card-styles.js` / `layout.css` / `pages.css`)**:
   - Stored on `document.documentElement.dataset.cardStyle` (app storage key `wasmline_ui_card_style`; `design-h5` isolated key `wl_ref_card_style`) and animated via `theme.setCardStyle(id, origin)` View Transition reveal.
-  - All presets target `:is(.wl-card, .wl-kpi-card, .wl-sidebar, .wl-topbar, .wl-vtabs-rail)` uniformly and must remain **orthogonal to `data-tone="light" | "dark"`** (every material defines dedicated light and dark surface mixes without forcing dark ink/surfaces inside light mode):
+  - All presets target `:is(.wl-card, .wl-kpi-card, .wl-sidebar, .wl-topbar, .wl-vtabs-rail, .wl-workflow-summary, .wl-skeleton-kpi-card, .wl-reference-index)` uniformly and must remain **orthogonal to `data-tone="light" | "dark"`** (every material defines dedicated light and dark surface mixes without forcing dark ink/surfaces inside light mode):
     - `00 · default` (Default Frosted): `blur(24px) saturate(155%)`, balanced shell frost
     - `01 · soft` (Soft Glow): `blur(20px) saturate(155%) brightness(1.04)`, radial primary/tertiary luminescence
     - `02 · frosted` (Frosted): `blur(32px) saturate(120%)` + fine SVG fractal noise texture

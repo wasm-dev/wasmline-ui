@@ -113,8 +113,8 @@
     backdrop-filter var(--wl-dur-component) var(--wl-ease-product);
 }
 
-/* Optical glass surface presets applied uniformly across cards, KPI tiles, sidebar, topbar, and vertical tab rails */
-:root[data-card-style="soft"] :is(.wl-card, .wl-kpi-card, .wl-sidebar, .wl-topbar, .wl-vtabs-rail) {
+/* Optical glass surface presets applied uniformly across cards, KPI tiles, sidebar, topbar, vertical tab rails, workflow summary, and index rails */
+:root[data-card-style="soft"] :is(.wl-card, .wl-kpi-card, .wl-sidebar, .wl-topbar, .wl-vtabs-rail, .wl-workflow-summary, .wl-skeleton-kpi-card, .wl-reference-index) {
   background:
     radial-gradient(120% 90% at 0% 0%, color-mix(in srgb, var(--wl-primary-container) 42%, transparent) 0%, transparent 56%),
     linear-gradient(
@@ -131,7 +131,7 @@
     inset 0 1px 0 rgba(255, 255, 255, 0.90),
     inset 0 0 32px color-mix(in srgb, var(--wl-surface) 56%, transparent);
 }
-:root[data-tone="dark"][data-card-style="soft"] :is(.wl-card, .wl-kpi-card, .wl-sidebar, .wl-topbar, .wl-vtabs-rail) {
+:root[data-tone="dark"][data-card-style="soft"] :is(.wl-card, .wl-kpi-card, .wl-sidebar, .wl-topbar, .wl-vtabs-rail, .wl-workflow-summary, .wl-skeleton-kpi-card, .wl-reference-index) {
   background:
     radial-gradient(120% 90% at 0% 0%, color-mix(in srgb, var(--wl-primary) 24%, transparent) 0%, transparent 58%),
     linear-gradient(
@@ -147,7 +147,7 @@
     inset 0 0 32px rgba(255, 255, 255, 0.08);
 }
 
-:root[data-card-style="frosted"] :is(.wl-card, .wl-kpi-card, .wl-sidebar, .wl-topbar, .wl-vtabs-rail) {
+:root[data-card-style="frosted"] :is(.wl-card, .wl-kpi-card, .wl-sidebar, .wl-topbar, .wl-vtabs-rail, .wl-workflow-summary, .wl-skeleton-kpi-card, .wl-reference-index) {
   background:
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='0.045'/%3E%3C/svg%3E"),
     linear-gradient(
@@ -163,7 +163,7 @@
     inset 0 -1px 0 rgba(255, 255, 255, 0.32),
     var(--wl-shadow-card);
 }
-:root[data-tone="dark"][data-card-style="frosted"] :is(.wl-card, .wl-kpi-card, .wl-sidebar, .wl-topbar, .wl-vtabs-rail) {
+:root[data-tone="dark"][data-card-style="frosted"] :is(.wl-card, .wl-kpi-card, .wl-sidebar, .wl-topbar, .wl-vtabs-rail, .wl-workflow-summary, .wl-skeleton-kpi-card, .wl-reference-index) {
   background:
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='0.06'/%3E%3C/svg%3E"),
     linear-gradient(
@@ -177,7 +177,7 @@
     0 18px 42px -12px rgba(0, 0, 0, 0.50);
 }
 
-:root[data-card-style="liquid"] :is(.wl-card, .wl-kpi-card, .wl-sidebar, .wl-topbar, .wl-vtabs-rail) {
+:root[data-card-style="liquid"] :is(.wl-card, .wl-kpi-card, .wl-sidebar, .wl-topbar, .wl-vtabs-rail, .wl-workflow-summary, .wl-skeleton-kpi-card, .wl-reference-index) {
   background:
     radial-gradient(110% 60% at 50% 0%, rgba(255, 255, 255, 0.58) 0%, rgba(255, 255, 255, 0.0) 58%),
     linear-gradient(
@@ -197,7 +197,7 @@
     inset 1px 0 1px rgba(255, 255, 255, 0.55),
     inset -1px 0 1px rgba(255, 255, 255, 0.35);
 }
-:root[data-tone="dark"][data-card-style="liquid"] :is(.wl-card, .wl-kpi-card, .wl-sidebar, .wl-topbar, .wl-vtabs-rail) {
+:root[data-tone="dark"][data-card-style="liquid"] :is(.wl-card, .wl-kpi-card, .wl-sidebar, .wl-topbar, .wl-vtabs-rail, .wl-workflow-summary, .wl-skeleton-kpi-card, .wl-reference-index) {
   background:
     radial-gradient(110% 55% at 50% 0%, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0) 58%),
     linear-gradient(
@@ -215,7 +215,7 @@
     inset 1px 0 1px rgba(255, 255, 255, 0.16);
 }
 
-:root[data-card-style="reflective"] :is(.wl-card, .wl-kpi-card, .wl-sidebar, .wl-topbar, .wl-vtabs-rail) {
+:root[data-card-style="reflective"] :is(.wl-card, .wl-kpi-card, .wl-sidebar, .wl-topbar, .wl-vtabs-rail, .wl-workflow-summary, .wl-skeleton-kpi-card, .wl-reference-index) {
   background:
     linear-gradient(
       126deg,
@@ -235,7 +235,7 @@
     inset 0 1.5px 0 rgba(255, 255, 255, 0.96),
     inset 0 -1px 0 rgba(255, 255, 255, 0.36);
 }
-:root[data-tone="dark"][data-card-style="reflective"] :is(.wl-card, .wl-kpi-card, .wl-sidebar, .wl-topbar, .wl-vtabs-rail) {
+:root[data-tone="dark"][data-card-style="reflective"] :is(.wl-card, .wl-kpi-card, .wl-sidebar, .wl-topbar, .wl-vtabs-rail, .wl-workflow-summary, .wl-skeleton-kpi-card, .wl-reference-index) {
   background:
     linear-gradient(
       126deg,
@@ -253,20 +253,20 @@
     inset 0 1.5px 0 rgba(255, 255, 255, 0.38);
 }
 
-:root[data-card-style="blurred"] :is(.wl-card, .wl-kpi-card, .wl-sidebar, .wl-topbar, .wl-vtabs-rail) {
+:root[data-card-style="blurred"] :is(.wl-card, .wl-kpi-card, .wl-sidebar, .wl-topbar, .wl-vtabs-rail, .wl-workflow-summary, .wl-skeleton-kpi-card, .wl-reference-index) {
   background: color-mix(in srgb, var(--wl-surface) 58%, transparent);
   backdrop-filter: blur(48px) saturate(108%);
   -webkit-backdrop-filter: blur(48px) saturate(108%);
   border-color: color-mix(in srgb, var(--wl-outline-variant) 54%, transparent);
   box-shadow: 0 16px 38px -16px rgba(16, 24, 44, 0.18);
 }
-:root[data-tone="dark"][data-card-style="blurred"] :is(.wl-card, .wl-kpi-card, .wl-sidebar, .wl-topbar, .wl-vtabs-rail) {
+:root[data-tone="dark"][data-card-style="blurred"] :is(.wl-card, .wl-kpi-card, .wl-sidebar, .wl-topbar, .wl-vtabs-rail, .wl-workflow-summary, .wl-skeleton-kpi-card, .wl-reference-index) {
   background: color-mix(in srgb, var(--wl-surface-container-low) 54%, transparent);
   border-color: rgba(255, 255, 255, 0.11);
   box-shadow: 0 18px 42px -12px rgba(0, 0, 0, 0.50);
 }
 
-:root[data-card-style="mica"] :is(.wl-card, .wl-kpi-card, .wl-sidebar, .wl-topbar, .wl-vtabs-rail) {
+:root[data-card-style="mica"] :is(.wl-card, .wl-kpi-card, .wl-sidebar, .wl-topbar, .wl-vtabs-rail, .wl-workflow-summary, .wl-skeleton-kpi-card, .wl-reference-index) {
   background: linear-gradient(
     160deg,
     color-mix(in srgb, var(--wl-surface) 88%, var(--wl-primary-container)) 0%,
@@ -279,7 +279,7 @@
     inset 0 1px 0 rgba(255, 255, 255, 0.72),
     0 12px 30px -14px rgba(16, 24, 44, 0.14);
 }
-:root[data-tone="dark"][data-card-style="mica"] :is(.wl-card, .wl-kpi-card, .wl-sidebar, .wl-topbar, .wl-vtabs-rail) {
+:root[data-tone="dark"][data-card-style="mica"] :is(.wl-card, .wl-kpi-card, .wl-sidebar, .wl-topbar, .wl-vtabs-rail, .wl-workflow-summary, .wl-skeleton-kpi-card, .wl-reference-index) {
   background: linear-gradient(
     160deg,
     color-mix(in srgb, var(--wl-surface-container-low) 88%, var(--wl-primary)) 0%,
@@ -291,7 +291,7 @@
     0 14px 32px -10px rgba(0, 0, 0, 0.48);
 }
 
-:root[data-card-style="acrylic"] :is(.wl-card, .wl-kpi-card, .wl-sidebar, .wl-topbar, .wl-vtabs-rail) {
+:root[data-card-style="acrylic"] :is(.wl-card, .wl-kpi-card, .wl-sidebar, .wl-topbar, .wl-vtabs-rail, .wl-workflow-summary, .wl-skeleton-kpi-card, .wl-reference-index) {
   background:
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='0.05'/%3E%3C/svg%3E"),
     linear-gradient(
@@ -307,7 +307,7 @@
     0 18px 42px -14px color-mix(in srgb, var(--wl-primary) 22%, rgba(16, 24, 44, 0.20)),
     inset 0 1px 0 rgba(255, 255, 255, 0.90);
 }
-:root[data-tone="dark"][data-card-style="acrylic"] :is(.wl-card, .wl-kpi-card, .wl-sidebar, .wl-topbar, .wl-vtabs-rail) {
+:root[data-tone="dark"][data-card-style="acrylic"] :is(.wl-card, .wl-kpi-card, .wl-sidebar, .wl-topbar, .wl-vtabs-rail, .wl-workflow-summary, .wl-skeleton-kpi-card, .wl-reference-index) {
   background:
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='0.07'/%3E%3C/svg%3E"),
     linear-gradient(
@@ -322,7 +322,7 @@
     inset 0 1px 0 rgba(255, 255, 255, 0.24);
 }
 
-:root[data-card-style="prism"] :is(.wl-card, .wl-kpi-card, .wl-sidebar, .wl-topbar, .wl-vtabs-rail) {
+:root[data-card-style="prism"] :is(.wl-card, .wl-kpi-card, .wl-sidebar, .wl-topbar, .wl-vtabs-rail, .wl-workflow-summary, .wl-skeleton-kpi-card, .wl-reference-index) {
   background:
     linear-gradient(
       140deg,
@@ -344,7 +344,7 @@
     0 18px 42px -14px color-mix(in srgb, var(--wl-primary) 26%, rgba(16, 24, 44, 0.20)),
     0 0 24px -6px rgba(132, 148, 255, 0.34);
 }
-:root[data-tone="dark"][data-card-style="prism"] :is(.wl-card, .wl-kpi-card, .wl-sidebar, .wl-topbar, .wl-vtabs-rail) {
+:root[data-tone="dark"][data-card-style="prism"] :is(.wl-card, .wl-kpi-card, .wl-sidebar, .wl-topbar, .wl-vtabs-rail, .wl-workflow-summary, .wl-skeleton-kpi-card, .wl-reference-index) {
   background:
     linear-gradient(
       140deg,
@@ -365,7 +365,7 @@
     0 0 26px -4px rgba(124, 152, 255, 0.38);
 }
 
-:root[data-card-style="crystal"] :is(.wl-card, .wl-kpi-card, .wl-sidebar, .wl-topbar, .wl-vtabs-rail) {
+:root[data-card-style="crystal"] :is(.wl-card, .wl-kpi-card, .wl-sidebar, .wl-topbar, .wl-vtabs-rail, .wl-workflow-summary, .wl-skeleton-kpi-card, .wl-reference-index) {
   background:
     linear-gradient(
       135deg,
@@ -386,7 +386,7 @@
     inset 0 -1px 0 color-mix(in srgb, var(--wl-outline) 20%, rgba(255, 255, 255, 0.55)),
     inset -1px 0 0 rgba(255, 255, 255, 0.42);
 }
-:root[data-tone="dark"][data-card-style="crystal"] :is(.wl-card, .wl-kpi-card, .wl-sidebar, .wl-topbar, .wl-vtabs-rail) {
+:root[data-tone="dark"][data-card-style="crystal"] :is(.wl-card, .wl-kpi-card, .wl-sidebar, .wl-topbar, .wl-vtabs-rail, .wl-workflow-summary, .wl-skeleton-kpi-card, .wl-reference-index) {
   background:
     linear-gradient(
       135deg,
