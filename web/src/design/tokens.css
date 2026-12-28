@@ -62,15 +62,15 @@
   --wl-info-fg: #123280;
 
   /* 4-layer frosted surface elevation tokens */
-  --wl-card-bg: color-mix(in srgb, var(--wl-surface) 74%, transparent);
-  --wl-card-border: color-mix(in srgb, var(--wl-outline) 54%, var(--wl-outline-variant));
-  --wl-card-inset: inset 0 1px 0 rgba(255, 255, 255, 0.88);
-  --wl-panel-bg: color-mix(in srgb, var(--wl-surface-container-high) 56%, transparent);
+  --wl-card-bg: linear-gradient(155deg, color-mix(in srgb, var(--wl-surface) 68%, transparent) 0%, color-mix(in srgb, var(--wl-surface-container-low) 56%, transparent) 100%);
+  --wl-card-border: color-mix(in srgb, var(--wl-outline) 22%, rgba(255, 255, 255, 0.82));
+  --wl-card-inset: inset 0 1px 0 rgba(255, 255, 255, 0.94), inset 1px 0 0 rgba(255, 255, 255, 0.45), inset 0 -1px 0 rgba(255, 255, 255, 0.30), inset 0 0 24px rgba(255, 255, 255, 0.28);
+  --wl-panel-bg: color-mix(in srgb, var(--wl-surface-container-high) 46%, transparent);
   --wl-control-bg: var(--wl-surface);
-  --wl-sidebar-bg: color-mix(in srgb, var(--wl-surface-container-low) 74%, transparent);
-  --wl-sidebar-active-bg: color-mix(in srgb, var(--wl-surface) 94%, transparent);
-  --wl-shadow-card: 0 1px 2px rgba(20, 35, 68, 0.04), 0 10px 28px -12px rgba(24, 42, 82, 0.11);
-  --wl-shadow-card-hover: 0 2px 6px rgba(20, 35, 68, 0.06), 0 16px 36px -14px rgba(24, 42, 82, 0.16);
+  --wl-sidebar-bg: linear-gradient(168deg, color-mix(in srgb, var(--wl-surface) 68%, transparent) 0%, color-mix(in srgb, var(--wl-surface-container-low) 56%, transparent) 100%);
+  --wl-sidebar-active-bg: color-mix(in srgb, var(--wl-surface) 92%, transparent);
+  --wl-shadow-card: 0 0 0 0.5px rgba(24, 38, 72, 0.08), 0 1px 2px rgba(18, 32, 66, 0.05), 0 12px 32px -12px rgba(20, 38, 76, 0.14);
+  --wl-shadow-card-hover: 0 0 0 0.5px rgba(24, 38, 72, 0.11), 0 2px 8px rgba(18, 32, 66, 0.07), 0 18px 40px -14px rgba(20, 38, 76, 0.19);
   --wl-shadow-row: 0 1px 2px rgba(20, 35, 68, 0.03), 0 4px 12px -6px rgba(24, 42, 82, 0.08);
   --wl-shadow-appbar: 0 1px 0 var(--wl-outline-variant);
   --wl-shadow-float: 0 12px 32px -6px rgba(18, 32, 66, 0.15), 0 3px 10px rgba(18, 32, 66, 0.06);
@@ -146,13 +146,14 @@
   --wl-glass-edge: rgba(255, 255, 255, 0.70);
   --wl-glass-top: color-mix(in srgb, var(--wl-surface) 92%, transparent);
   --wl-glass-bottom: color-mix(in srgb, var(--wl-surface-container-low) 88%, transparent);
-  --wl-appbar: color-mix(in srgb, var(--wl-surface-container-low) 78%, transparent);
+  --wl-appbar: linear-gradient(180deg, color-mix(in srgb, var(--wl-surface) 74%, transparent) 0%, color-mix(in srgb, var(--wl-surface-container-low) 60%, transparent) 100%);
 
   /* Page backdrop glows (shared by body and scroll edge fade veils) */
   --wl-backdrop-glow:
-    radial-gradient(960px 620px at 8% -6%, color-mix(in srgb, var(--wl-primary) 20%, transparent), transparent 64%),
-    radial-gradient(880px 580px at 96% 102%, color-mix(in srgb, var(--wl-tertiary) 18%, transparent), transparent 62%),
-    radial-gradient(720px 440px at 88% 8%, color-mix(in srgb, var(--wl-secondary) 14%, transparent), transparent 58%);
+    radial-gradient(960px 620px at 8% -6%, color-mix(in srgb, var(--wl-primary) 26%, transparent), transparent 62%),
+    radial-gradient(880px 580px at 96% 102%, color-mix(in srgb, var(--wl-tertiary) 22%, transparent), transparent 60%),
+    radial-gradient(740px 460px at 88% 10%, color-mix(in srgb, var(--wl-secondary) 18%, transparent), transparent 56%),
+    radial-gradient(660px 440px at 46% 48%, color-mix(in srgb, var(--wl-primary) 11%, transparent), transparent 64%);
 }
 
 :root[data-tone="light"] {
@@ -175,15 +176,15 @@
   --wl-warning-fg: #fcd98b;
   --wl-info-bg: #1a3362;
   --wl-info-fg: #c6daff;
-  --wl-card-bg: color-mix(in srgb, var(--wl-surface-container-low) 78%, transparent);
-  --wl-card-border: rgba(255, 255, 255, 0.13);
-  --wl-card-inset: inset 0 1px 0 rgba(255, 255, 255, 0.08);
-  --wl-panel-bg: color-mix(in srgb, var(--wl-surface-container-lowest) 64%, transparent);
+  --wl-card-bg: linear-gradient(155deg, color-mix(in srgb, var(--wl-surface-container-high) 60%, transparent) 0%, color-mix(in srgb, var(--wl-surface-container-low) 50%, transparent) 100%);
+  --wl-card-border: rgba(255, 255, 255, 0.16);
+  --wl-card-inset: inset 0 1px 0 rgba(255, 255, 255, 0.20), inset 1px 0 0 rgba(255, 255, 255, 0.08), inset 0 -1px 0 rgba(255, 255, 255, 0.05), inset 0 0 24px rgba(255, 255, 255, 0.04);
+  --wl-panel-bg: color-mix(in srgb, var(--wl-surface-container-lowest) 52%, transparent);
   --wl-control-bg: var(--wl-surface-container-low);
-  --wl-sidebar-bg: color-mix(in srgb, var(--wl-surface) 80%, transparent);
-  --wl-sidebar-active-bg: color-mix(in srgb, var(--wl-surface-container-high) 96%, transparent);
-  --wl-shadow-card: 0 1px 2px rgba(0, 0, 0, 0.30), 0 10px 28px -10px rgba(0, 0, 0, 0.34);
-  --wl-shadow-card-hover: 0 4px 12px rgba(0, 0, 0, 0.38), 0 16px 36px -12px rgba(0, 0, 0, 0.44);
+  --wl-sidebar-bg: linear-gradient(168deg, color-mix(in srgb, var(--wl-surface-container) 64%, transparent) 0%, color-mix(in srgb, var(--wl-surface) 52%, transparent) 100%);
+  --wl-sidebar-active-bg: color-mix(in srgb, var(--wl-surface-container-high) 94%, transparent);
+  --wl-shadow-card: 0 0 0 0.5px rgba(0, 0, 0, 0.45), 0 1px 2px rgba(0, 0, 0, 0.34), 0 14px 34px -10px rgba(0, 0, 0, 0.46);
+  --wl-shadow-card-hover: 0 0 0 0.5px rgba(0, 0, 0, 0.50), 0 4px 12px rgba(0, 0, 0, 0.42), 0 20px 42px -12px rgba(0, 0, 0, 0.56);
   --wl-shadow-row: 0 1px 2px rgba(0, 0, 0, 0.24), 0 4px 12px -6px rgba(0, 0, 0, 0.28);
   --wl-shadow-appbar: 0 1px 0 var(--wl-outline-variant);
   --wl-shadow-float: 0 16px 40px rgba(0, 0, 0, 0.54), 0 4px 12px rgba(0, 0, 0, 0.30);
@@ -193,9 +194,25 @@
   --wl-glass-edge: rgba(255, 255, 255, 0.09);
   --wl-glass-top: color-mix(in srgb, var(--wl-surface-container-high) 94%, transparent);
   --wl-glass-bottom: color-mix(in srgb, var(--wl-surface-container-low) 92%, transparent);
-  --wl-appbar: color-mix(in srgb, var(--wl-surface) 78%, transparent);
+  --wl-appbar: linear-gradient(180deg, color-mix(in srgb, var(--wl-surface-container) 68%, transparent) 0%, color-mix(in srgb, var(--wl-surface) 56%, transparent) 100%);
   --wl-backdrop-glow:
-    radial-gradient(960px 620px at 8% -6%, color-mix(in srgb, var(--wl-primary) 18%, transparent), transparent 64%),
-    radial-gradient(880px 580px at 96% 102%, color-mix(in srgb, var(--wl-tertiary) 15%, transparent), transparent 62%),
-    radial-gradient(720px 440px at 88% 8%, color-mix(in srgb, var(--wl-secondary) 12%, transparent), transparent 58%);
+    radial-gradient(960px 620px at 8% -6%, color-mix(in srgb, var(--wl-primary) 24%, transparent), transparent 62%),
+    radial-gradient(880px 580px at 96% 102%, color-mix(in srgb, var(--wl-tertiary) 19%, transparent), transparent 60%),
+    radial-gradient(740px 460px at 88% 10%, color-mix(in srgb, var(--wl-secondary) 16%, transparent), transparent 56%),
+    radial-gradient(660px 440px at 46% 48%, color-mix(in srgb, var(--wl-primary) 10%, transparent), transparent 64%);
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  :root {
+    --wl-card-bg: var(--wl-surface);
+    --wl-sidebar-bg: var(--wl-surface-container-low);
+    --wl-appbar: var(--wl-surface-container-low);
+    --wl-panel-bg: var(--wl-surface-container);
+  }
+  :root[data-tone="dark"] {
+    --wl-card-bg: var(--wl-surface-container-low);
+    --wl-sidebar-bg: var(--wl-surface);
+    --wl-appbar: var(--wl-surface);
+    --wl-panel-bg: var(--wl-surface-container-lowest);
+  }
 }

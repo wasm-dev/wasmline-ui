@@ -14,10 +14,10 @@ All motion parameters live in one reactive store and project onto `document.docu
   5. **Theme reveal** (`--wl-dur-theme-reveal`, `--wl-dur-theme-disc = round(theme * 1.35)`, `data-theme-motion`): 7 modes (`circle-reveal`, `diamond-reveal`, `curtain-wipe`, `diagonal-sweep`, `blur-dissolve`, `crossfade`, `none`).
   6. **UI panels** (`--wl-dur-ui`, `data-ui-motion`): 5 modes (`slide-fade`, `scale-pop`, `blur-rise`, `fade`, `none`).
 
-## 2. Theme Switch Reveal (`stores/theme.ts` + `motion.css`)
+## 2. Theme & Card Style Switch Reveal (`stores/theme.ts` + `motion.css`)
 
 1. Remove any active `.wl-btn-ripple` elements before capturing snapshots so half-expanded ripples are never frozen into View Transition frames.
-2. Compute click origin `(x, y)` and farthest viewport corner distance `radius`; set `--wl-vt-x`, `--wl-vt-y`, `--wl-vt-cover = radius / 0.6`.
+2. Compute click origin `(x, y)` and farthest viewport corner distance `radius`; set `--wl-vt-x`, `--wl-vt-y`, `--wl-vt-cover = radius / 0.6`. Both palette/tone switches (`setAppearance`) and optical glass material switches (`setCardStyle`, using `expand` for optical presets and `contract` when resetting to `default`) share `revealTransition`.
 3. Set `root.dataset.vt` (`expand` / `contract` for `circle-reveal`, or style name). While `[data-vt]` is present, force `transition-duration: 0s !important; transition-delay: 0s !important;` on all descendants (`motion.css:4-7`) so CSS color transitions do not fight the snapshot reveal.
 4. Animate `::view-transition-new(root)` using registered `@property --wl-vt-r` (`syntax: "<length>"`) inside a feathered `radial-gradient` mask (`60%` solid to `100%` transparent) for `circle-reveal`, or `clip-path` / `filter: blur()` for the other modes.
 5. Track a monotonically increasing `transitionRevision` counter so overlapping clicks only clean up on the latest finished promise.
@@ -67,5 +67,5 @@ All motion parameters live in one reactive store and project onto `document.docu
 
 Always pair CSS and JS guards:
 
-- CSS `@media (prefers-reduced-motion: reduce)`: set `scroll-behavior: auto`, hide `.wl-theme-disc` and `.wl-btn-ripples`, disable `.wl-list-in` and `.wl-skeleton-bar` animations, zero out `transform` / `filter` / `clip-path` on transition enter/leave and hover lifts, and clamp `transition-duration` and `animation-duration` to `0.01ms !important` with `animation-iteration-count: 1 !important`.
+- CSS `@media (prefers-reduced-motion: reduce)`: set `scroll-behavior: auto`, hide `.wl-theme-disc` and `.wl-btn-ripples`, disable `.wl-list-in` and `.wl-skeleton-bar` animations, zero out `transform` / `filter` / `clip-path` on transition enter/leave and hover lifts (including `.wl-glass-card` and `.wl-card-style-default-bar`), and clamp `transition-duration` and `animation-duration` to `0.01ms !important` with `animation-iteration-count: 1 !important`.
 - JS `prefersReducedMotion()`: bypass View Transition, WAAPI text/FLIP/button label animations, Canvas particles, click ripples, ECharts `animation`, and button `minLoadingMs` hold.

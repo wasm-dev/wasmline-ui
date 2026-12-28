@@ -41,7 +41,7 @@ function pickCardStyle(id: CardStyleId, event?: MouseEvent) {
           </WlBadge>
         </div>
         <span class="wl-section-sub">
-          {{ t('导航栏、顶部栏与内容卡片默认采用通透磨砂玻璃；可在默认磨砂与 9 种光学玻璃材质间实时预览和切换。', 'Sidebar, topbar, and content cards use frosted glass by default; preview and switch across 9 optical glass materials globally.') }}
+          {{ t('导航栏、顶部栏、侧边页签与内容卡片默认采用柔和通透磨砂玻璃；可在默认磨砂与 9 种明暗正交的光学玻璃材质间实时预览和切换。', 'Sidebar, topbar, vertical tab rails, and cards use refined frosted glass by default; preview and switch across 9 light/dark-compatible optical glass materials globally.') }}
         </span>
       </div>
       <div class="wl-row">

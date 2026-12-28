@@ -31,8 +31,8 @@ Read only the reference file needed for the active task:
 
 | Area | Reference | Code / Showcase Origin |
 | --- | --- | --- |
-| CSS module order, M3 tokens, dynamic `schemeFor` contrast engine, typography scaling | `references/tokens-and-theme.md` | `web/src/design/app.css`, `tokens.css`, `palettes.ts`, `web/src/stores/theme.ts` |
-| 4-layer surfaces, radius/shadow scales, glassmorphism, shell chrome, scroll fades, breakpoints | `references/visual-style.md` | `web/src/design/base.css`, `shell.css`, `layout.css`, `responsive.css` |
+| CSS module order, M3 tokens, dynamic `schemeFor` contrast engine, typography scaling, card style catalog | `references/tokens-and-theme.md` | `web/src/design/app.css`, `tokens.css`, `palettes.ts`, `cardStyles.ts`, `web/src/stores/theme.ts` |
+| 4-layer surfaces, radius/shadow scales, default frosted & 9 optical glass styles, shell chrome, scroll fades, breakpoints | `references/visual-style.md` | `web/src/design/base.css`, `shell.css`, `layout.css`, `pages.css`, `responsive.css`, `CardStylePanel.vue` |
 | All 29 shared components, states matrix, modal focus stack, tooltip delegation, chart rules | `references/components-and-states.md` | `web/src/components/ui/`, `useModalFocus.ts`, `useSelectionIndicator.ts`, `WlTooltipLayer.vue`, `design/charts.ts` |
 | 6-channel motion store, View Transition reveals, 11 text styles, FLIP, anti-jank, reduced motion | `references/motion-and-transitions.md` | `web/src/stores/motion.ts`, `web/src/utils/motionEffects.ts`, `web/src/design/motion.css`, `web/src/i18n.ts` |
 
@@ -59,7 +59,7 @@ Read only the reference file needed for the active task:
 
 Where generic design-system checklists (such as `craft-system` defaults) differ from this system, follow these rules:
 
-- **4-layer surfaces + 5 shadow steps + glassmorphism**: cards carry `--wl-shadow-card`, hover lifts with `--wl-shadow-card-hover`, popovers/tooltips use `.wl-glass-strong` (`blur(18px)` + `--wl-glass-shine`), dialogs use `--wl-shadow-dialog`.
+- **4-layer surfaces + 5 shadow steps + optical glass card styles**: default shell surfaces (`.wl-card`, `.wl-kpi-card`, `.wl-sidebar`, `.wl-topbar`, `.wl-vtabs-rail`) use refined frosted glass (`blur(24px–26px) saturate(155%–160%)`, top-lit gradient `--wl-card-bg`, translucent rim `--wl-card-border`, multi-edge `--wl-card-inset`, and `--wl-shadow-card`), with 9 light/dark-orthogonal optical glass presets switched via `root[data-card-style]`. Hover lifts with `--wl-shadow-card-hover`, popovers/tooltips use `.wl-glass-strong` (`blur(22px) saturate(140%)` + `--wl-glass-shine`), and dialogs use `--wl-shadow-dialog`. Keep optical materials orthogonal to light/dark `data-tone` (do not hardcode dark-only tinting into a card material preset).
 - **Large rounded geometry + pills**: `10 / 14 / 18 / 24 / 28 / 999px`; buttons, badges, switches, and the sticky topbar use `--wl-r-pill`.
 - **Custom styled controls**: checkboxes, switches, selects, sliders, and scrollbars are explicitly styled with `.wl-*` rules rather than left to default OS chrome.
 - **Local rounded typography**: default to `ChillRound` with `font-synthesis: none` and `tabular-nums` for numbers/digests.

@@ -40,7 +40,13 @@
 }
 
 .wl-dh-surface-tile.is-bg { background: var(--wl-background); }
-.wl-dh-surface-tile.is-card { background: var(--wl-card-bg); box-shadow: var(--wl-shadow-card); }
+.wl-dh-surface-tile.is-card {
+  background: var(--wl-card-bg);
+  backdrop-filter: blur(24px) saturate(155%);
+  -webkit-backdrop-filter: blur(24px) saturate(155%);
+  border-color: var(--wl-card-border);
+  box-shadow: var(--wl-card-inset), var(--wl-shadow-card);
+}
 .wl-dh-surface-tile.is-panel { background: var(--wl-panel-bg); }
 .wl-dh-surface-tile.is-control { background: var(--wl-control-bg); }
 

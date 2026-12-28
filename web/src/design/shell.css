@@ -32,12 +32,12 @@
   display: flex;
   flex-direction: column;
   background: var(--wl-sidebar-bg);
-  backdrop-filter: blur(24px) saturate(135%);
-  -webkit-backdrop-filter: blur(24px) saturate(135%);
+  backdrop-filter: blur(26px) saturate(160%);
+  -webkit-backdrop-filter: blur(26px) saturate(160%);
   border: 1px solid var(--wl-card-border);
   border-radius: var(--wl-r-xl);
   box-shadow: var(--wl-card-inset), var(--wl-shadow-card);
-  transition: width var(--wl-dur-sidebar) var(--wl-ease-product), transform var(--wl-dur-sidebar) var(--wl-ease-product), background-color var(--wl-dur-exit) var(--wl-ease-product), border-color var(--wl-dur-exit) var(--wl-ease-product), box-shadow var(--wl-dur-component) var(--wl-ease-product);
+  transition: width var(--wl-dur-sidebar) var(--wl-ease-product), transform var(--wl-dur-sidebar) var(--wl-ease-product), background var(--wl-dur-component) var(--wl-ease-product), border-color var(--wl-dur-exit) var(--wl-ease-product), box-shadow var(--wl-dur-component) var(--wl-ease-product), backdrop-filter var(--wl-dur-component) var(--wl-ease-product);
   overflow: visible;
 }
 
@@ -465,12 +465,12 @@
   height: var(--wl-topbar-h);
   margin: var(--wl-sidebar-gap) var(--wl-sidebar-gap) 0;
   background: var(--wl-appbar);
-  backdrop-filter: blur(22px) saturate(135%);
-  -webkit-backdrop-filter: blur(22px) saturate(135%);
+  backdrop-filter: blur(26px) saturate(160%);
+  -webkit-backdrop-filter: blur(26px) saturate(160%);
   border: 1px solid var(--wl-card-border);
   border-radius: var(--wl-r-pill);
   box-shadow: var(--wl-card-inset), var(--wl-shadow-card);
-  transition: background-color var(--wl-dur-exit) var(--wl-ease-product), border-color var(--wl-dur-exit) var(--wl-ease-product), box-shadow var(--wl-dur-component) var(--wl-ease-product);
+  transition: background var(--wl-dur-component) var(--wl-ease-product), border-color var(--wl-dur-exit) var(--wl-ease-product), box-shadow var(--wl-dur-component) var(--wl-ease-product), backdrop-filter var(--wl-dur-component) var(--wl-ease-product);
 }
 
 .wl-topbar-inner {

@@ -8,7 +8,7 @@ export type CardStyleId =
   | 'mica'
   | 'acrylic'
   | 'prism'
-  | 'smoked'
+  | 'crystal'
 
 export type OpticalCardStyleId = Exclude<CardStyleId, 'default'>
 
@@ -35,17 +35,17 @@ export const DEFAULT_CARD_STYLE: CardStyleMeta = {
   code: '00 · Default',
   zh: '默认磨砂玻璃',
   en: 'Default Frosted',
-  tagZh: 'blur 20px · 统一壳层磨砂',
-  tagEn: 'blur 20px · unified shell frost',
-  descZh: '导航栏、顶部栏与内容卡片统一采用通透磨砂玻璃与 1px 顶部高光棱线，兼顾轻盈层次与长文可读性。',
-  descEn: 'Unified frosted glass with 1px top specular highlight across sidebar, topbar, and content cards.',
+  tagZh: 'blur 24px · 柔和通透磨砂',
+  tagEn: 'blur 24px · refined shell frost',
+  descZh: '导航栏、顶部栏与内容卡片统一采用柔和微光磨砂与细腻高光棱边，兼顾通透层次与长文可读性。',
+  descEn: 'Refined frosted glass with soft top-lit gradient and crisp beveled rim across sidebar, topbar, and cards.',
   sampleTitleZh: 'wasmline-ui · 默认磨砂卡片',
   sampleTitleEn: 'wasmline-ui · Default Frosted Card',
-  sampleSubZh: '4 层磨砂层次 · 顶部高光棱线',
-  sampleSubEn: '4-layer frosted depth · crisp top rim',
+  sampleSubZh: '4 层磨砂层次 · 细腻高光棱边',
+  sampleSubEn: '4-layer frosted depth · beveled rim',
   sampleValZh: '默认',
   sampleValEn: 'Default',
-  spec: 'blur(20px) · saturate(130%)',
+  spec: 'blur(24px) · saturate(155%)',
 }
 
 export const OPTICAL_CARD_STYLES: readonly CardStyleMeta[] = [
@@ -186,21 +186,21 @@ export const OPTICAL_CARD_STYLES: readonly CardStyleMeta[] = [
     spec: 'blur(18px) · iridescent rim',
   },
   {
-    id: 'smoked',
-    code: '09 · Smoked',
-    zh: '烟熏深玻璃',
-    en: 'Smoked',
-    tagZh: '低眩光 · 深邃通透',
-    tagEn: 'low glare · smoked depth',
-    descZh: '深邃低眩光半透质感压低背景高亮干扰，夜间控制台与高对比场景尤为舒适。',
-    descEn: 'Tinted low-glare translucency tames bright backdrops for calm contrast in dark consoles.',
+    id: 'crystal',
+    code: '09 · Crystal',
+    zh: '清透水晶玻璃',
+    en: 'Crystal',
+    tagZh: 'blur 12px · 切面棱边',
+    tagEn: 'blur 12px · beveled clarity',
+    descZh: '低雾高透水晶质感配双侧切面高光棱边，明暗双态皆通透利落，适合展示层次与数据卡片。',
+    descEn: 'Low-haze crystal translucency with crisp beveled edges that stays clear and balanced in light and dark modes.',
     sampleTitleZh: '运行指标 · 正常',
     sampleTitleEn: 'Runtime Metrics · Healthy',
     sampleSubZh: 'RSS 42 MB · 并发任务 2',
     sampleSubEn: 'RSS 42 MB · 2 active jobs',
-    sampleValZh: '烟熏',
-    sampleValEn: 'Smoked',
-    spec: 'blur(24px) · smoked tint',
+    sampleValZh: '水晶',
+    sampleValEn: 'Crystal',
+    spec: 'blur(12px) · crystal bevel',
   },
 ] as const
 

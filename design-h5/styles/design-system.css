@@ -65,15 +65,15 @@
   --wl-info-fg: #123280;
 
   /* 4-layer frosted surface elevation tokens */
-  --wl-card-bg: color-mix(in srgb, var(--wl-surface) 74%, transparent);
-  --wl-card-border: color-mix(in srgb, var(--wl-outline) 54%, var(--wl-outline-variant));
-  --wl-card-inset: inset 0 1px 0 rgba(255, 255, 255, 0.88);
-  --wl-panel-bg: color-mix(in srgb, var(--wl-surface-container-high) 56%, transparent);
+  --wl-card-bg: linear-gradient(155deg, color-mix(in srgb, var(--wl-surface) 68%, transparent) 0%, color-mix(in srgb, var(--wl-surface-container-low) 56%, transparent) 100%);
+  --wl-card-border: color-mix(in srgb, var(--wl-outline) 22%, rgba(255, 255, 255, 0.82));
+  --wl-card-inset: inset 0 1px 0 rgba(255, 255, 255, 0.94), inset 1px 0 0 rgba(255, 255, 255, 0.45), inset 0 -1px 0 rgba(255, 255, 255, 0.30), inset 0 0 24px rgba(255, 255, 255, 0.28);
+  --wl-panel-bg: color-mix(in srgb, var(--wl-surface-container-high) 46%, transparent);
   --wl-control-bg: var(--wl-surface);
-  --wl-sidebar-bg: color-mix(in srgb, var(--wl-surface-container-low) 74%, transparent);
-  --wl-sidebar-active-bg: color-mix(in srgb, var(--wl-surface) 94%, transparent);
-  --wl-shadow-card: 0 1px 2px rgba(20, 35, 68, 0.04), 0 10px 28px -12px rgba(24, 42, 82, 0.11);
-  --wl-shadow-card-hover: 0 2px 6px rgba(20, 35, 68, 0.06), 0 16px 36px -14px rgba(24, 42, 82, 0.16);
+  --wl-sidebar-bg: linear-gradient(168deg, color-mix(in srgb, var(--wl-surface) 68%, transparent) 0%, color-mix(in srgb, var(--wl-surface-container-low) 56%, transparent) 100%);
+  --wl-sidebar-active-bg: color-mix(in srgb, var(--wl-surface) 92%, transparent);
+  --wl-shadow-card: 0 0 0 0.5px rgba(24, 38, 72, 0.08), 0 1px 2px rgba(18, 32, 66, 0.05), 0 12px 32px -12px rgba(20, 38, 76, 0.14);
+  --wl-shadow-card-hover: 0 0 0 0.5px rgba(24, 38, 72, 0.11), 0 2px 8px rgba(18, 32, 66, 0.07), 0 18px 40px -14px rgba(20, 38, 76, 0.19);
   --wl-shadow-row: 0 1px 2px rgba(20, 35, 68, 0.03), 0 4px 12px -6px rgba(24, 42, 82, 0.08);
   --wl-shadow-appbar: 0 1px 0 var(--wl-outline-variant);
   --wl-shadow-float: 0 12px 32px -6px rgba(18, 32, 66, 0.15), 0 3px 10px rgba(18, 32, 66, 0.06);
@@ -149,13 +149,14 @@
   --wl-glass-edge: rgba(255, 255, 255, 0.70);
   --wl-glass-top: color-mix(in srgb, var(--wl-surface) 92%, transparent);
   --wl-glass-bottom: color-mix(in srgb, var(--wl-surface-container-low) 88%, transparent);
-  --wl-appbar: color-mix(in srgb, var(--wl-surface-container-low) 78%, transparent);
+  --wl-appbar: linear-gradient(180deg, color-mix(in srgb, var(--wl-surface) 74%, transparent) 0%, color-mix(in srgb, var(--wl-surface-container-low) 60%, transparent) 100%);
 
   /* Page backdrop glows (shared by body and scroll edge fade veils) */
   --wl-backdrop-glow:
-    radial-gradient(960px 620px at 8% -6%, color-mix(in srgb, var(--wl-primary) 20%, transparent), transparent 64%),
-    radial-gradient(880px 580px at 96% 102%, color-mix(in srgb, var(--wl-tertiary) 18%, transparent), transparent 62%),
-    radial-gradient(720px 440px at 88% 8%, color-mix(in srgb, var(--wl-secondary) 14%, transparent), transparent 58%);
+    radial-gradient(960px 620px at 8% -6%, color-mix(in srgb, var(--wl-primary) 26%, transparent), transparent 62%),
+    radial-gradient(880px 580px at 96% 102%, color-mix(in srgb, var(--wl-tertiary) 22%, transparent), transparent 60%),
+    radial-gradient(740px 460px at 88% 10%, color-mix(in srgb, var(--wl-secondary) 18%, transparent), transparent 56%),
+    radial-gradient(660px 440px at 46% 48%, color-mix(in srgb, var(--wl-primary) 11%, transparent), transparent 64%);
 }
 
 :root[data-tone="light"] {
@@ -178,15 +179,15 @@
   --wl-warning-fg: #fcd98b;
   --wl-info-bg: #1a3362;
   --wl-info-fg: #c6daff;
-  --wl-card-bg: color-mix(in srgb, var(--wl-surface-container-low) 78%, transparent);
-  --wl-card-border: rgba(255, 255, 255, 0.13);
-  --wl-card-inset: inset 0 1px 0 rgba(255, 255, 255, 0.08);
-  --wl-panel-bg: color-mix(in srgb, var(--wl-surface-container-lowest) 64%, transparent);
+  --wl-card-bg: linear-gradient(155deg, color-mix(in srgb, var(--wl-surface-container-high) 60%, transparent) 0%, color-mix(in srgb, var(--wl-surface-container-low) 50%, transparent) 100%);
+  --wl-card-border: rgba(255, 255, 255, 0.16);
+  --wl-card-inset: inset 0 1px 0 rgba(255, 255, 255, 0.20), inset 1px 0 0 rgba(255, 255, 255, 0.08), inset 0 -1px 0 rgba(255, 255, 255, 0.05), inset 0 0 24px rgba(255, 255, 255, 0.04);
+  --wl-panel-bg: color-mix(in srgb, var(--wl-surface-container-lowest) 52%, transparent);
   --wl-control-bg: var(--wl-surface-container-low);
-  --wl-sidebar-bg: color-mix(in srgb, var(--wl-surface) 80%, transparent);
-  --wl-sidebar-active-bg: color-mix(in srgb, var(--wl-surface-container-high) 96%, transparent);
-  --wl-shadow-card: 0 1px 2px rgba(0, 0, 0, 0.30), 0 10px 28px -10px rgba(0, 0, 0, 0.34);
-  --wl-shadow-card-hover: 0 4px 12px rgba(0, 0, 0, 0.38), 0 16px 36px -12px rgba(0, 0, 0, 0.44);
+  --wl-sidebar-bg: linear-gradient(168deg, color-mix(in srgb, var(--wl-surface-container) 64%, transparent) 0%, color-mix(in srgb, var(--wl-surface) 52%, transparent) 100%);
+  --wl-sidebar-active-bg: color-mix(in srgb, var(--wl-surface-container-high) 94%, transparent);
+  --wl-shadow-card: 0 0 0 0.5px rgba(0, 0, 0, 0.45), 0 1px 2px rgba(0, 0, 0, 0.34), 0 14px 34px -10px rgba(0, 0, 0, 0.46);
+  --wl-shadow-card-hover: 0 0 0 0.5px rgba(0, 0, 0, 0.50), 0 4px 12px rgba(0, 0, 0, 0.42), 0 20px 42px -12px rgba(0, 0, 0, 0.56);
   --wl-shadow-row: 0 1px 2px rgba(0, 0, 0, 0.24), 0 4px 12px -6px rgba(0, 0, 0, 0.28);
   --wl-shadow-appbar: 0 1px 0 var(--wl-outline-variant);
   --wl-shadow-float: 0 16px 40px rgba(0, 0, 0, 0.54), 0 4px 12px rgba(0, 0, 0, 0.30);
@@ -196,11 +197,27 @@
   --wl-glass-edge: rgba(255, 255, 255, 0.09);
   --wl-glass-top: color-mix(in srgb, var(--wl-surface-container-high) 94%, transparent);
   --wl-glass-bottom: color-mix(in srgb, var(--wl-surface-container-low) 92%, transparent);
-  --wl-appbar: color-mix(in srgb, var(--wl-surface) 78%, transparent);
+  --wl-appbar: linear-gradient(180deg, color-mix(in srgb, var(--wl-surface-container) 68%, transparent) 0%, color-mix(in srgb, var(--wl-surface) 56%, transparent) 100%);
   --wl-backdrop-glow:
-    radial-gradient(960px 620px at 8% -6%, color-mix(in srgb, var(--wl-primary) 18%, transparent), transparent 64%),
-    radial-gradient(880px 580px at 96% 102%, color-mix(in srgb, var(--wl-tertiary) 15%, transparent), transparent 62%),
-    radial-gradient(720px 440px at 88% 8%, color-mix(in srgb, var(--wl-secondary) 12%, transparent), transparent 58%);
+    radial-gradient(960px 620px at 8% -6%, color-mix(in srgb, var(--wl-primary) 24%, transparent), transparent 62%),
+    radial-gradient(880px 580px at 96% 102%, color-mix(in srgb, var(--wl-tertiary) 19%, transparent), transparent 60%),
+    radial-gradient(740px 460px at 88% 10%, color-mix(in srgb, var(--wl-secondary) 16%, transparent), transparent 56%),
+    radial-gradient(660px 440px at 46% 48%, color-mix(in srgb, var(--wl-primary) 10%, transparent), transparent 64%);
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  :root {
+    --wl-card-bg: var(--wl-surface);
+    --wl-sidebar-bg: var(--wl-surface-container-low);
+    --wl-appbar: var(--wl-surface-container-low);
+    --wl-panel-bg: var(--wl-surface-container);
+  }
+  :root[data-tone="dark"] {
+    --wl-card-bg: var(--wl-surface-container-low);
+    --wl-sidebar-bg: var(--wl-surface);
+    --wl-appbar: var(--wl-surface);
+    --wl-panel-bg: var(--wl-surface-container-lowest);
+  }
 }
 
 
@@ -370,12 +387,12 @@ p {
   display: flex;
   flex-direction: column;
   background: var(--wl-sidebar-bg);
-  backdrop-filter: blur(24px) saturate(135%);
-  -webkit-backdrop-filter: blur(24px) saturate(135%);
+  backdrop-filter: blur(26px) saturate(160%);
+  -webkit-backdrop-filter: blur(26px) saturate(160%);
   border: 1px solid var(--wl-card-border);
   border-radius: var(--wl-r-xl);
   box-shadow: var(--wl-card-inset), var(--wl-shadow-card);
-  transition: width var(--wl-dur-sidebar) var(--wl-ease-product), transform var(--wl-dur-sidebar) var(--wl-ease-product), background-color var(--wl-dur-exit) var(--wl-ease-product), border-color var(--wl-dur-exit) var(--wl-ease-product), box-shadow var(--wl-dur-component) var(--wl-ease-product);
+  transition: width var(--wl-dur-sidebar) var(--wl-ease-product), transform var(--wl-dur-sidebar) var(--wl-ease-product), background var(--wl-dur-component) var(--wl-ease-product), border-color var(--wl-dur-exit) var(--wl-ease-product), box-shadow var(--wl-dur-component) var(--wl-ease-product), backdrop-filter var(--wl-dur-component) var(--wl-ease-product);
   overflow: visible;
 }
 
@@ -803,12 +820,12 @@ p {
   height: var(--wl-topbar-h);
   margin: var(--wl-sidebar-gap) var(--wl-sidebar-gap) 0;
   background: var(--wl-appbar);
-  backdrop-filter: blur(22px) saturate(135%);
-  -webkit-backdrop-filter: blur(22px) saturate(135%);
+  backdrop-filter: blur(26px) saturate(160%);
+  -webkit-backdrop-filter: blur(26px) saturate(160%);
   border: 1px solid var(--wl-card-border);
   border-radius: var(--wl-r-pill);
   box-shadow: var(--wl-card-inset), var(--wl-shadow-card);
-  transition: background-color var(--wl-dur-exit) var(--wl-ease-product), border-color var(--wl-dur-exit) var(--wl-ease-product), box-shadow var(--wl-dur-component) var(--wl-ease-product);
+  transition: background var(--wl-dur-component) var(--wl-ease-product), border-color var(--wl-dur-exit) var(--wl-ease-product), box-shadow var(--wl-dur-component) var(--wl-ease-product), backdrop-filter var(--wl-dur-component) var(--wl-ease-product);
 }
 
 .wl-topbar-inner {
@@ -1589,8 +1606,8 @@ p {
 /* Layer 2: Frosted glass section card */
 .wl-card {
   background: var(--wl-card-bg);
-  backdrop-filter: blur(20px) saturate(130%);
-  -webkit-backdrop-filter: blur(20px) saturate(130%);
+  backdrop-filter: blur(24px) saturate(155%);
+  -webkit-backdrop-filter: blur(24px) saturate(155%);
   border: 1px solid var(--wl-card-border);
   border-radius: var(--wl-r-lg);
   padding: 24px;
@@ -1603,8 +1620,8 @@ p {
     backdrop-filter var(--wl-dur-component) var(--wl-ease-product);
 }
 
-/* Optical glass surface presets applied uniformly across cards, KPI tiles, sidebar, and topbar */
-:root[data-card-style="soft"] :is(.wl-card, .wl-kpi-card, .wl-sidebar, .wl-topbar) {
+/* Optical glass surface presets applied uniformly across cards, KPI tiles, sidebar, topbar, and vertical tab rails */
+:root[data-card-style="soft"] :is(.wl-card, .wl-kpi-card, .wl-sidebar, .wl-topbar, .wl-vtabs-rail) {
   background:
     radial-gradient(120% 90% at 0% 0%, color-mix(in srgb, var(--wl-primary-container) 42%, transparent) 0%, transparent 56%),
     linear-gradient(
@@ -1621,7 +1638,7 @@ p {
     inset 0 1px 0 rgba(255, 255, 255, 0.90),
     inset 0 0 32px color-mix(in srgb, var(--wl-surface) 56%, transparent);
 }
-:root[data-tone="dark"][data-card-style="soft"] :is(.wl-card, .wl-kpi-card, .wl-sidebar, .wl-topbar) {
+:root[data-tone="dark"][data-card-style="soft"] :is(.wl-card, .wl-kpi-card, .wl-sidebar, .wl-topbar, .wl-vtabs-rail) {
   background:
     radial-gradient(120% 90% at 0% 0%, color-mix(in srgb, var(--wl-primary) 24%, transparent) 0%, transparent 58%),
     linear-gradient(
@@ -1637,7 +1654,7 @@ p {
     inset 0 0 32px rgba(255, 255, 255, 0.08);
 }
 
-:root[data-card-style="frosted"] :is(.wl-card, .wl-kpi-card, .wl-sidebar, .wl-topbar) {
+:root[data-card-style="frosted"] :is(.wl-card, .wl-kpi-card, .wl-sidebar, .wl-topbar, .wl-vtabs-rail) {
   background:
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='0.045'/%3E%3C/svg%3E"),
     linear-gradient(
@@ -1653,7 +1670,7 @@ p {
     inset 0 -1px 0 rgba(255, 255, 255, 0.32),
     var(--wl-shadow-card);
 }
-:root[data-tone="dark"][data-card-style="frosted"] :is(.wl-card, .wl-kpi-card, .wl-sidebar, .wl-topbar) {
+:root[data-tone="dark"][data-card-style="frosted"] :is(.wl-card, .wl-kpi-card, .wl-sidebar, .wl-topbar, .wl-vtabs-rail) {
   background:
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='0.06'/%3E%3C/svg%3E"),
     linear-gradient(
@@ -1667,7 +1684,7 @@ p {
     0 18px 42px -12px rgba(0, 0, 0, 0.50);
 }
 
-:root[data-card-style="liquid"] :is(.wl-card, .wl-kpi-card, .wl-sidebar, .wl-topbar) {
+:root[data-card-style="liquid"] :is(.wl-card, .wl-kpi-card, .wl-sidebar, .wl-topbar, .wl-vtabs-rail) {
   background:
     radial-gradient(110% 60% at 50% 0%, rgba(255, 255, 255, 0.58) 0%, rgba(255, 255, 255, 0.0) 58%),
     linear-gradient(
@@ -1687,7 +1704,7 @@ p {
     inset 1px 0 1px rgba(255, 255, 255, 0.55),
     inset -1px 0 1px rgba(255, 255, 255, 0.35);
 }
-:root[data-tone="dark"][data-card-style="liquid"] :is(.wl-card, .wl-kpi-card, .wl-sidebar, .wl-topbar) {
+:root[data-tone="dark"][data-card-style="liquid"] :is(.wl-card, .wl-kpi-card, .wl-sidebar, .wl-topbar, .wl-vtabs-rail) {
   background:
     radial-gradient(110% 55% at 50% 0%, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0) 58%),
     linear-gradient(
@@ -1705,7 +1722,7 @@ p {
     inset 1px 0 1px rgba(255, 255, 255, 0.16);
 }
 
-:root[data-card-style="reflective"] :is(.wl-card, .wl-kpi-card, .wl-sidebar, .wl-topbar) {
+:root[data-card-style="reflective"] :is(.wl-card, .wl-kpi-card, .wl-sidebar, .wl-topbar, .wl-vtabs-rail) {
   background:
     linear-gradient(
       126deg,
@@ -1725,7 +1742,7 @@ p {
     inset 0 1.5px 0 rgba(255, 255, 255, 0.96),
     inset 0 -1px 0 rgba(255, 255, 255, 0.36);
 }
-:root[data-tone="dark"][data-card-style="reflective"] :is(.wl-card, .wl-kpi-card, .wl-sidebar, .wl-topbar) {
+:root[data-tone="dark"][data-card-style="reflective"] :is(.wl-card, .wl-kpi-card, .wl-sidebar, .wl-topbar, .wl-vtabs-rail) {
   background:
     linear-gradient(
       126deg,
@@ -1743,20 +1760,20 @@ p {
     inset 0 1.5px 0 rgba(255, 255, 255, 0.38);
 }
 
-:root[data-card-style="blurred"] :is(.wl-card, .wl-kpi-card, .wl-sidebar, .wl-topbar) {
+:root[data-card-style="blurred"] :is(.wl-card, .wl-kpi-card, .wl-sidebar, .wl-topbar, .wl-vtabs-rail) {
   background: color-mix(in srgb, var(--wl-surface) 58%, transparent);
   backdrop-filter: blur(48px) saturate(108%);
   -webkit-backdrop-filter: blur(48px) saturate(108%);
   border-color: color-mix(in srgb, var(--wl-outline-variant) 54%, transparent);
   box-shadow: 0 16px 38px -16px rgba(16, 24, 44, 0.18);
 }
-:root[data-tone="dark"][data-card-style="blurred"] :is(.wl-card, .wl-kpi-card, .wl-sidebar, .wl-topbar) {
+:root[data-tone="dark"][data-card-style="blurred"] :is(.wl-card, .wl-kpi-card, .wl-sidebar, .wl-topbar, .wl-vtabs-rail) {
   background: color-mix(in srgb, var(--wl-surface-container-low) 54%, transparent);
   border-color: rgba(255, 255, 255, 0.11);
   box-shadow: 0 18px 42px -12px rgba(0, 0, 0, 0.50);
 }
 
-:root[data-card-style="mica"] :is(.wl-card, .wl-kpi-card, .wl-sidebar, .wl-topbar) {
+:root[data-card-style="mica"] :is(.wl-card, .wl-kpi-card, .wl-sidebar, .wl-topbar, .wl-vtabs-rail) {
   background: linear-gradient(
     160deg,
     color-mix(in srgb, var(--wl-surface) 88%, var(--wl-primary-container)) 0%,
@@ -1769,7 +1786,7 @@ p {
     inset 0 1px 0 rgba(255, 255, 255, 0.72),
     0 12px 30px -14px rgba(16, 24, 44, 0.14);
 }
-:root[data-tone="dark"][data-card-style="mica"] :is(.wl-card, .wl-kpi-card, .wl-sidebar, .wl-topbar) {
+:root[data-tone="dark"][data-card-style="mica"] :is(.wl-card, .wl-kpi-card, .wl-sidebar, .wl-topbar, .wl-vtabs-rail) {
   background: linear-gradient(
     160deg,
     color-mix(in srgb, var(--wl-surface-container-low) 88%, var(--wl-primary)) 0%,
@@ -1781,7 +1798,7 @@ p {
     0 14px 32px -10px rgba(0, 0, 0, 0.48);
 }
 
-:root[data-card-style="acrylic"] :is(.wl-card, .wl-kpi-card, .wl-sidebar, .wl-topbar) {
+:root[data-card-style="acrylic"] :is(.wl-card, .wl-kpi-card, .wl-sidebar, .wl-topbar, .wl-vtabs-rail) {
   background:
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='0.05'/%3E%3C/svg%3E"),
     linear-gradient(
@@ -1797,7 +1814,7 @@ p {
     0 18px 42px -14px color-mix(in srgb, var(--wl-primary) 22%, rgba(16, 24, 44, 0.20)),
     inset 0 1px 0 rgba(255, 255, 255, 0.90);
 }
-:root[data-tone="dark"][data-card-style="acrylic"] :is(.wl-card, .wl-kpi-card, .wl-sidebar, .wl-topbar) {
+:root[data-tone="dark"][data-card-style="acrylic"] :is(.wl-card, .wl-kpi-card, .wl-sidebar, .wl-topbar, .wl-vtabs-rail) {
   background:
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='0.07'/%3E%3C/svg%3E"),
     linear-gradient(
@@ -1812,7 +1829,7 @@ p {
     inset 0 1px 0 rgba(255, 255, 255, 0.24);
 }
 
-:root[data-card-style="prism"] :is(.wl-card, .wl-kpi-card, .wl-sidebar, .wl-topbar) {
+:root[data-card-style="prism"] :is(.wl-card, .wl-kpi-card, .wl-sidebar, .wl-topbar, .wl-vtabs-rail) {
   background:
     linear-gradient(
       140deg,
@@ -1834,7 +1851,7 @@ p {
     0 18px 42px -14px color-mix(in srgb, var(--wl-primary) 26%, rgba(16, 24, 44, 0.20)),
     0 0 24px -6px rgba(132, 148, 255, 0.34);
 }
-:root[data-tone="dark"][data-card-style="prism"] :is(.wl-card, .wl-kpi-card, .wl-sidebar, .wl-topbar) {
+:root[data-tone="dark"][data-card-style="prism"] :is(.wl-card, .wl-kpi-card, .wl-sidebar, .wl-topbar, .wl-vtabs-rail) {
   background:
     linear-gradient(
       140deg,
@@ -1855,31 +1872,47 @@ p {
     0 0 26px -4px rgba(124, 152, 255, 0.38);
 }
 
-:root[data-card-style="smoked"] :is(.wl-card, .wl-kpi-card, .wl-sidebar, .wl-topbar) {
-  background: linear-gradient(
-    155deg,
-    color-mix(in srgb, var(--wl-inverse-surface) 14%, color-mix(in srgb, var(--wl-surface) 66%, transparent)) 0%,
-    color-mix(in srgb, var(--wl-inverse-surface) 20%, color-mix(in srgb, var(--wl-surface-container-high) 62%, transparent)) 100%
-  );
-  backdrop-filter: blur(24px) saturate(108%) brightness(0.95);
-  -webkit-backdrop-filter: blur(24px) saturate(108%) brightness(0.95);
-  border-color: color-mix(in srgb, var(--wl-outline) 46%, transparent);
+:root[data-card-style="crystal"] :is(.wl-card, .wl-kpi-card, .wl-sidebar, .wl-topbar, .wl-vtabs-rail) {
+  background:
+    linear-gradient(
+      135deg,
+      rgba(255, 255, 255, 0.72) 0%,
+      rgba(255, 255, 255, 0.28) 28%,
+      rgba(255, 255, 255, 0.14) 64%,
+      rgba(255, 255, 255, 0.44) 100%
+    ),
+    color-mix(in srgb, var(--wl-surface) 44%, transparent);
+  backdrop-filter: blur(12px) saturate(168%) contrast(1.03);
+  -webkit-backdrop-filter: blur(12px) saturate(168%) contrast(1.03);
+  border-color: rgba(255, 255, 255, 0.88);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.42),
-    0 18px 40px -14px rgba(16, 24, 44, 0.24);
+    0 0 0 0.5px color-mix(in srgb, var(--wl-outline) 32%, transparent),
+    0 16px 38px -14px rgba(16, 28, 56, 0.18),
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.98),
+    inset 1.5px 0 0 rgba(255, 255, 255, 0.72),
+    inset 0 -1px 0 color-mix(in srgb, var(--wl-outline) 20%, rgba(255, 255, 255, 0.55)),
+    inset -1px 0 0 rgba(255, 255, 255, 0.42);
 }
-:root[data-tone="dark"][data-card-style="smoked"] :is(.wl-card, .wl-kpi-card, .wl-sidebar, .wl-topbar) {
-  background: linear-gradient(
-    155deg,
-    rgba(8, 12, 20, 0.74) 0%,
-    rgba(14, 19, 30, 0.64) 100%
-  );
-  backdrop-filter: blur(24px) saturate(110%) brightness(0.76);
-  -webkit-backdrop-filter: blur(24px) saturate(110%) brightness(0.76);
-  border-color: rgba(255, 255, 255, 0.13);
+:root[data-tone="dark"][data-card-style="crystal"] :is(.wl-card, .wl-kpi-card, .wl-sidebar, .wl-topbar, .wl-vtabs-rail) {
+  background:
+    linear-gradient(
+      135deg,
+      rgba(255, 255, 255, 0.15) 0%,
+      rgba(255, 255, 255, 0.04) 30%,
+      rgba(255, 255, 255, 0.02) 66%,
+      rgba(255, 255, 255, 0.08) 100%
+    ),
+    color-mix(in srgb, var(--wl-surface-container-low) 46%, transparent);
+  backdrop-filter: blur(12px) saturate(172%) contrast(1.04);
+  -webkit-backdrop-filter: blur(12px) saturate(172%) contrast(1.04);
+  border-color: rgba(255, 255, 255, 0.28);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.08),
-    0 22px 46px -8px rgba(0, 0, 0, 0.64);
+    0 0 0 0.5px rgba(0, 0, 0, 0.55),
+    0 20px 44px -10px rgba(0, 0, 0, 0.54),
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.34),
+    inset 1.5px 0 0 rgba(255, 255, 255, 0.18),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.08),
+    inset -1px 0 0 rgba(255, 255, 255, 0.10);
 }
 
 .wl-card-spaced {
@@ -2102,8 +2135,8 @@ svg.wl-icon {
 
 .wl-kpi-card {
   background: var(--wl-card-bg);
-  backdrop-filter: blur(20px) saturate(130%);
-  -webkit-backdrop-filter: blur(20px) saturate(130%);
+  backdrop-filter: blur(24px) saturate(155%);
+  -webkit-backdrop-filter: blur(24px) saturate(155%);
   border: 1px solid var(--wl-card-border);
   border-radius: var(--wl-r-md);
   padding: 18px;
@@ -2115,13 +2148,13 @@ svg.wl-icon {
   height: 100%;
   min-width: 0;
   box-shadow: var(--wl-card-inset), var(--wl-shadow-card);
-  transition: transform var(--wl-dur-component) var(--wl-ease-product), border-color var(--wl-dur-exit) var(--wl-ease-product), box-shadow var(--wl-dur-component) var(--wl-ease-product), background var(--wl-dur-component) var(--wl-ease-product);
+  transition: transform var(--wl-dur-component) var(--wl-ease-product), border-color var(--wl-dur-exit) var(--wl-ease-product), box-shadow var(--wl-dur-component) var(--wl-ease-product), background var(--wl-dur-component) var(--wl-ease-product), backdrop-filter var(--wl-dur-component) var(--wl-ease-product);
 }
 
 .wl-kpi-card:hover {
   transform: translateY(-2px);
   border-color: color-mix(in srgb, var(--wl-primary) 34%, var(--wl-outline-variant));
-  box-shadow: var(--wl-shadow-card-hover);
+  box-shadow: var(--wl-card-inset), var(--wl-shadow-card-hover);
 }
 
 .wl-kpi-head {
@@ -3952,9 +3985,11 @@ svg.wl-icon {
   padding: 12px;
   border-radius: var(--wl-r-lg);
   background: var(--wl-card-bg);
-  border: 1px solid color-mix(in srgb, var(--wl-outline-variant) 72%, transparent);
-  box-shadow: var(--wl-shadow-card);
-  transition: background-color var(--wl-dur-exit) var(--wl-ease-product), border-color var(--wl-dur-exit) var(--wl-ease-product);
+  backdrop-filter: blur(24px) saturate(155%);
+  -webkit-backdrop-filter: blur(24px) saturate(155%);
+  border: 1px solid var(--wl-card-border);
+  box-shadow: var(--wl-card-inset), var(--wl-shadow-card);
+  transition: background var(--wl-dur-component) var(--wl-ease-product), border-color var(--wl-dur-exit) var(--wl-ease-product), box-shadow var(--wl-dur-component) var(--wl-ease-product);
 }
 
 .wl-vtabs-list {
@@ -6565,8 +6600,11 @@ svg.wl-icon {
   gap: 14px;
   padding: 14px 16px;
   border-radius: var(--wl-r-md);
-  border: 1.5px solid color-mix(in srgb, var(--wl-outline-variant) 78%, transparent);
-  background: var(--wl-surface);
+  border: 1.5px solid var(--wl-card-border);
+  background: var(--wl-card-bg);
+  backdrop-filter: blur(24px) saturate(155%);
+  -webkit-backdrop-filter: blur(24px) saturate(155%);
+  box-shadow: var(--wl-card-inset), var(--wl-shadow-row);
   color: var(--wl-on-surface);
   text-align: left;
   cursor: pointer;
@@ -6579,12 +6617,12 @@ svg.wl-icon {
 .wl-card-style-default-bar:hover {
   transform: translateY(-1px);
   border-color: color-mix(in srgb, var(--wl-primary) 54%, var(--wl-outline-variant));
-  box-shadow: var(--wl-shadow-card);
+  box-shadow: var(--wl-card-inset), var(--wl-shadow-card);
 }
 
 .wl-card-style-default-bar.is-selected {
   border-color: var(--wl-primary);
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--wl-primary) 26%, transparent);
+  box-shadow: var(--wl-card-inset), 0 0 0 2px color-mix(in srgb, var(--wl-primary) 26%, transparent), var(--wl-shadow-card);
 }
 
 .wl-card-style-default-main {
@@ -6902,12 +6940,19 @@ svg.wl-icon {
   box-shadow: 0 18px 44px rgba(10, 14, 38, 0.40), 0 0 24px rgba(114, 198, 255, 0.22);
 }
 
-.wl-glass-card.is-glass-smoked {
-  background: linear-gradient(155deg, rgba(10, 13, 22, 0.72) 0%, rgba(16, 20, 32, 0.62) 100%);
-  backdrop-filter: blur(24px) saturate(110%) brightness(0.74);
-  -webkit-backdrop-filter: blur(24px) saturate(110%) brightness(0.74);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  box-shadow: 0 20px 44px rgba(0, 0, 0, 0.50);
+.wl-glass-card.is-glass-crystal {
+  background:
+    linear-gradient(135deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.06) 32%, rgba(255, 255, 255, 0.03) 68%, rgba(255, 255, 255, 0.14) 100%),
+    rgba(235, 246, 255, 0.08);
+  backdrop-filter: blur(12px) saturate(170%) contrast(1.04);
+  -webkit-backdrop-filter: blur(12px) saturate(170%) contrast(1.04);
+  border: 1px solid rgba(255, 255, 255, 0.52);
+  box-shadow:
+    0 18px 42px rgba(6, 12, 30, 0.34),
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.84),
+    inset 1.5px 0 0 rgba(255, 255, 255, 0.44),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.20),
+    inset -1px 0 0 rgba(255, 255, 255, 0.24);
 }
 
 .wl-glass-card.is-selected {

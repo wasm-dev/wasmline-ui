@@ -24,19 +24,20 @@ Maintain a single ordered CSS entry (`web/src/design/app.css`, synced into `desi
   - Neutrals & containers: `--wl-background`, `--wl-on-background`, `--wl-surface`, `--wl-on-surface`, `--wl-surface-variant`, `--wl-on-surface-variant`, `--wl-surface-container-{lowest,low,default,high,highest}`
   - Borders & inverse: `--wl-outline`, `--wl-outline-variant`, `--wl-inverse-surface`, `--wl-inverse-on-surface`, `--wl-inverse-primary`
   - Error: `--wl-error`, `--wl-on-error`, `--wl-error-container`, `--wl-on-error-container`
-- **4-layer surface aliases** (remapped in `:root[data-tone="dark"]` so elevated surfaces lighten in dark mode):
-  - Light: `--wl-card-bg: var(--wl-surface)`, `--wl-panel-bg: var(--wl-surface-container-low)`, `--wl-control-bg: var(--wl-surface)`
-  - Dark: `--wl-card-bg: var(--wl-surface-container-low)`, `--wl-panel-bg: var(--wl-surface-container)`, `--wl-control-bg: var(--wl-surface)`
+- **4-layer frosted surface aliases** (remapped in `:root[data-tone="dark"]` so elevated surfaces lighten in dark mode, with `@media (prefers-reduced-transparency: reduce)` solid fallbacks):
+  - Light: `--wl-card-bg` / `--wl-sidebar-bg` (translucent 56%–68% top-lit gradient), `--wl-appbar` (60%–74% gradient), `--wl-card-border` (`color-mix` silver-white glass rim), `--wl-card-inset` (4-edge inner specular highlight), `--wl-panel-bg` (`color-mix` 46%), `--wl-control-bg: var(--wl-surface)`
+  - Dark: `--wl-card-bg` / `--wl-sidebar-bg` (translucent 50%–64% top-lit gradient), `--wl-appbar` (56%–68% gradient), `--wl-card-border: rgba(255, 255, 255, 0.16)`, `--wl-card-inset` (subtle white inner bevel), `--wl-panel-bg` (`color-mix` 52%), `--wl-control-bg: var(--wl-surface-container-low)`
 - **Semantic status tokens** (independent of theme palette): `--wl-{success,warning,info}-{bg,fg}` + error roles.
 - **8 fixed categorical chart slots** (independent of theme palette and status roles, never cycled beyond 8):
-  - Light: `#257de0`, `#f47230`, `#00b894`, `#f2a600`, `#ee7fac`, `#008a17`, `#6a4ce2`, `#ec4647`
-  - Dark: `#338ced`, `#e76624`, `#00a888`, `#d28e05`, `#e24d8b`, `#0aac23`, `#9887ef`, `#eb6263`
+  - Light: `#2b5ce6`, `#f07b3f`, `#10a881`, `#d99b26`, `#df6b9b`, `#168c3b`, `#6e56cf`, `#d9484b`
+  - Dark: `#6d9bff`, `#f0864b`, `#28c49b`, `#e5b24c`, `#ec7ba9`, `#3ac266`, `#9f8df5`, `#f06d70`
 - **Dark log terminal surface**: `--wl-log-{bg,fg,border,muted}`.
 
-## 3. Dynamic 3-Seed Palette Engine (`palettes.ts` / `design-h5/scripts/palettes.js`)
+## 3. Dynamic 3-Seed Palette Engine & Optical Card Styles (`palettes.ts`, `cardStyles.ts`, `design-h5/scripts/`)
 
-- **13 built-in presets**: `teal` (`curated: true`, default, returns hand-tuned `BASE_LIGHT` / `BASE_DARK`), `monochrome` (`achromatic: true`), `green_apple`, `lavender`, `midnight_dusk`, `ocean`, `rose`, `sunset`, `forest`, `amber`, `arctic`, `plum`, `sand`, plus `custom` (3 user RGB seeds `[primary, secondary, tertiary]`).
-- **Unified default palette with isolated storage**: both the main app and standalone reference (`design-h5`) default to `teal`, while `design-h5` uses isolated `localStorage` keys (`wl_ref_*`) so preview interactions never overwrite app preferences.
+- **14 built-in presets**: `cobalt` (`curated: true`, default, hand-tuned Cobalt Slate `BASE_LIGHT` / `BASE_DARK`), `teal` (`curated: true`, hand-tuned `TEAL_LIGHT` / `TEAL_DARK`), `monochrome` (`achromatic: true`), `green_apple`, `lavender`, `midnight_dusk`, `ocean`, `rose`, `sunset`, `forest`, `amber`, `arctic`, `plum`, `sand`, plus `custom` (3 user RGB seeds `[primary, secondary, tertiary]`).
+- **Unified default palette & card style with isolated storage**: both the main app and standalone reference (`design-h5`) default to `cobalt` palette + `default` frosted glass card style (`data-palette="cobalt"`, `data-card-style="default"`), while `design-h5` uses isolated `localStorage` keys (`wl_ref_*`) so preview interactions never overwrite app preferences.
+- **Optical card styles (`cardStyles.ts` / `design-h5/scripts/card-styles.js`)**: `DEFAULT_CARD_STYLE` (`default`) + 9 light/dark-orthogonal `OPTICAL_CARD_STYLES` (`soft`, `frosted`, `liquid`, `reflective`, `blurred`, `mica`, `acrylic`, `prism`, `crystal`). Validate persisted IDs via `isCardStyleId()` and fall back to `default` for unknown/removed values; synchronize `document.documentElement.dataset.cardStyle` via `theme.setCardStyle(id, origin)` (using the View Transition reveal when an origin point is provided).
 - **Derivation algorithm (`schemeFor`)**:
   1. Neutral tinting: linearly interpolate grayscale tone `[t, t, t]` toward `seeds[0]` by `3.5%` (`0%` when `achromatic: true`) across all neutral levels (`background`, 5 `surfaceContainer*` steps, `onSurface*`, `outline*`, `inverse*`).
   2. Contrast-safe accent search: starting from each seed RGB, iterate `step = 0..20` (`lerp` toward `#000000` in light mode or `#FFFFFF` in dark mode) and stop at the first color achieving WCAG relative-luminance contrast `>= 4.5` against both its target foreground (`#FFF`/`#000`) AND all 7 neutral surfaces (`background`, `surface`, `surfaceContainerLowest..Highest`).

@@ -56,9 +56,15 @@ describe('theme schemes', () => {
     expect(theme.cardStyle).toBe('liquid')
     expect(document.documentElement.dataset.cardStyle).toBe('liquid')
 
-    // Unknown styles are ignored
+    theme.setCardStyle('crystal')
+    expect(theme.cardStyle).toBe('crystal')
+    expect(document.documentElement.dataset.cardStyle).toBe('crystal')
+
+    // Unknown or removed styles are ignored
+    theme.setCardStyle('smoked' as never)
+    expect(theme.cardStyle).toBe('crystal')
     theme.setCardStyle('unknown' as never)
-    expect(theme.cardStyle).toBe('liquid')
+    expect(theme.cardStyle).toBe('crystal')
 
     theme.resetCardStyle()
     expect(theme.cardStyle).toBe('default')

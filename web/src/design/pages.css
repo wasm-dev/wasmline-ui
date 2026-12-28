@@ -1512,8 +1512,11 @@
   gap: 14px;
   padding: 14px 16px;
   border-radius: var(--wl-r-md);
-  border: 1.5px solid color-mix(in srgb, var(--wl-outline-variant) 78%, transparent);
-  background: var(--wl-surface);
+  border: 1.5px solid var(--wl-card-border);
+  background: var(--wl-card-bg);
+  backdrop-filter: blur(24px) saturate(155%);
+  -webkit-backdrop-filter: blur(24px) saturate(155%);
+  box-shadow: var(--wl-card-inset), var(--wl-shadow-row);
   color: var(--wl-on-surface);
   text-align: left;
   cursor: pointer;
@@ -1526,12 +1529,12 @@
 .wl-card-style-default-bar:hover {
   transform: translateY(-1px);
   border-color: color-mix(in srgb, var(--wl-primary) 54%, var(--wl-outline-variant));
-  box-shadow: var(--wl-shadow-card);
+  box-shadow: var(--wl-card-inset), var(--wl-shadow-card);
 }
 
 .wl-card-style-default-bar.is-selected {
   border-color: var(--wl-primary);
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--wl-primary) 26%, transparent);
+  box-shadow: var(--wl-card-inset), 0 0 0 2px color-mix(in srgb, var(--wl-primary) 26%, transparent), var(--wl-shadow-card);
 }
 
 .wl-card-style-default-main {
@@ -1849,12 +1852,19 @@
   box-shadow: 0 18px 44px rgba(10, 14, 38, 0.40), 0 0 24px rgba(114, 198, 255, 0.22);
 }
 
-.wl-glass-card.is-glass-smoked {
-  background: linear-gradient(155deg, rgba(10, 13, 22, 0.72) 0%, rgba(16, 20, 32, 0.62) 100%);
-  backdrop-filter: blur(24px) saturate(110%) brightness(0.74);
-  -webkit-backdrop-filter: blur(24px) saturate(110%) brightness(0.74);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  box-shadow: 0 20px 44px rgba(0, 0, 0, 0.50);
+.wl-glass-card.is-glass-crystal {
+  background:
+    linear-gradient(135deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.06) 32%, rgba(255, 255, 255, 0.03) 68%, rgba(255, 255, 255, 0.14) 100%),
+    rgba(235, 246, 255, 0.08);
+  backdrop-filter: blur(12px) saturate(170%) contrast(1.04);
+  -webkit-backdrop-filter: blur(12px) saturate(170%) contrast(1.04);
+  border: 1px solid rgba(255, 255, 255, 0.52);
+  box-shadow:
+    0 18px 42px rgba(6, 12, 30, 0.34),
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.84),
+    inset 1.5px 0 0 rgba(255, 255, 255, 0.44),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.20),
+    inset -1px 0 0 rgba(255, 255, 255, 0.24);
 }
 
 .wl-glass-card.is-selected {

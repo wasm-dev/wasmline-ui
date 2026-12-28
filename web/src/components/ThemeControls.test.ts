@@ -2,6 +2,7 @@ import { mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import ThemeControls from './ThemeControls.vue'
+import { useThemeStore } from '../stores/theme'
 import { locale, setLocale } from '../i18n'
 
 describe('ThemeControls', () => {
@@ -55,5 +56,28 @@ describe('ThemeControls', () => {
 
     HTMLElement.prototype.animate = origAnimate
     wrapper.unmount()
+  })
+
+  it('opens card style menu and switches to crystal optical glass', async () => {
+    const previous = Object.getOwnPropertyDescriptor(window, 'matchMedia')
+    Object.defineProperty(window, 'matchMedia', { configurable: true, value: () => ({ matches: true }) })
+    try {
+      const wrapper = mount(ThemeControls, { attachTo: document.body })
+      const theme = useThemeStore()
+      const cardBtn = wrapper.find('[aria-label="切换卡片材质"]')
+      expect(cardBtn.exists()).toBe(true)
+
+      await cardBtn.trigger('click')
+      const items = wrapper.findAll('.wl-palette-popover [role="menuitemradio"]')
+      expect(items).toHaveLength(10)
+
+      await items[items.length - 1].trigger('click')
+      expect(theme.cardStyle).toBe('crystal')
+      expect(document.documentElement.dataset.cardStyle).toBe('crystal')
+
+      wrapper.unmount()
+    } finally {
+      if (previous) Object.defineProperty(window, 'matchMedia', previous)
+    }
   })
 })
