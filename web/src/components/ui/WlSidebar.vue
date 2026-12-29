@@ -18,6 +18,7 @@ const about = useAboutStore()
 const uid = `wl-sidebar-${useId()}`
 const sidebarId = computed(() => props.id || uid)
 const displayVersion = computed(() => props.version || (typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : ''))
+const brandIconUrl = `${import.meta.env.BASE_URL}brand-icon.png`
 const asideRef = ref<HTMLElement | null>(null)
 const navRef = ref<HTMLElement | null>(null)
 const hoveredTooltip = ref<{ label: string; top: number } | null>(null)
@@ -54,7 +55,7 @@ watch(mobile, (value) => { hideTooltip(); if (!value && props.mobileOpen) emit('
       <RouterLink to="/" class="wl-brand" :data-wl-tooltip="collapsed ? (displayVersion ? `wasmline-ui v${displayVersion}` : 'wasmline-ui') : undefined"
         data-wl-tooltip-placement="right" data-wl-tooltip-instant="true" :aria-label="t('wasmline-ui 总览', 'wasmline-ui overview')">
         <span class="wl-brand-mark" aria-hidden="true">
-          <img src="/brand-icon.png" alt="" class="wl-brand-mark-img" width="38" height="38" />
+          <img :src="brandIconUrl" alt="" class="wl-brand-mark-img" width="38" height="38" />
         </span>
         <span class="wl-brand-text">
           <span class="wl-brand-title-row">

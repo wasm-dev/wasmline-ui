@@ -457,6 +457,31 @@
   transition: padding-left var(--wl-dur-sidebar) var(--wl-ease-product);
 }
 
+/* Static UI preview banner & badge (GitHub Pages preview builds) */
+.wl-preview-badge {
+  flex-shrink: 0;
+}
+
+.wl-preview-banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 12px var(--wl-sidebar-gap) 0;
+  padding: 10px 16px;
+  border-radius: var(--wl-r-md);
+  border: 1px solid color-mix(in srgb, var(--wl-warning-fg) 22%, transparent);
+  background: var(--wl-warning-bg);
+  color: var(--wl-warning-fg);
+  font-size: var(--wl-text-sm);
+  line-height: 20px;
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+}
+
+.wl-preview-banner .wl-icon {
+  flex-shrink: 0;
+}
+
 /* Topbar */
 .wl-topbar {
   position: sticky;

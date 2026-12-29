@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch, watchEffect } from 'vue'
 import { RouterLink, RouterView, useRoute } from 'vue-router'
-import { WlCommandPalette, WlConfirmDialog, WlIcon, WlSidebar, WlTextTransition, WlToast } from './components/ui'
+import { WlBadge, WlCommandPalette, WlConfirmDialog, WlIcon, WlSidebar, WlTextTransition, WlToast } from './components/ui'
 import AboutDialog from './components/AboutDialog.vue'
 import GlobalDropOverlay from './components/GlobalDropOverlay.vue'
 import ThemeControls from './components/ThemeControls.vue'
@@ -11,6 +11,7 @@ import { groupLabels, navigationGroups, type PageGroupId } from './app/navigatio
 import { useMotionStore } from './stores/motion'
 import { useNavigationStore } from './stores/navigation'
 import { useUpdateStore } from './stores/update'
+import { IS_PREVIEW } from './preview'
 import { t } from './i18n'
 
 const route = useRoute()
@@ -54,7 +55,8 @@ const breadcrumb = computed(() => {
   }
 })
 watchEffect(() => {
-  document.title = breadcrumb.value.title ? `${breadcrumb.value.title} · wasmline-ui` : 'wasmline-ui'
+  const base = breadcrumb.value.title ? `${breadcrumb.value.title} · wasmline-ui` : 'wasmline-ui'
+  document.title = IS_PREVIEW ? `${base} · Preview` : base
 })
 function openMobile(event: MouseEvent) {
   (event.currentTarget as HTMLButtonElement).focus()
@@ -112,10 +114,15 @@ onBeforeUnmount(() => {
               </template>
               <span class="wl-breadcrumb-current"><WlTextTransition :text="breadcrumb.title" /></span>
             </nav>
+            <WlBadge v-if="IS_PREVIEW" class="wl-preview-badge" variant="warning" dot :title="t('静态 UI 预览', 'Static UI preview')">{{ t('预览', 'Preview') }}</WlBadge>
           </div>
           <ThemeControls @open-command-palette="commandPaletteOpen = true" />
         </div>
       </header>
+      <div v-if="IS_PREVIEW" class="wl-preview-banner" role="note">
+        <WlIcon name="alert" :size="16" />
+        <span>{{ t('静态 UI 预览：仅展示界面与示例数据，构建、下载、解析、签名等功能需在本地运行 wasmline-ui。', 'Static UI preview: interface and sample data only. Build, download, analysis, and signing require running wasmline-ui locally.') }}</span>
+      </div>
       <main id="wl-main-content" class="wl-page" tabindex="-1">
         <RouterView v-slot="{ Component, route: activeRoute }">
           <Transition name="wl-page" mode="out-in" @after-enter="syncScrollEdges">

@@ -1,6 +1,7 @@
 import { createEventParser } from './sse'
 import { readStored, STORAGE_KEYS } from '../utils/storage'
 import { t } from '../i18n'
+import { IS_PREVIEW } from '../preview'
 
 export interface RequestOptions { signal?: AbortSignal }
 
@@ -45,10 +46,16 @@ export async function responseError(response: Response): Promise<ApiError> {
 }
 
 async function request(url: string, init: RequestInit = {}): Promise<Response> {
-  const response = await fetch(url, {
-    ...init,
-    headers: { ...authHeaders(), ...init.headers },
-  })
+  let response: Response
+  if (IS_PREVIEW && url.startsWith('/api/')) {
+    const { previewRequest } = await import('./preview')
+    response = await previewRequest(url, init)
+  } else {
+    response = await fetch(url, {
+      ...init,
+      headers: { ...authHeaders(), ...init.headers },
+    })
+  }
   if (!response.ok) throw await responseError(response)
   return response
 }

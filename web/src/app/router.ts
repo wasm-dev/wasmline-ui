@@ -19,7 +19,7 @@ routes.push(
 )
 
 const router = createRouter({
-  history: createWebHistory(), routes,
+  history: createWebHistory(import.meta.env.BASE_URL), routes,
   scrollBehavior(to, from, savedPosition) {
     if (savedPosition) return savedPosition
     if (to.path === from.path) return false

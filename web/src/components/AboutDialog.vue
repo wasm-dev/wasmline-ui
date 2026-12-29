@@ -7,6 +7,7 @@ import { t } from '../i18n'
 
 const about = useAboutStore()
 const update = useUpdateStore()
+const brandIconUrl = `${import.meta.env.BASE_URL}brand-icon.png`
 
 interface AboutLink {
   id: string
@@ -71,7 +72,7 @@ function openHistoryFromAbout() {
     <div class="wl-about-hero">
       <div class="wl-about-brand">
         <span class="wl-about-mark" aria-hidden="true">
-          <img src="/brand-icon.png" alt="" class="wl-brand-mark-img" width="52" height="52" />
+          <img :src="brandIconUrl" alt="" class="wl-brand-mark-img" width="52" height="52" />
         </span>
         <div class="wl-about-title-block">
           <div class="wl-row">
